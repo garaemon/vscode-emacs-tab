@@ -35,14 +35,13 @@ Run these commands before you open a pull request:
 
 ```sh
 npm ci
-npm run lint
-npm run compile-tests
-npm run compile
+npm test
 ```
 
-- `npm test` does not work. It runs `out/test/runTest.js`, but
-  `src/test/runTest.ts` does not exist. CI skips the tests for now.
-- `npm run compile-tests` still type-checks the sources and the tests.
+- `npm test` type-checks, bundles, and lints the code. It then downloads
+  VS Code and runs `src/test/suite/` in it.
+- On Linux without a display, run `xvfb-run -a npm test`.
+- Set `VSCODE_EXECUTABLE_PATH` to test with an installed VS Code.
 
 ## Existing Code
 
