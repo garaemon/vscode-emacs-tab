@@ -5,7 +5,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import * as json from 'comment-json';
-import { foldMultiLineLiterals, ICommentConfig, IFoldedDocument } from './multi-line-literals';
+import {
+  foldMultiLineLiterals, foldPreprocessorDirectives, ICommentConfig, IFoldedDocument,
+  isPreprocessorDirective,
+} from './multi-line-literals';
 
 // Rule configs
 type IBracketRuleConfig = [string, string];
@@ -42,6 +45,8 @@ export interface ILanguageConfiguration {
   brackets?: IBracketRuleConfig[];
   folding?: { offSide?: boolean };
   comments?: ICommentConfig;
+  /** The first and the last line of a clause of "case". VSCode has no such rule. */
+  caseClause?: { start: string; end: string };
 }
 
 class BracketRule {
@@ -169,6 +174,9 @@ class IndentationRule {
   }
 }
 
+// Such as "-h | --help)". A function definition and a subshell have an opening parenthesis.
+const SHELL_CASE_PATTERN = '^\\s*\\(?[^\\s()#][^()]*\\)';
+
 // The same rule as the one of C++ in VSCode. Some languages do not have it.
 const BRACELESS_CONTROL_CONFIGURATION: ILanguageConfiguration = {
   onEnterRules: [{
@@ -212,6 +220,14 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
       decreaseIndentPattern: '^\\s*(<\\/(?!html)[-_\\.A-Za-z0-9]+\\b[^>]*>|-->|' +
         '<\\?php\\s+(?:\\}|(?:else|elseif|endif|endfor|endforeach|endwhile|endswitch)\\b))',
     },
+  },
+  shellscript: {
+    indentationRules: {
+      increaseIndentPattern:
+        `^(?!\\s*#)(?:.*;|)\\s*(?:then|do|else)\\s*(?:#.*)?$|^\\s*case\\s.*\\sin\\s*$|${SHELL_CASE_PATTERN}\\s*$`,
+      decreaseIndentPattern: '^\\s*(?:fi|done|esac|else|elif)\\b',
+    },
+    caseClause: { start: SHELL_CASE_PATTERN, end: ';[;&]&?\\s*$' },
   },
 };
 
@@ -361,6 +377,7 @@ function mergeLanguageConfiguration(
     onEnterRules: (a.onEnterRules || []).concat(b.onEnterRules || []),
     folding: a.folding || b.folding,
     comments: a.comments || b.comments,
+    caseClause: a.caseClause || b.caseClause,
   };
   if (a.indentationRules && b.indentationRules) {
     mergedConfiguration.indentationRules = {
@@ -599,10 +616,17 @@ function isBlockCommentStart(text: string): boolean {
 function findBaseLineNumber(
   readLine: LineReader, previousLine: number, currentText: string,
   languageConfiguration: ILanguageConfiguration): number {
+  const caseClauseLine = findCaseClauseLineNumber(readLine, previousLine, languageConfiguration);
+  if (caseClauseLine !== null) {
+    return caseClauseLine;
+  }
   const previousText = readLine(previousLine).trim();
   const isStatementEnd =
     !/^(?:\{|\/\/|\/\*|\*)|[-+*/%&|^=<>?:,.\\([{]$/.test(previousText);
-  const openingLine = findOpeningLineNumber(readLine, previousLine);
+  // The parenthesis in a pattern of "case" closes nothing.
+  const casePattern = createRegExp(languageConfiguration.caseClause?.start ?? '(?!)');
+  const openingLine = findOpeningLineNumber(
+    (line) => casePattern ? readLine(line).replace(casePattern, '') : readLine(line), previousLine);
   if (!isStatementEnd || isBracelessControlLine(previousText, languageConfiguration)) {
     return openingLine;
   }
@@ -619,6 +643,30 @@ function findBaseLineNumber(
     }
     statementLine = findIfLineNumber(readLine, controlLine);
   }
+}
+
+/**
+ * Find the first line of the clause of "case" that the line ends. Return null if it does not end a
+ * clause.
+ */
+function findCaseClauseLineNumber(
+  readLine: LineReader, line: number, { caseClause }: ILanguageConfiguration): number | null {
+  if (!caseClause || !createRegExp(caseClause.end)?.test(readLine(line))) {
+    return null;
+  }
+  const start = createRegExp(caseClause.start);
+  if (start?.test(readLine(line))) {
+    return line;
+  }
+  const endIndent = getIndent(readLine(line));
+  for (let startLine = line - 1; startLine >= 0; --startLine) {
+    const text = readLine(startLine);
+    // The clauses of a nested "case" are not shallower than the end of the outer clause.
+    if (start?.test(text) && getIndent(text).length < endIndent.length) {
+      return startLine;
+    }
+  }
+  return null;
 }
 
 /**
@@ -706,13 +754,29 @@ function listIndentCandidates(
   return candidates;
 }
 
+const LANGUAGES_WITH_PREPROCESSOR: readonly string[] =
+  ['c', 'cpp', 'cuda-cpp', 'objective-c', 'objective-cpp'];
+
 function foldLiterals(
   document: vscode.TextDocument, languageConfiguration: ILanguageConfiguration): IFoldedDocument {
   const lines = Array.from(
     { length: document.lineCount }, (_, line) => document.lineAt(line).text);
-  return isIndentSignificant(document.languageId, languageConfiguration) ?
-    { codeLines: lines, literalLines: new Map() } :
+  if (isIndentSignificant(document.languageId, languageConfiguration)) {
+    return { codeLines: lines, literalLines: new Map() };
+  }
+  const foldedDocument =
     foldMultiLineLiterals(lines, document.languageId, languageConfiguration.comments ?? {});
+  return LANGUAGES_WITH_PREPROCESSOR.includes(document.languageId) ?
+    foldPreprocessorDirectives(foldedDocument) : foldedDocument;
+}
+
+/**
+ * @return {boolean} true if the line is a preprocessor directive, which starts at the first column.
+ */
+function isDirectiveLine(
+  document: vscode.TextDocument, line: number, { literalLines }: IFoldedDocument): boolean {
+  return LANGUAGES_WITH_PREPROCESSOR.includes(document.languageId) && !literalLines.has(line) &&
+    isPreprocessorDirective(document.lineAt(line).text);
 }
 
 /**
@@ -725,14 +789,16 @@ async function reindentCurrentLine(
   const position = editor.selection.active;
   const currentIndent = getIndent(document.lineAt(position.line).text);
 
-  const { codeLines, literalLines } = foldLiterals(document, languageConfiguration);
+  const foldedDocument = foldLiterals(document, languageConfiguration);
+  const { codeLines, literalLines } = foldedDocument;
   const readLine = literalLines.has(position.line) ?
     (line: number) => document.lineAt(line).text : (line: number) => codeLines[line];
   const isRepeated = lastReindentState !== null &&
     lastReindentState.uri === document.uri.toString() &&
     lastReindentState.version === document.version &&
     lastReindentState.position.isEqual(position);
-  const deepestIndent = estimateIndent(editor, readLine, position.line, languageConfiguration);
+  const deepestIndent = isDirectiveLine(document, position.line, foldedDocument) ?
+    '' : estimateIndent(editor, readLine, position.line, languageConfiguration);
   // The correct indent is ambiguous in these languages, so go through the candidates like Emacs.
   const candidates = isRepeated && languageConfiguration.folding?.offSide ?
     listIndentCandidates(readLine, position.line, deepestIndent, getTabSize(editor)) :
@@ -809,7 +875,8 @@ function listSelectedLines(editor: vscode.TextEditor): number[] {
 function estimateIndentOfLines(
   editor: vscode.TextEditor, lines: readonly number[],
   languageConfiguration: ILanguageConfiguration): Map<number, string> {
-  const { codeLines, literalLines } = foldLiterals(editor.document, languageConfiguration);
+  const foldedDocument = foldLiterals(editor.document, languageConfiguration);
+  const { codeLines, literalLines } = foldedDocument;
   const nextIndents = new Map<number, string>();
   const readLine = (line: number) => {
     const nextIndent = nextIndents.get(line);
@@ -817,7 +884,9 @@ function estimateIndentOfLines(
   };
   for (const line of lines) {
     const literal = literalLines.get(line);
-    if (!literal) {
+    if (isDirectiveLine(editor.document, line, foldedDocument)) {
+      nextIndents.set(line, '');
+    } else if (!literal) {
       nextIndents.set(line, estimateIndent(editor, readLine, line, languageConfiguration));
     } else if (literal.kind === 'comment') {
       const { openingLine } = literal;

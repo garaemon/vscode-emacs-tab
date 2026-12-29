@@ -5,8 +5,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 ### Added
+- Put the preprocessor directives of C and C++ at the first column (#54)
 - Reindent all the lines in the selection (#3, #19). The contents of multi-line strings do not change (#52)
 - Press tab repeatedly to go through the possible indents in Python, YAML and other indentation based languages (#29)
+- Indent the body of `if`, `for`, `while` and `case` in shell scripts (#56)
 - Indent the next statement of `if`, `else`, `for` and `while` without braces (#9)
 - Indent HTML in PHP files (#34)
 - Indent by brackets if VSCode has no configuration of the language, instead of showing an error (#70)
