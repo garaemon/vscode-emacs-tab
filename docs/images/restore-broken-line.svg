@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 190" width="830" height="190" role="img" aria-labelledby="title desc">
+  <title id="title">Tab restores a broken line</title>
+  <desc id="desc">The test removes the indent of a line. Pressing Tab gives the original file again.</desc>
+  <style>
+    .background { fill: #ffffff; stroke: #d0d7de; }
+    .panel { fill: #f6f8fa; stroke: #8c959f; }
+    .key { fill: #ffffff; stroke: #57606a; stroke-width: 1.5; }
+    .arrow { stroke: #57606a; stroke-width: 2; fill: none; }
+    .title { font: 600 14px sans-serif; fill: #1f2328; text-anchor: middle; }
+    .label { font: 13px sans-serif; fill: #1f2328; text-anchor: middle; }
+    .code { font: 15px monospace; fill: #1f2328; }
+    .space { fill: #8c959f; }
+  </style>
+  <defs>
+    <marker id="head" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <rect class="background" x="0.5" y="0.5" width="829" height="189" rx="8"/>
+  <g transform="translate(20 46)">
+    <text class="title" x="95" y="-10">Original file</text>
+    <rect class="panel" width="190" height="118" rx="6"/>
+    <rect x="1" y="43" width="188" height="30" fill="#eaeef2"/>
+    <text class="code" x="16" y="32">if (ready) {</text>
+    <text class="code space" x="16" y="63" textLength="36">····</text>
+    <text class="code" x="52" y="63">start();</text>
+    <text class="code" x="16" y="94">}</text>
+  </g>
+  <g transform="translate(213 105)">
+    <text class="label" x="55" y="-36">Break</text>
+    <text class="label" x="55" y="-18">the indent</text>
+    <path class="arrow" d="M8 0H94" marker-end="url(#head)"/>
+  </g>
+  <g transform="translate(320 46)">
+    <text class="title" x="95" y="-10">Broken file</text>
+    <rect class="panel" width="190" height="118" rx="6"/>
+    <rect x="1" y="43" width="188" height="30" fill="#ffebe9"/>
+    <text class="code" x="16" y="32">if (ready) {</text>
+    <text class="code" x="16" y="63">start();</text>
+    <text class="code" x="16" y="94">}</text>
+  </g>
+  <g transform="translate(513 105)">
+    <rect class="key" x="28" y="-46" width="54" height="30" rx="5"/>
+    <text class="title" x="55" y="-26">Tab</text>
+    <path class="arrow" d="M8 0H94" marker-end="url(#head)"/>
+  </g>
+  <g transform="translate(620 46)">
+    <text class="title" x="95" y="-10">Same as the original</text>
+    <rect class="panel" width="190" height="118" rx="6"/>
+    <rect x="1" y="43" width="188" height="30" fill="#dafbe1"/>
+    <text class="code" x="16" y="32">if (ready) {</text>
+    <text class="code space" x="16" y="63" textLength="36">····</text>
+    <text class="code" x="52" y="63">start();</text>
+    <text class="code" x="16" y="94">}</text>
+  </g>
+</svg>

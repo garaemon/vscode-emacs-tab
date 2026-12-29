@@ -3,6 +3,8 @@
 out/**
 node_modules/**
 src/**
+test-fixtures/**
+docs/**
 .gitignore
 .husky/**
 .yarnrc
