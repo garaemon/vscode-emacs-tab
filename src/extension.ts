@@ -9,19 +9,33 @@ import * as json from 'comment-json';
 // Rule configs
 type IBracketRuleConfig = [string, string];
 
+// Regular expressions in language-configuration.json are either a string or an object.
+type RegExpConfig = string | { pattern: string; flags?: string };
+
 interface IEnterRuleConfig {
-  beforeText?: string;
-  afterText?: string;
+  beforeText?: RegExpConfig;
+  afterText?: RegExpConfig;
+  previousLineText?: RegExpConfig;
+  action?: { indent?: string };
 }
 
 interface IIndentationRuleConfig {
-  unIndentedLinePattern?: string;
-  increaseIndentPattern?: string;
-  decreaseIndentPattern?: string;
-  indentNextLinePattern?: string;
+  unIndentedLinePattern?: RegExpConfig;
+  increaseIndentPattern?: RegExpConfig;
+  decreaseIndentPattern?: RegExpConfig;
+  indentNextLinePattern?: RegExpConfig;
 }
 
-interface ILanguageConfiguration {
+// An entry of contributes.languages in package.json of an extension.
+interface ILanguageContribution {
+  id: string;
+  configuration?: string;
+}
+
+/**
+ * The part of language-configuration.json that this extension uses.
+ */
+export interface ILanguageConfiguration {
   indentationRules?: IIndentationRuleConfig;
   onEnterRules?: IEnterRuleConfig[];
   brackets?: IBracketRuleConfig[];
@@ -161,14 +175,26 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
         '^\\s*(?:def|class|for|if|elif|else|while|try|with|finally|except|async).*?:\\s*$',
     },
   },
-  html: {
-    indentationRules: {
-      increaseIndentPattern:
-        '<(?!\\?|(?:area|base|br|col|frame|hr|html|img|input|link|meta|param)\\b|[^>]*\\/>)([-_\\.A-Za-z0-9]+)(?=\\s|>)\\b[^>]*>(?!.*<\\/\\1>)|<!--(?!.*-->)|\\{[^}"\']*$',
-      decreaseIndentPattern: '^\\s*(<\\/(?!html)[-_\\.A-Za-z0-9]+\\b[^>]*>|-->|\\})',
-    },
-    // TODO: support onEnterRules
-  },
+};
+
+// The names of the directories in resources/ come from the built-in extensions of VSCode. This table
+// lists the language ids that differ from the directory name.
+const RESOURCE_DIRECTORY_FOR_LANGUAGE: { [id: string]: string } = {
+  'c': 'cpp',
+  'cuda-cpp': 'cpp',
+  'dockercompose': 'yaml',
+  'dockerfile': 'docker',
+  'jade': 'pug',
+  'javascript': 'typescript-basics',
+  'javascriptreact': 'typescript-basics',
+  'jsonc': 'json',
+  'jsonl': 'json',
+  'makefile': 'make',
+  'markdown': 'markdown-basics',
+  'objective-cpp': 'objective-c',
+  'snippets': 'json',
+  'typescript': 'typescript-basics',
+  'typescriptreact': 'typescript-basics',
 };
 
 let LANGUAGE_CONFIGURATION_CACHE: {
@@ -253,29 +279,18 @@ function getPreviousAndCurrentLine(document: vscode.TextDocument, line: number):
 function mergeLanguageConfiguration(
   a: ILanguageConfiguration,
   b: ILanguageConfiguration): ILanguageConfiguration {
-  const mergedConfiguration: ILanguageConfiguration = {
-    indentationRules: undefined,
-    brackets: [],
-    onEnterRules: [],
+  return {
+    indentationRules: a.indentationRules || b.indentationRules,
+    brackets: (a.brackets || []).concat(b.brackets || []),
+    onEnterRules: (a.onEnterRules || []).concat(b.onEnterRules || []),
   };
-  if (a.indentationRules) {
-    mergedConfiguration.indentationRules =
-      Object.assign({}, a.indentationRules, b.indentationRules);
-  } else {
-    mergedConfiguration.indentationRules = b.indentationRules;
-  }
-  if (a.brackets) {
-    mergedConfiguration.brackets = a.brackets.concat(b.brackets || []);
-  } else {
-    mergedConfiguration.brackets = b.brackets;
-  }
-  if (a.onEnterRules) {
-    mergedConfiguration.onEnterRules =
-      a.onEnterRules.concat(b.onEnterRules || []);
-  } else {
-    mergedConfiguration.onEnterRules = b.onEnterRules;
-  }
-  return mergedConfiguration;
+}
+
+function readLanguageConfiguration(id: string, filepath: string): ILanguageConfiguration {
+  const configFileContent = fs.readFileSync(filepath).toString();
+  return mergeLanguageConfiguration(
+    json.parse(configFileContent) as ILanguageConfiguration,
+    ADDITIONAL_CONFIGURATION_FOR_LANGUAGE[id] || {});
 }
 
 /**
@@ -283,52 +298,27 @@ function mergeLanguageConfiguration(
  * @return {Object} return language configuration
  */
 function getLanguageConfiguration(id: string): ILanguageConfiguration | null {
-  const editor = vscode.window.activeTextEditor;
-  if (!editor) {
-    return null;
-  }
-  const documentLanguageId: string = editor.document.languageId;
-  let additionalConfiguration = {};
-  if (documentLanguageId in ADDITIONAL_CONFIGURATION_FOR_LANGUAGE) {
-    additionalConfiguration =
-      ADDITIONAL_CONFIGURATION_FOR_LANGUAGE[documentLanguageId];
-  }
   // walk through all the extensions
   for (const ext of vscode.extensions.all) {
-    if (ext.packageJSON && ext.packageJSON.contributes &&
-      ext.packageJSON.contributes.languages) {
-      const packageLangData = ext.packageJSON.contributes.languages.find(
-        (langData: any) => (langData.id === documentLanguageId));
-      // packageLangData.configuration can be undefined. For example, configuration of the ROS
-      // extension is undefined.
-      if (packageLangData && packageLangData.configuration) {
-        const langConfigFilepath =
-          path.join(ext.extensionPath, packageLangData.configuration);
-        const configFileContent = fs.readFileSync(langConfigFilepath).toString();
-        return mergeLanguageConfiguration(
-          json.parse(configFileContent) as ILanguageConfiguration,
-          additionalConfiguration);
-      }
+    const languages: ILanguageContribution[] = ext.packageJSON?.contributes?.languages || [];
+    // Some extensions, such as the ROS extension, declare a language without a configuration.
+    const langData = languages.find((data) => data.id === id && data.configuration);
+    if (langData?.configuration) {
+      return readLanguageConfiguration(id, path.join(ext.extensionPath, langData.configuration));
     }
   }
+  return getBundledLanguageConfiguration(id);
+}
 
-  // If no language config is found, find the configuration from resources directory because
-  // embedded language extension is not available if remote vscode is used.
-  const resourceDir = path.join(__dirname, '../resources');
-  const languageDirs = fs.readdirSync(resourceDir);
-  for (const languageDir of languageDirs) {
-    const languageName = path.basename(languageDir);
-    if (languageName == documentLanguageId) {
-      // Hit
-      const langConfigFilepath =
-        path.join(resourceDir, languageDir, 'language-configuration.json');
-      const configFileContent = fs.readFileSync(langConfigFilepath).toString();
-      return mergeLanguageConfiguration(
-        json.parse(configFileContent) as ILanguageConfiguration,
-        additionalConfiguration);
-    }
-  }
-  return null;
+/**
+ * Find the configuration in resources/. The built-in extensions of VSCode are not visible in a
+ * remote window, so this is the only source there.
+ */
+export function getBundledLanguageConfiguration(id: string): ILanguageConfiguration | null {
+  const filepath = path.join(
+    __dirname, '../resources', RESOURCE_DIRECTORY_FOR_LANGUAGE[id] || id,
+    'language-configuration.json');
+  return fs.existsSync(filepath) ? readLanguageConfiguration(id, filepath) : null;
 }
 
 function estimateIndentAction(
@@ -386,9 +376,10 @@ function escapeRegExpCharacters(s: string): string {
   return s.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
 }
 
-function createRegExp(s: string): RegExp | null {
+function createRegExp(config: RegExpConfig): RegExp | null {
   try {
-    return new RegExp(s);
+    return typeof config === 'string' ?
+      new RegExp(config) : new RegExp(config.pattern, config.flags);
   } catch (err) {
     return null;
   }
