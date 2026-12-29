@@ -38,11 +38,14 @@ npm ci
 npm run lint
 npm run compile-tests
 npm run compile
+npm test
 ```
 
-- `npm test` does not work. It runs `out/test/runTest.js`, but
-  `src/test/runTest.ts` does not exist. CI skips the tests for now.
-- `npm run compile-tests` still type-checks the sources and the tests.
+- `npm test` runs the tests in a real VS Code, which it downloads. On a machine
+  without a display, run `xvfb-run -a npm test`.
+- `src/test/suite/languageSamples.ts` records how each language is indented.
+  When a change fixes one of the known limitations, move the code to the
+  samples.
 
 ## Existing Code
 
