@@ -44,4 +44,28 @@ suite('Reindent current line', () => {
   test('moves the cursor to the first character', async () => {
     assert.strictEqual(await reindent('java', '{\n  |  foo;'), '{\n    |foo;');
   });
+
+  test('keeps the cursor on the same character', async () => {
+    assert.strictEqual(await reindent('java', '{\nfo|o;\n}'), '{\n    fo|o;\n}');
+    assert.strictEqual(await reindent('java', '{\n    foo;\n    }|'), '{\n    foo;\n}|');
+  });
+
+  test('supports hard tabs (#38)', async () => {
+    const options = { insertSpaces: false };
+    assert.strictEqual(
+      await reindent('go', 'func main() {\n|foo()\n}', options), 'func main() {\n\t|foo()\n}');
+    assert.strictEqual(
+      await reindent('go', 'func main() {\nfo|o()\n}', options), 'func main() {\n\tfo|o()\n}');
+    assert.strictEqual(
+      await reindent('go', 'func main() {\n|\tfoo()\n}', options), 'func main() {\n\t|foo()\n}');
+  });
+
+  test('does not add a new line in CRLF files (#13)', async () => {
+    assert.strictEqual(
+      await reindent('perl', 'if ($a) {\nfoo();|\n}\n', { eol: vscode.EndOfLine.CRLF }),
+      'if ($a) {\r\n    foo();|\r\n}\r\n');
+    assert.strictEqual(
+      await reindent('perl', 'if ($a) {\n|\n}\n', { eol: vscode.EndOfLine.CRLF }),
+      'if ($a) {\r\n    |\r\n}\r\n');
+  });
 });
