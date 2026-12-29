@@ -71,19 +71,19 @@ class IndentationRule {
     }
     if (config.unIndentedLinePattern) {
       this.unIndentedLinePattern =
-        this.createRegExp(config.unIndentedLinePattern);
+        createRegExp(config.unIndentedLinePattern);
     }
     if (config.increaseIndentPattern) {
       this.increaseIndentPattern =
-        this.createRegExp(config.increaseIndentPattern);
+        createRegExp(config.increaseIndentPattern);
     }
     if (config.decreaseIndentPattern) {
       this.decreaseIndentPattern =
-        this.createRegExp(config.decreaseIndentPattern);
+        createRegExp(config.decreaseIndentPattern);
     }
     if (config.indentNextLinePattern) {
       this.indentNextLinePattern =
-        this.createRegExp(config.indentNextLinePattern);
+        createRegExp(config.indentNextLinePattern);
     }
   }
 
@@ -150,25 +150,7 @@ class IndentationRule {
     }
     return null;
   }
-
-  private createRegExp(s: string): RegExp | null {
-    try {
-      if (s && s.length > 0) {
-        return new RegExp(s);
-      } else {
-        return null;
-      }
-    } catch (err) {
-      return null;
-    }
-  }
 }
-
-const DEFAULT_BRACKETS = [
-  ['(', ')'],
-  ['{', '}'],
-  ['[', ']'],
-];
 
 const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
   [id: string]: ILanguageConfiguration;
@@ -193,7 +175,7 @@ let LANGUAGE_CONFIGURATION_CACHE: {
   [id: string]: ILanguageConfiguration
 } = {};
 
-function runReindentCurrentLineCommand(debug: boolean) {
+async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   if (!editor) {
     vscode.window.showInformationMessage('No editor');
@@ -201,8 +183,6 @@ function runReindentCurrentLineCommand(debug: boolean) {
   }
   const documentLanguageId: string = editor.document.languageId;
 
-  // If documentLanguageId is not found in LANGUAGE_CONFIGURATION_CACHE, try to update
-  // LANGUAGE_CONFIGURATION_CACHE first.
   if (!(documentLanguageId in LANGUAGE_CONFIGURATION_CACHE)) {
     const languageConfig = getLanguageConfiguration(documentLanguageId);
     if (languageConfig) {
@@ -216,41 +196,26 @@ function runReindentCurrentLineCommand(debug: boolean) {
   }
 
   const langConfig = LANGUAGE_CONFIGURATION_CACHE[documentLanguageId];
-  const [previousValidLine, currentLine] = getPreviousAndCurrentLine(editor);
-  const indent =
-    estimateIndentAction(previousValidLine, currentLine, langConfig);
   if (debug) {
-    vscode.window.showInformationMessage(convertIndentActionToString(indent));
-  }
-  else {
-    reindentCurrentLine(indent, previousValidLine, currentLine, documentLanguageId);
+    const [previousLine, currentLine] =
+      getPreviousAndCurrentLine(editor.document, editor.selection.active.line);
+    vscode.window.showInformationMessage(convertIndentActionToString(
+      estimateIndentAction(previousLine, currentLine, langConfig)));
+  } else {
+    await reindentCurrentLine(editor, langConfig);
   }
 }
 
 export function activate(context: vscode.ExtensionContext) {
   // Cleanup cache when the extension is activated.
   LANGUAGE_CONFIGURATION_CACHE = {};
-  // CAVEAT: onDidOpenTextDocument is not called if a text buffer is newly created.
-  // LANGUAGE_CONFIGURATION_CACHE should be updated when reindentCurrentLineCommand is called and
-  // no suitable ILanguageConfiguration is found in LANGUAGE_CONFIGURATION_CACHE.
-  vscode.workspace.onDidOpenTextDocument((d) => {
-    const languageConfig = getLanguageConfiguration(d.languageId);
-    if (languageConfig) {
-      LANGUAGE_CONFIGURATION_CACHE[d.languageId] = languageConfig;
-    }
-  });
 
   // Register commands
-  const reindentCurrentLineCommand =
-    vscode.commands.registerCommand('emacs-tab.reindentCurrentLine', () => {
-      runReindentCurrentLineCommand(false);
-    });
-
-  const debugEstimateIndentLevel = vscode.commands.registerCommand(
-    'emacs-tab.debugEstimateIndentLevel', () => {
-      runReindentCurrentLineCommand(true);
-    });
-  context.subscriptions.push(reindentCurrentLineCommand);
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      'emacs-tab.reindentCurrentLine', () => runReindentCurrentLineCommand(false)),
+    vscode.commands.registerCommand(
+      'emacs-tab.debugEstimateIndentLevel', () => runReindentCurrentLineCommand(true)));
 }
 
 /**
@@ -273,27 +238,16 @@ function convertIndentActionToString(action: vscode.IndentAction): string {
 }
 
 /**
- * @param {vscode.TextEditor} editor
- * @return {string[]} pair of the valid previous line and current line
+ * @return {string[]} pair of the valid previous line and the line
  */
-function getPreviousAndCurrentLine(editor: vscode.TextEditor): string[] {
-  if (!editor.selection.isEmpty) {
-    return ['', ''];
-  }
-
-  const currentPosition = editor.selection.active;
-  const document = editor.document;
-  const allLinesArray = document.getText().split('\n');
-  const currentLine = allLinesArray[currentPosition.line];
-  if (currentPosition.line === 0) {
-    // first line, do nothing
-    return ['', currentLine];
-  }
+function getPreviousAndCurrentLine(document: vscode.TextDocument, line: number): string[] {
   // Lookup valid previous line because the line consisted of white spaces gives
   // no effect on indentation.
-  const validPreviousLine =
-    getValidPreviousLine(allLinesArray, currentPosition.line);
-  return [validPreviousLine, currentLine];
+  const previousLine = getValidPreviousLineNumber(document, line);
+  return [
+    previousLine === null ? '' : document.lineAt(previousLine).text,
+    document.lineAt(line).text
+  ];
 }
 
 function mergeLanguageConfiguration(
@@ -380,37 +334,18 @@ function getLanguageConfiguration(id: string): ILanguageConfiguration | null {
 function estimateIndentAction(
   validPreviousLine: string, currentLine: string,
   languageConfiguration: ILanguageConfiguration): vscode.IndentAction {
-  if (validPreviousLine == null) {
-    return vscode.IndentAction.None;
-  }
-  const onEnterRulesArray = languageConfiguration.onEnterRules;
   const bracketsArray = languageConfiguration.brackets;
   const currentLineWithoutLeadingWhiteSpaces = currentLine.replace(/^\s*/, '');
-  // 0 indentPattern
+  // 1 indentPattern
   if (languageConfiguration.indentationRules) {
     const indentationRule =
       new IndentationRule(languageConfiguration.indentationRules);
     const indentationRuleIndentAction =
       indentationRule.estimateIndentAction(validPreviousLine, currentLine);
-    if (indentationRuleIndentAction != null) {
+    if (indentationRuleIndentAction !== null) {
       return indentationRuleIndentAction;
     }
   }
-  // 1 regexp Rule, not yet supported
-  /*
-  for (const rule of onEnterRulesArray) {
-    if (rule.beforeText.test(validPreviousLine)) {
-      if (rule.afterText) {
-        if (rule.afterText.test(currentLineWithoutLeadingWhiteSpaces)) {
-          return rule.action;
-        }
-      } else {
-        return rule.action;
-      }
-    }
-  }
-  */
-
   // 2 special indent-outdent
   if (validPreviousLine.length > 0 &&
     currentLineWithoutLeadingWhiteSpaces.length > 0 && bracketsArray) {
@@ -459,37 +394,6 @@ function createRegExp(s: string): RegExp | null {
   }
 }
 
-function createOpenBracketRegExp(openBracket: string): RegExp | null {
-  let str = escapeRegExpCharacters(openBracket);
-  if (!/\B/.test(str.charAt(0))) {
-    str = '\\b' + str;
-  }
-  str += '\\s*$';
-  return createRegExp(str);
-}
-
-function createCloseBracketRegExp(closeBracket: string): RegExp | null {
-  let str = escapeRegExpCharacters(closeBracket);
-  if (!/\B/.test(str.charAt(str.length - 1))) {
-    str = str + '\\b';
-  }
-  str = '^\\s*' + str;
-  return createRegExp(str);
-}
-
-function getTabSize(languageId: string): number {
-  // TODO: estimate from content
-  return vscode.workspace.getConfiguration('editor', { languageId: languageId }).tabSize;
-}
-
-/**
- * @return {boolean} true if hard tab is configured.
- */
-function isUsingHardTab(): boolean {
-  // TODO: estimate from content
-  return !vscode.workspace.getConfiguration('editor').insertSpaces;
-}
-
 /**
  * @param {string} indentLine
  * @param {number} tabSize
@@ -504,114 +408,89 @@ function countIndent(indentLine: string, tabSize: number): number {
 
 /**
  * @param {number} indentLevel
- * @param {number} tabSize
+ * @param {vscode.TextEditor} editor
  * @return {string}
  */
-function convertIndentLevelToString(
-  indentLevel: number, tabSize: number): string {
-  if (isUsingHardTab()) {
-    return new Array(1 + indentLevel).join('\t');
-  } else {
-    return new Array(1 + indentLevel * tabSize).join(' ');
+function convertIndentLevelToString(indentLevel: number, editor: vscode.TextEditor): string {
+  const tabSize = getTabSize(editor);
+  if (editor.options.insertSpaces) {
+    return ' '.repeat(Math.round(indentLevel * tabSize));
   }
+  const tabCount = Math.floor(indentLevel);
+  return '\t'.repeat(tabCount) + ' '.repeat(Math.round((indentLevel - tabCount) * tabSize));
 }
 
 /**
- * reindent current line
- * @param indentationRules
- * @param onEnterRulesArray
+ * @return {number} tab size of the editor. It respects language specific settings and the
+ *   indentation detected from the content.
  */
-export function reindentCurrentLine(
-  indentAction: vscode.IndentAction, validPreviousLine: string,
-  currentLine: string, languageId: string): void {
-  const tabSize = getTabSize(languageId);
-  const editor = vscode.window.activeTextEditor;
-  if (!editor) {
-    return;
-  }
-  const currentPosition = editor.selection.active;
+function getTabSize(editor: vscode.TextEditor): number {
+  return editor.options.tabSize as number;
+}
+
+/**
+ * @return {string} ideal leading spaces of the line.
+ */
+function estimateIndent(
+  editor: vscode.TextEditor, line: number,
+  languageConfiguration: ILanguageConfiguration): string {
   const document = editor.document;
+  const tabSize = getTabSize(editor);
+  const previousLine = getValidPreviousLineNumber(document, line);
+  if (previousLine === null) {
+    return '';
+  }
+  const currentIndent = getIndent(document.lineAt(line).text);
+  const baseIndent = getIndent(document.lineAt(previousLine).text);
+  const baseLevel = countIndent(baseIndent, tabSize);
 
-  const previousIndent = getIndent(validPreviousLine);
-  const beforeIndentCurrentIndent =
-    countIndent(getIndent(currentLine), tabSize);
-  const beforeIndentCurrentIndentNative = getIndent(currentLine).length;
-  const currentLineWithoutLeadingWhiteSpaces = currentLine.replace(/^\s*/, '');
-
-  let idealIndent = countIndent(previousIndent, tabSize);
+  const [previousText, currentText] = getPreviousAndCurrentLine(document, line);
+  const indentAction = estimateIndentAction(previousText, currentText, languageConfiguration);
+  let idealLevel = baseLevel;
   if (indentAction === vscode.IndentAction.Indent) {
-    idealIndent = 1 + idealIndent;
+    idealLevel = baseLevel + 1;
   } else if (indentAction === vscode.IndentAction.Outdent) {
-    idealIndent = idealIndent - 1;
-  } else if (indentAction === vscode.IndentAction.IndentOutdent) {
-    idealIndent = 1 + idealIndent;
-  }
-  if (idealIndent < 0) {
-    idealIndent = 0;
+    idealLevel = Math.max(baseLevel - 1, 0);
   }
 
-  // before indent line, store the position of cursor
-  const beforeIndentCursorPositionCharacter = currentPosition.character;
-  if (idealIndent !== beforeIndentCurrentIndent) {
-    var indentedCurrentLine = indentLine(
-      currentLine, idealIndent, previousIndent,
-      countIndent(previousIndent, tabSize), tabSize);
-    if (vscode.window.activeTextEditor) {
-      vscode.window.activeTextEditor.edit((edit) => {
-        const startPosition = new vscode.Position(currentPosition.line, 0);
-        const endPosition =
-          new vscode.Position(currentPosition.line, currentLine.length);
-        if (document.eol == 2 && 1 < indentedCurrentLine.length
-          && currentLine.length != beforeIndentCurrentIndentNative) {
-          indentedCurrentLine = indentedCurrentLine.substring(0, indentedCurrentLine.length - 1);
-        }
-        edit.replace(
-          new vscode.Range(startPosition, endPosition), indentedCurrentLine);
-      });
-    }
+  if (idealLevel === countIndent(currentIndent, tabSize)) {
+    return currentIndent;
   }
-
-  // move cursor if needed
-  if (beforeIndentCursorPositionCharacter < beforeIndentCurrentIndentNative) {
-    // move to the first character of the line
-    const nativeCharacterTabSize = isUsingHardTab() ? 1 : tabSize;
-    const nextPosition = new vscode.Position(
-      currentPosition.line, idealIndent * nativeCharacterTabSize);
-    editor.selection = new vscode.Selection(nextPosition, nextPosition);
-  } else if (idealIndent !== beforeIndentCurrentIndent) {
-    const cursorMovement = (idealIndent - beforeIndentCurrentIndent) * tabSize;
-    const nextPosition = new vscode.Position(
-      currentPosition.line,
-      cursorMovement + beforeIndentCursorPositionCharacter);
-    editor.selection = new vscode.Selection(nextPosition, nextPosition);
-  }
+  // If no need to change indent level, just use exactly the same indent to the base line.
+  return idealLevel === baseLevel ? baseIndent : convertIndentLevelToString(idealLevel, editor);
 }
 
-function getValidPreviousLine(
-  allLinesArray: string[], currentLine: number): string {
-  const isAllWhiteSpacesRegexp = /^\s*$/;
-  for (let previousLine = currentLine - 1; previousLine >= 0; --previousLine) {
-    const previousLineContent = allLinesArray[previousLine];
-    if (previousLineContent.length > 0 &&
-      !isAllWhiteSpacesRegexp.test(previousLineContent)) {
-      return previousLineContent;
+/**
+ * Reindent current line and move the cursor to the first character if the cursor is in the leading
+ * white spaces.
+ */
+async function reindentCurrentLine(
+  editor: vscode.TextEditor, languageConfiguration: ILanguageConfiguration): Promise<void> {
+  const document = editor.document;
+  const position = editor.selection.active;
+  const currentIndent = getIndent(document.lineAt(position.line).text);
+
+  const nextIndent = estimateIndent(editor, position.line, languageConfiguration);
+  if (nextIndent !== currentIndent) {
+    const succeeded = await editor.edit((edit) => edit.replace(
+      new vscode.Range(position.line, 0, position.line, currentIndent.length), nextIndent));
+    if (!succeeded) {
+      return;
     }
   }
-  return '';
+  const nextPosition = new vscode.Position(
+    position.line,
+    nextIndent.length + Math.max(position.character - currentIndent.length, 0));
+  editor.selection = new vscode.Selection(nextPosition, nextPosition);
 }
 
-function indentLine(
-  line: string, indentLevel: number, previousIndent: string,
-  previousIndentLevel: number, tabSize: number): string {
-  const withoutLeadingWhiteSpacesLine = line.replace(/^[\s]*/, '');
-  if (previousIndentLevel == indentLevel) {
-    // If no need to change indent level, just use exactly the same indent to
-    // the previous line.
-    return previousIndent + withoutLeadingWhiteSpacesLine;
-  } else {
-    const additionalSpaces = convertIndentLevelToString(indentLevel, tabSize);
-    return additionalSpaces + withoutLeadingWhiteSpacesLine;
+function getValidPreviousLineNumber(document: vscode.TextDocument, line: number): number | null {
+  for (let previousLine = line - 1; previousLine >= 0; --previousLine) {
+    if (!document.lineAt(previousLine).isEmptyOrWhitespace) {
+      return previousLine;
+    }
   }
+  return null;
 }
 
 /**
@@ -620,11 +499,5 @@ function indentLine(
  * @return {string}
  */
 function getIndent(line: string): string {
-  const leadingWhiteSpacesRegexpResult = /^[\s]*/.exec(line);
-  if (leadingWhiteSpacesRegexpResult) {
-    const leadingWhiteSpaces = leadingWhiteSpacesRegexpResult[0];
-    return leadingWhiteSpaces;
-  } else {
-    return '';
-  }
+  return line.substring(0, line.length - line.trimStart().length);
 }
