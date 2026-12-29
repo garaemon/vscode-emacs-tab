@@ -13,12 +13,16 @@ the leading white spaces.
 to go through the possible indents.
 
 In order to change 'tab' key behavior, please write the following lines
-in your `keybindings.json`.
+in your `keybindings.json`. Run `Preferences: Open Keyboard Shortcuts (JSON)`
+from the command palette to open it. (`Preferences: Open Default Keyboard Shortcuts (JSON)`
+is a different, read-only file.)
 
 ```json
-{
-  "key": "tab",
-  "command": "emacs-tab.reindentCurrentLine",
-  "when": "editorTextFocus"
-}
+[
+  {
+    "key": "tab",
+    "command": "emacs-tab.reindentCurrentLine",
+    "when": "editorTextFocus"
+  }
+]
 ```
