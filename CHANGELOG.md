@@ -4,6 +4,9 @@ All notable changes to the "vscode-emacs-tab" extension will be documented in th
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
 ## [Unreleased]
+### Added
+- Reindent all the lines in the selection (#3, #19)
+
 ### Changed
 - Update the dependencies which have known vulnerabilities (#39)
 

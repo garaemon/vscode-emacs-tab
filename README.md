@@ -8,6 +8,7 @@ command, which indents like emacs behavior.
 1. Always indent a line to the same level
 2. Move the cursor to the first character if cursor is in
 the leading white spaces.
+3. Reindent all the lines if some lines are selected.
 
 In order to change 'tab' key behavior, please write the following lines
 in your `keybindings.json`.

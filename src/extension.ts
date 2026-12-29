@@ -39,6 +39,7 @@ export interface ILanguageConfiguration {
   indentationRules?: IIndentationRuleConfig;
   onEnterRules?: IEnterRuleConfig[];
   brackets?: IBracketRuleConfig[];
+  folding?: { offSide?: boolean };
 }
 
 class BracketRule {
@@ -227,8 +228,10 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
       getPreviousAndCurrentLine(editor.document, editor.selection.active.line);
     vscode.window.showInformationMessage(convertIndentActionToString(
       estimateIndentAction(previousLine, currentLine, langConfig)));
-  } else {
+  } else if (editor.selection.isEmpty) {
     await reindentCurrentLine(editor, langConfig);
+  } else {
+    await reindentSelection(editor, langConfig);
   }
 }
 
@@ -283,6 +286,7 @@ function mergeLanguageConfiguration(
     indentationRules: a.indentationRules || b.indentationRules,
     brackets: (a.brackets || []).concat(b.brackets || []),
     onEnterRules: (a.onEnterRules || []).concat(b.onEnterRules || []),
+    folding: a.folding || b.folding,
   };
 }
 
@@ -319,6 +323,23 @@ export function getBundledLanguageConfiguration(id: string): ILanguageConfigurat
     __dirname, '../resources', RESOURCE_DIRECTORY_FOR_LANGUAGE.get(id) ?? id,
     'language-configuration.json');
   return fs.existsSync(filepath) ? readLanguageConfiguration(id, filepath) : null;
+}
+
+/**
+ * VSCode reindents lines only by its own indentationRules. It breaks the indent of blocks if the
+ * rules do not cover braces or control statements without braces, such as "if (foo)".
+ */
+function canReindentByVSCode(
+  languageId: string, languageConfiguration: ILanguageConfiguration): boolean {
+  const rules = languageConfiguration.indentationRules;
+  if (!rules || languageConfiguration.folding?.offSide ||
+    languageId in ADDITIONAL_CONFIGURATION_FOR_LANGUAGE) {
+    return false;
+  }
+  return new IndentationRule(rules).testIncreaseIndentPattern('{') &&
+    (!!rules.indentNextLinePattern ||
+      !(languageConfiguration.onEnterRules || []).some((rule) =>
+        rule.previousLineText && rule.action?.indent === 'outdent'));
 }
 
 function estimateIndentAction(
@@ -473,6 +494,49 @@ async function reindentCurrentLine(
     position.line,
     nextIndent.length + Math.max(position.character - currentIndent.length, 0));
   editor.selection = new vscode.Selection(nextPosition, nextPosition);
+}
+
+/**
+ * Reindent all the lines in the selection.
+ */
+async function reindentSelection(
+  editor: vscode.TextEditor, languageConfiguration: ILanguageConfiguration): Promise<void> {
+  if (canReindentByVSCode(editor.document.languageId, languageConfiguration)) {
+    await vscode.commands.executeCommand('editor.action.reindentselectedlines');
+    return;
+  }
+
+  // The structure of the code is not reliable without the rules. Reindent the first line and move
+  // the other lines together in order to keep the relative indent.
+  const document = editor.document;
+  const tabSize = getTabSize(editor);
+  const { start, end } = editor.selection;
+  // Ignore the last line if no character in the line is selected.
+  const lastLine = end.character === 0 ? end.line - 1 : end.line;
+  const lines: number[] = [];
+  for (let line = start.line; line <= lastLine; ++line) {
+    if (!document.lineAt(line).isEmptyOrWhitespace) {
+      lines.push(line);
+    }
+  }
+  if (lines.length === 0) {
+    return;
+  }
+  const levelOf = (indent: string) => countIndent(indent, tabSize);
+  const levelDifference =
+    levelOf(estimateIndent(editor, lines[0], languageConfiguration)) -
+    levelOf(getIndent(document.lineAt(lines[0]).text));
+  if (levelDifference === 0) {
+    return;
+  }
+  await editor.edit((edit) => {
+    for (const line of lines) {
+      const indent = getIndent(document.lineAt(line).text);
+      edit.replace(
+        new vscode.Range(line, 0, line, indent.length),
+        convertIndentLevelToString(Math.max(levelOf(indent) + levelDifference, 0), editor));
+    }
+  });
 }
 
 function getValidPreviousLineNumber(document: vscode.TextDocument, line: number): number | null {
