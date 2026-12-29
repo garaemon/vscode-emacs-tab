@@ -1,5 +1,6 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import { getBundledLanguageConfiguration } from '../../extension';
 
 interface IOptions {
   insertSpaces?: boolean;
@@ -67,5 +68,45 @@ suite('Reindent current line', () => {
     assert.strictEqual(
       await reindent('perl', 'if ($a) {\n|\n}\n', { eol: vscode.EndOfLine.CRLF }),
       'if ($a) {\r\n    |\r\n}\r\n');
+  });
+
+  test('supports C (#37)', async () => {
+    assert.strictEqual(
+      await reindent('c', 'int main() {\n|return 0;\n}'), 'int main() {\n    |return 0;\n}');
+  });
+
+  test('supports vb', async () => {
+    const lines = ['Module Foo', '    Sub Main()', '        If a Then', '            b()',
+      '        Else', '            c()', '        End If', '    End Sub', 'End Module'];
+    for (let i = 1; i < lines.length; ++i) {
+      const previousLines = lines.slice(0, i).join('\n');
+      assert.strictEqual(
+        await reindent('vb', `${previousLines}\n|${lines[i].trim()}`),
+        `${previousLines}\n${lines[i].replace(/\S/, '|$&')}`);
+    }
+  });
+
+  test('closes an empty block in shaderlab', async () => {
+    assert.strictEqual(await reindent('shaderlab', 'Pass {\n    |}'), 'Pass {\n|}');
+  });
+
+  test('supports javascript and typescript', async () => {
+    for (const language of ['javascript', 'typescript']) {
+      assert.strictEqual(
+        await reindent(language, 'const object = {\n|b: 1,'), 'const object = {\n    |b: 1,');
+      assert.strictEqual(
+        await reindent(language, 'const b = 1;\n    |const c = 2;'),
+        'const b = 1;\n|const c = 2;');
+    }
+  });
+});
+
+suite('Bundled language configurations', () => {
+  test('are found by language id', () => {
+    for (const id of ['c', 'cpp', 'dockerfile', 'javascript', 'makefile', 'markdown', 'python',
+      'typescriptreact', 'yaml']) {
+      assert.ok(getBundledLanguageConfiguration(id), id);
+    }
+    assert.strictEqual(getBundledLanguageConfiguration('unknown'), null);
   });
 });
