@@ -17,5 +17,5 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ### Fixed
 - Wrong position of the cursor if hard tabs are used (#38)
 - An extra new line was inserted in CRLF files (#13)
-- "no language config" error in C and other languages on remote environments (#37)
+- "no language config" error in C, Perl, XML and other languages on remote environments (#37, #65)
 - Indentation rules of JavaScript, TypeScript, C and C++ were not interpreted correctly

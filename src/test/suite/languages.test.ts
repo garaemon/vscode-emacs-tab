@@ -11,9 +11,6 @@ const FIXTURE_DIRECTORY = path.resolve(__dirname, '../../../test-fixtures');
 // lines together.
 const LANGUAGES_WITH_SIGNIFICANT_INDENT: readonly string[] = ['python', 'sql', 'yaml'];
 
-// resources/ has no configuration of these languages (#65).
-const LANGUAGES_WITHOUT_BUNDLED_CONFIGURATION: readonly string[] = ['perl'];
-
 // The source files have this word in every line that starts inside a multi-line string. Tab on a
 // selection must not change these lines (#52).
 const STRING_LINE_MARKER = 'literal';
@@ -345,9 +342,7 @@ suite('Bundled configurations of the source files', () => {
   for (const filename of fs.readdirSync(FIXTURE_DIRECTORY)) {
     test(filename, () => {
       const language = path.parse(filename).name;
-      assert.strictEqual(
-        getBundledLanguageConfiguration(language) !== null,
-        !LANGUAGES_WITHOUT_BUNDLED_CONFIGURATION.includes(language));
+      assert.ok(getBundledLanguageConfiguration(language));
     });
   }
 });
