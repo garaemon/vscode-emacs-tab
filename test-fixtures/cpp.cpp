@@ -28,6 +28,9 @@ enum class Color {
     Green,
 };
 
+/**
+ * Describe the position of the point.
+ */
 std::string describe(const Point& point) {
     try {
         if (point.x > 0) {
@@ -50,5 +53,7 @@ int main() {
     const auto twice = [](int value) {
         return value * 2;
     };
-    return twice(values[0]);
+    const int sum = twice(values[0]) + twice(
+        values[1]);
+    return sum;
 }

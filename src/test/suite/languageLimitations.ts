@@ -49,6 +49,14 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 4,
   },
   {
+    language: 'java',
+    behavior: 'does not indent the arguments that follow a line with arguments',
+    issueNumber: 53,
+    previousLines: 'foo(a,',
+    line: 'b);',
+    indent: 0,
+  },
+  {
     language: 'javascript',
     behavior: 'does not indent the body of case',
     issueNumber: 55,

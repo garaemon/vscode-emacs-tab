@@ -31,7 +31,9 @@ class Client {
   }
 }
 
-// Write a report of the failed requests.
+/**
+ * Write a report of the failed requests.
+ */
 function report(responses) {
   const failed = responses.filter((response) => {
     return !DEFAULTS.codes.includes(response.status);
@@ -41,8 +43,7 @@ function report(responses) {
   } else {
     fs.writeFileSync(
       'report.json',
-      JSON.stringify(failed)
-    );
+      JSON.stringify(failed));
   }
 }
 

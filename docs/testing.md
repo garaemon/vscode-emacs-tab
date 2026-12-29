@@ -33,9 +33,20 @@ The TypeScript files are in `src/test/suite/`.
 
 ## Source files
 
-Each file in `test-fixtures/` holds well-formed code in one language. Two tests
+Each file in `test-fixtures/` holds well-formed code in one language. The tests
 visit every line of every file, except blank lines. Tab indents a blank line on
 purpose, so a blank line can change.
+
+Some tests run twice, with the original style and with a converted style. The
+converted style has hard tabs and Windows line endings (CRLF). A file that
+already has hard tabs, such as `go.go`, gets spaces instead.
+
+| Test | Converted style |
+| --- | --- |
+| Tab keeps a correct line | Yes |
+| Tab restores a broken line | Only without the whole indent |
+| Tab on a selection | Only after every line moves right |
+| Tab pressed repeatedly | No |
 
 In the diagrams below, the colored line is the line under test, and a dot is a
 space.
@@ -70,10 +81,33 @@ start of the line after each one:
 | Remove the whole indent | 0 spaces |
 | Remove one level | 0 spaces |
 | Add one space | 5 spaces |
-| Add one level | 8 spaces |
 
 The test skips a change that gives the same indent as another one. After each
 press, the line must have its original indent again.
+
+### Tab on a selection
+
+These tests select several lines and press Tab once:
+
+| Selection | Change before Tab |
+| --- | --- |
+| From each line to the end of the file | None |
+| The whole file | Every line moves one level to the right |
+| The whole file | Every line loses its indent |
+
+The file must be the same as the original after Tab. The last test skips Python,
+SQL, and YAML. Tab moves the selected lines together in these languages, because
+it cannot estimate their indent.
+
+### Tab pressed repeatedly
+
+The test presses Tab twice on each line, and expects no change. The test skips
+Python, SQL, and YAML.
+
+### Bundled configurations
+
+In a remote window, the extension uses the copies in `resources/`. A test checks
+that the language of each source file has a copy there.
 
 ### Add a language or more code
 
