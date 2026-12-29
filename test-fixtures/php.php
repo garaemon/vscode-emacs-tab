@@ -22,6 +22,22 @@ final class Square implements Shape
     }
 }
 
+function usage(): string
+{
+    $query = "
+        literal {
+  literal it's
+ literal";
+    $name = '
+        literal {
+  literal "
+ literal';
+    return $query . $name . <<<LITERAL
+        literal {
+  literal it's
+      LITERAL;
+}
+
 $shapes = [
     new Square(1),
     new Square(2),

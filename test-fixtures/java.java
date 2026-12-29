@@ -21,6 +21,10 @@ public class Library {
      */
     public int countLongTitles(int minLength) {
         int count = 0;
+        String usage = """
+        literal {
+  literal it's
+ literal""";
         for (String book : books) {
             if (book.length() >= minLength) {
                 count++;

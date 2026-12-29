@@ -28,6 +28,12 @@ export class FileReader implements Reader {
 // Read the files one by one.
 export function readAll(paths: readonly string[]): Result[] {
   const results: Result[] = [];
+  const usage = `
+        literal {
+  literal it's
+  literal ${paths.map((path) => `
+ literal ${path}`)} literal`;
+  console.log(usage);
   for (const path of paths) {
     const result = new FileReader(path).read();
     if (result.kind === 'success') {

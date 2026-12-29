@@ -10,6 +10,14 @@ function Queue.new()
 end
 
 function Queue:push(item)
+  local usage = [[
+        literal {
+  literal it's
+ literal]]
+  local query = [==[
+        literal {
+  literal it's
+ literal ]] ]==]
   if item == nil then
     error("item is nil")
   elseif self.size > 10 then

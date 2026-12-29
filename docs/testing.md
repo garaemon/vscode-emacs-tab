@@ -104,6 +104,23 @@ it cannot estimate their indent.
 The test presses Tab twice on each line, and expects no change. The test skips
 Python, SQL, and YAML.
 
+### Multi-line strings
+
+Most source files have multi-line strings with odd indents and unbalanced
+brackets, because Tab on a selection must not change a string. Every line that
+starts inside a string contains the word `literal`. No other line does, except
+the line that opens a here document, such as `cat <<LITERAL`:
+
+```js
+const usage = `
+        literal {
+  literal`;
+```
+
+- The selection tests move only the other lines, and compare the whole file.
+- The tests that press Tab on one line skip the lines with this word. Tab still
+  indents a single line inside a string.
+
 ### Bundled configurations
 
 In a remote window, the extension uses the copies in `resources/`. A test checks

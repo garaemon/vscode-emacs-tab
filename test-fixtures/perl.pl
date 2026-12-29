@@ -10,6 +10,10 @@ my %ages = (
 sub find_adults {
     my ($people, $limit) = @_;
     my @names;
+    my $usage = <<"LITERAL";
+        literal {
+  literal it's
+LITERAL
     foreach my $name (sort keys %$people) {
         if ($people->{$name} >= $limit) {
             push @names, $name;

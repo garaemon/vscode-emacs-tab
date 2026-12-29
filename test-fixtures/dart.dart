@@ -17,6 +17,14 @@ class Counter {
 
 Future<void> main() async {
   final counter = Counter(2);
+  final usage = """
+        literal {
+  literal it's
+ literal""";
+  final query = '''
+        literal {
+  literal it's
+ literal''';
   final names = [
     'one',
     'two',

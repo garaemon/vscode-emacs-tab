@@ -2,6 +2,10 @@ import React, { useState } from 'react';
 
 export function Counter({ initialCount }) {
   const [count, setCount] = useState(initialCount);
+  const style = css`
+        literal {
+  literal it's
+ literal`;
 
   const increment = () => {
     setCount((current) => current + 1);
