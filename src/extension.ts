@@ -203,24 +203,39 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
   },
 };
 
-// The names of the directories in resources/ come from the built-in extensions of VSCode. This table
-// lists the language ids that differ from the directory name.
-const RESOURCE_DIRECTORY_FOR_LANGUAGE: ReadonlyMap<string, string> = new Map([
-  ['c', 'cpp'],
-  ['cuda-cpp', 'cpp'],
-  ['dockercompose', 'yaml'],
-  ['dockerfile', 'docker'],
-  ['jade', 'pug'],
-  ['javascript', 'typescript-basics'],
-  ['javascriptreact', 'typescript-basics'],
-  ['jsonc', 'json'],
-  ['jsonl', 'json'],
-  ['makefile', 'make'],
-  ['markdown', 'markdown-basics'],
-  ['objective-cpp', 'objective-c'],
-  ['snippets', 'json'],
-  ['typescript', 'typescript-basics'],
-  ['typescriptreact', 'typescript-basics'],
+// The files in resources/ keep the paths that they have in the built-in extensions of VSCode. This
+// table lists the languages whose file is not <language id>/language-configuration.json.
+const RESOURCE_FILE_FOR_LANGUAGE: ReadonlyMap<string, string> = new Map([
+  ['c', 'cpp/language-configuration.json'],
+  ['chatagent', 'prompt-basics/language-configuration.json'],
+  ['cuda-cpp', 'cpp/language-configuration.json'],
+  ['dockercompose', 'yaml/language-configuration.json'],
+  ['dockerfile', 'docker/language-configuration.json'],
+  ['git-commit', 'git-base/languages/git-commit.language-configuration.json'],
+  ['git-rebase', 'git-base/languages/git-rebase.language-configuration.json'],
+  ['ignore', 'git-base/languages/ignore.language-configuration.json'],
+  ['ini', 'ini/ini.language-configuration.json'],
+  ['instructions', 'prompt-basics/language-configuration.json'],
+  ['jade', 'pug/language-configuration.json'],
+  ['javascript', 'javascript/javascript-language-configuration.json'],
+  ['javascriptreact', 'javascript/javascript-language-configuration.json'],
+  ['jsonc', 'json/language-configuration.json'],
+  ['jsonl', 'json/language-configuration.json'],
+  ['latex', 'latex/latex-language-configuration.json'],
+  ['makefile', 'make/language-configuration.json'],
+  ['markdown', 'markdown-basics/language-configuration.json'],
+  ['objective-cpp', 'objective-c/language-configuration.json'],
+  ['perl', 'perl/perl.language-configuration.json'],
+  ['prompt', 'prompt-basics/language-configuration.json'],
+  ['properties', 'ini/properties.language-configuration.json'],
+  ['raku', 'perl/perl6.language-configuration.json'],
+  ['skill', 'prompt-basics/language-configuration.json'],
+  ['snippets', 'json/language-configuration.json'],
+  ['tex', 'latex/latex-language-configuration.json'],
+  ['typescript', 'typescript-basics/language-configuration.json'],
+  ['typescriptreact', 'typescript-basics/language-configuration.json'],
+  ['xml', 'xml/xml.language-configuration.json'],
+  ['xsl', 'xml/xsl.language-configuration.json'],
 ]);
 
 let LANGUAGE_CONFIGURATION_CACHE: {
@@ -384,8 +399,8 @@ function getLanguageConfiguration(id: string): ILanguageConfiguration | null {
  */
 export function getBundledLanguageConfiguration(id: string): ILanguageConfiguration | null {
   const filepath = path.join(
-    __dirname, '../resources', RESOURCE_DIRECTORY_FOR_LANGUAGE.get(id) ?? id,
-    'language-configuration.json');
+    __dirname, '../resources',
+    RESOURCE_FILE_FOR_LANGUAGE.get(id) ?? path.join(id, 'language-configuration.json'));
   return fs.existsSync(filepath) ? readLanguageConfiguration(id, filepath) : null;
 }
 

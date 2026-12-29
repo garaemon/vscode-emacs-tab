@@ -239,8 +239,9 @@ suite('Reindent selection (#3, #19)', () => {
 
 suite('Bundled language configurations', () => {
   test('are found by language id', () => {
-    for (const id of ['c', 'cpp', 'dockerfile', 'javascript', 'makefile', 'markdown', 'python',
-      'typescriptreact', 'yaml']) {
+    for (const id of ['c', 'cpp', 'dockerfile', 'git-commit', 'ini', 'javascript', 'latex',
+      'makefile', 'markdown', 'perl', 'properties', 'python', 'raku', 'typescriptreact', 'xml',
+      'xsl', 'yaml']) {
       assert.ok(getBundledLanguageConfiguration(id), id);
     }
     assert.strictEqual(getBundledLanguageConfiguration('unknown'), null);
