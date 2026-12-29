@@ -101,6 +101,49 @@ suite('Reindent current line', () => {
   });
 });
 
+suite('Reindent selection (#3, #19)', () => {
+  test('reindents each line', async () => {
+    for (const language of ['c', 'cpp', 'java', 'javascript', 'php']) {
+      assert.strictEqual(
+        await reindent(language, '|if (a) {\nfoo();\n\n        bar();\n    }|'),
+        'if (a) {\n    foo();\n\n    bar();\n}', language);
+    }
+  });
+
+  test('uses the indent before the selection', async () => {
+    assert.strictEqual(
+      await reindent('cpp', '{\n|if (a) {\nfoo();\n}\n|}'),
+      '{\n    if (a) {\n        foo();\n    }\n}');
+  });
+
+  test('returns to the original indent after arguments in several lines', async () => {
+    assert.strictEqual(
+      await reindent('cpp', '|foo(a,\nb);\nbar();|'), 'foo(a,\n    b);\nbar();');
+  });
+
+  test('keeps the shape of a block comment', async () => {
+    assert.strictEqual(
+      await reindent('java', '{\n|/**\n* foo(a,\n* b\n*/\nbar();|\n}'),
+      '{\n    /**\n     * foo(a,\n     * b\n     */\n    bar();\n}');
+  });
+
+  test('keeps relative indent in makefile', async () => {
+    assert.strictEqual(
+      await reindent('makefile', '|all: foo\n\tcc foo.c|', { insertSpaces: false }),
+      'all: foo\n\tcc foo.c');
+  });
+
+  test('keeps relative indent in python', async () => {
+    assert.strictEqual(
+      await reindent('python', 'if a:\n|for b in c:\n    d()\ne()|'),
+      'if a:\n    for b in c:\n        d()\n    e()');
+  });
+
+  test('works if the selection is in a line', async () => {
+    assert.strictEqual(await reindent('cpp', '{\n|fo|o();'), '{\n    foo();');
+  });
+});
+
 suite('Bundled language configurations', () => {
   test('are found by language id', () => {
     for (const id of ['c', 'cpp', 'dockerfile', 'javascript', 'makefile', 'markdown', 'python',

@@ -39,6 +39,7 @@ export interface ILanguageConfiguration {
   indentationRules?: IIndentationRuleConfig;
   onEnterRules?: IEnterRuleConfig[];
   brackets?: IBracketRuleConfig[];
+  folding?: { offSide?: boolean };
 }
 
 class BracketRule {
@@ -223,12 +224,14 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
 
   const langConfig = LANGUAGE_CONFIGURATION_CACHE[documentLanguageId];
   if (debug) {
-    const [previousLine, currentLine] =
-      getPreviousAndCurrentLine(editor.document, editor.selection.active.line);
+    const [previousLine, currentLine] = getPreviousAndCurrentLine(
+      (line) => editor.document.lineAt(line).text, editor.selection.active.line);
     vscode.window.showInformationMessage(convertIndentActionToString(
       estimateIndentAction(previousLine, currentLine, langConfig)));
-  } else {
+  } else if (editor.selection.isEmpty) {
     await reindentCurrentLine(editor, langConfig);
+  } else {
+    await reindentSelection(editor, langConfig);
   }
 }
 
@@ -264,16 +267,19 @@ function convertIndentActionToString(action: vscode.IndentAction): string {
 }
 
 /**
+ * Return the text of a line. While several lines are reindented, the text of the lines that are
+ * already processed differs from the document.
+ */
+type LineReader = (line: number) => string;
+
+/**
  * @return {string[]} pair of the valid previous line and the line
  */
-function getPreviousAndCurrentLine(document: vscode.TextDocument, line: number): string[] {
+function getPreviousAndCurrentLine(readLine: LineReader, line: number): string[] {
   // Lookup valid previous line because the line consisted of white spaces gives
   // no effect on indentation.
-  const previousLine = getValidPreviousLineNumber(document, line);
-  return [
-    previousLine === null ? '' : document.lineAt(previousLine).text,
-    document.lineAt(line).text
-  ];
+  const previousLine = getValidPreviousLineNumber(readLine, line);
+  return [previousLine === null ? '' : readLine(previousLine), readLine(line)];
 }
 
 function mergeLanguageConfiguration(
@@ -283,6 +289,7 @@ function mergeLanguageConfiguration(
     indentationRules: a.indentationRules || b.indentationRules,
     brackets: (a.brackets || []).concat(b.brackets || []),
     onEnterRules: (a.onEnterRules || []).concat(b.onEnterRules || []),
+    folding: a.folding || b.folding,
   };
 }
 
@@ -423,19 +430,25 @@ function getTabSize(editor: vscode.TextEditor): number {
  * @return {string} ideal leading spaces of the line.
  */
 function estimateIndent(
-  editor: vscode.TextEditor, line: number,
+  editor: vscode.TextEditor, readLine: LineReader, line: number,
   languageConfiguration: ILanguageConfiguration): string {
-  const document = editor.document;
   const tabSize = getTabSize(editor);
-  const previousLine = getValidPreviousLineNumber(document, line);
+  const previousLine = getValidPreviousLineNumber(readLine, line);
   if (previousLine === null) {
     return '';
   }
-  const currentIndent = getIndent(document.lineAt(line).text);
-  const baseIndent = getIndent(document.lineAt(previousLine).text);
+  const [previousText, currentText] = getPreviousAndCurrentLine(readLine, line);
+  const currentIndent = getIndent(currentText);
+  if (currentText.trimStart().startsWith('*')) {
+    if (isBlockCommentStart(previousText)) {
+      return getIndent(previousText) + ' ';
+    } else if (previousText.trimStart().startsWith('*')) {
+      return getIndent(previousText);
+    }
+  }
+  const baseIndent = getIndent(readLine(findBaseLineNumber(readLine, previousLine)));
   const baseLevel = countIndent(baseIndent, tabSize);
 
-  const [previousText, currentText] = getPreviousAndCurrentLine(document, line);
   const indentAction = estimateIndentAction(previousText, currentText, languageConfiguration);
   let idealLevel = baseLevel;
   if (indentAction === vscode.IndentAction.Indent) {
@@ -451,6 +464,58 @@ function estimateIndent(
   return idealLevel === baseLevel ? baseIndent : convertIndentLevelToString(idealLevel, editor);
 }
 
+function isBlockCommentStart(text: string): boolean {
+  return /^\s*\/\*(?!.*\*\/)/.test(text);
+}
+
+/**
+ * Find the line whose indent is the base of the line after previousLine. It is the line that opened
+ * the block comment or the bracket that previousLine closes, or previousLine itself.
+ */
+function findBaseLineNumber(readLine: LineReader, previousLine: number): number {
+  if (/^\s*\*(?:.*\*)?\/\s*$/.test(readLine(previousLine))) {
+    let commentLine = previousLine - 1;
+    while (commentLine >= 0 && !isBlockCommentStart(readLine(commentLine))) {
+      --commentLine;
+    }
+    return commentLine >= 0 ? commentLine : previousLine;
+  }
+
+  let unmatchedCount = countUnmatchedBrackets(readLine(previousLine)).closing;
+  for (let line = previousLine - 1; line >= 0 && unmatchedCount > 0; --line) {
+    const { closing, opening } = countUnmatchedBrackets(readLine(line));
+    if (opening >= unmatchedCount) {
+      return line;
+    }
+    unmatchedCount += closing - opening;
+  }
+  return previousLine;
+}
+
+interface IUnmatchedBrackets {
+  readonly closing: number;
+  readonly opening: number;
+}
+
+function countUnmatchedBrackets(text: string): IUnmatchedBrackets {
+  // Brackets in strings and comments do not affect the structure.
+  const code = text.replace(/^\s*[#*].*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\/\/.*$/g, '');
+  let closing = 0;
+  let opening = 0;
+  for (const character of code) {
+    if ('([{'.includes(character)) {
+      ++opening;
+    } else if (')]}'.includes(character)) {
+      if (opening > 0) {
+        --opening;
+      } else {
+        ++closing;
+      }
+    }
+  }
+  return { closing, opening };
+}
+
 /**
  * Reindent current line and move the cursor to the first character if the cursor is in the leading
  * white spaces.
@@ -461,7 +526,8 @@ async function reindentCurrentLine(
   const position = editor.selection.active;
   const currentIndent = getIndent(document.lineAt(position.line).text);
 
-  const nextIndent = estimateIndent(editor, position.line, languageConfiguration);
+  const nextIndent = estimateIndent(
+    editor, (line) => document.lineAt(line).text, position.line, languageConfiguration);
   if (nextIndent !== currentIndent) {
     const succeeded = await editor.edit((edit) => edit.replace(
       new vscode.Range(position.line, 0, position.line, currentIndent.length), nextIndent));
@@ -475,9 +541,90 @@ async function reindentCurrentLine(
   editor.selection = new vscode.Selection(nextPosition, nextPosition);
 }
 
-function getValidPreviousLineNumber(document: vscode.TextDocument, line: number): number | null {
+/**
+ * @return {boolean} true if the indent is a part of the syntax, so that it cannot be estimated from
+ *   the other parts of the code.
+ */
+function isIndentSignificant(
+  languageId: string, languageConfiguration: ILanguageConfiguration): boolean {
+  return languageConfiguration.folding?.offSide === true || languageId === 'makefile';
+}
+
+/**
+ * Reindent the lines in the selection one by one. If the indent is a part of the syntax, reindent
+ * only the first line and move the other lines by the same amount.
+ */
+async function reindentSelection(
+  editor: vscode.TextEditor, languageConfiguration: ILanguageConfiguration): Promise<void> {
+  const document = editor.document;
+  const lines = listSelectedLines(editor);
+  const nextIndents = isIndentSignificant(document.languageId, languageConfiguration) ?
+    shiftLines(editor, lines, languageConfiguration) :
+    estimateIndentOfLines(editor, lines, languageConfiguration);
+  await editor.edit((edit) => {
+    for (const [line, nextIndent] of nextIndents) {
+      const indent = getIndent(document.lineAt(line).text);
+      if (indent !== nextIndent) {
+        edit.replace(new vscode.Range(line, 0, line, indent.length), nextIndent);
+      }
+    }
+  });
+}
+
+/**
+ * @return {number[]} line numbers in the selection except blank lines.
+ */
+function listSelectedLines(editor: vscode.TextEditor): number[] {
+  const { start, end } = editor.selection;
+  // The last line is not selected visually if the selection ends at its first column.
+  const lastLine = end.character === 0 ? end.line - 1 : end.line;
+  const lines: number[] = [];
+  for (let line = start.line; line <= lastLine; ++line) {
+    if (!editor.document.lineAt(line).isEmptyOrWhitespace) {
+      lines.push(line);
+    }
+  }
+  return lines;
+}
+
+function estimateIndentOfLines(
+  editor: vscode.TextEditor, lines: readonly number[],
+  languageConfiguration: ILanguageConfiguration): Map<number, string> {
+  const nextIndents = new Map<number, string>();
+  const readLine = (line: number) => {
+    const { text } = editor.document.lineAt(line);
+    const nextIndent = nextIndents.get(line);
+    return nextIndent === undefined ? text : nextIndent + text.trimStart();
+  };
+  for (const line of lines) {
+    nextIndents.set(line, estimateIndent(editor, readLine, line, languageConfiguration));
+  }
+  return nextIndents;
+}
+
+function shiftLines(
+  editor: vscode.TextEditor, lines: readonly number[],
+  languageConfiguration: ILanguageConfiguration): Map<number, string> {
+  if (lines.length === 0) {
+    return new Map();
+  }
+  const readLine = (line: number) => editor.document.lineAt(line).text;
+  const getLevel = (indent: string) => countIndent(indent, getTabSize(editor));
+  const firstLine = lines[0];
+  const levelDifference =
+    getLevel(estimateIndent(editor, readLine, firstLine, languageConfiguration)) -
+    getLevel(getIndent(readLine(firstLine)));
+  return new Map(lines.map((line) => {
+    const indent = getIndent(readLine(line));
+    const nextIndent = levelDifference === 0 ? indent :
+      convertIndentLevelToString(Math.max(getLevel(indent) + levelDifference, 0), editor);
+    return [line, nextIndent];
+  }));
+}
+
+function getValidPreviousLineNumber(readLine: LineReader, line: number): number | null {
   for (let previousLine = line - 1; previousLine >= 0; --previousLine) {
-    if (!document.lineAt(previousLine).isEmptyOrWhitespace) {
+    if (readLine(previousLine).trim() !== '') {
       return previousLine;
     }
   }
