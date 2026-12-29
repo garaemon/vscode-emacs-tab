@@ -7,7 +7,9 @@ This file provides guidance to Claude Code when working in this repository.
 This repository is a VS Code extension that makes the Tab key indent the
 current line the way Emacs does.
 
-- `src/extension.ts` holds the whole implementation.
+- `src/extension.ts` holds the command and the estimation of the indent.
+- `src/multi-line-literals.ts` finds the strings and comments that have several
+  lines, so that the command does not treat their contents as code.
 - `resources/<language>/language-configuration.json` holds copies of the
   language configurations that ship with VS Code. The extension falls back to
   them when no installed extension provides a configuration, such as in a

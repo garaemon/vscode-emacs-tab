@@ -5,7 +5,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 ### Added
-- Reindent all the lines in the selection (#3, #19)
+- Reindent all the lines in the selection (#3, #19). The contents of multi-line strings do not change (#52)
 - Press tab repeatedly to go through the possible indents in Python, YAML and other indentation based languages (#29)
 
 ### Changed

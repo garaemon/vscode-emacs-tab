@@ -114,6 +114,12 @@ suite('Reindent current line', () => {
       await reindent('yaml', 'a:\n  b: 1\n|c:', { tabSize: 2, repeat: 2 }), 'a:\n  b: 1\n|c:');
   });
 
+  test('returns to the indent of the statement after a string in several lines (#52)', async () => {
+    assert.strictEqual(
+      await reindent('javascript', '{\n    const a = `\nx {\n`;\n|b();'),
+      '{\n    const a = `\nx {\n`;\n    |b();');
+  });
+
   test('does not change the indent repeatedly in other languages', async () => {
     assert.strictEqual(await reindent('cpp', '{\n|foo;', { repeat: 2 }), '{\n    |foo;');
   });
@@ -143,6 +149,34 @@ suite('Reindent selection (#3, #19)', () => {
     assert.strictEqual(
       await reindent('java', '{\n|/**\n* foo(a,\n* b\n*/\nbar();|\n}'),
       '{\n    /**\n     * foo(a,\n     * b\n     */\n    bar();\n}');
+  });
+
+  test('does not change the lines in a string (#52)', async () => {
+    const strings: readonly [string, string][] = [
+      ['javascript', '`\n  x\n      y ${a ? `\n  }` : 1}\n`;'],
+      ['go', '`\n  x\n      y\n`'],
+      ['java', '"""\n  x\n      y\n""";'],
+      ['cpp', 'R"(\n  x\n      y\n)";'],
+      ['php', '<<<EOT\n  x\n      y\n  EOT;'],
+      ['rust', '"\n  x\n      y\n";'],
+      ['shellscript', '"\n  x\n      y\n"'],
+    ];
+    for (const [language, text] of strings) {
+      assert.strictEqual(
+        await reindent(language, `|{\na = ${text}\nb;\n}|`),
+        `{\n    a = ${text}\n    b;\n}`, language);
+    }
+  });
+
+  test('does not change the lines in a here document (#52)', async () => {
+    const text = '{\n    cat <<EOF >out\n  a\n    b\nEOF\n    foo\n}';
+    assert.strictEqual(await reindent('shellscript', `|${text}|`), text);
+  });
+
+  test('moves the lines in a comment with the first line (#52)', async () => {
+    assert.strictEqual(
+      await reindent('c', '|{\n/* a\n     b\n   c */\nd();\n}|'),
+      '{\n    /* a\n         b\n       c */\n    d();\n}');
   });
 
   test('keeps relative indent in makefile', async () => {

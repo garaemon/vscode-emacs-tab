@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import * as json from 'comment-json';
+import { foldMultiLineLiterals, ICommentConfig, IFoldedDocument } from './multi-line-literals';
 
 // Rule configs
 type IBracketRuleConfig = [string, string];
@@ -40,6 +41,7 @@ export interface ILanguageConfiguration {
   onEnterRules?: IEnterRuleConfig[];
   brackets?: IBracketRuleConfig[];
   folding?: { offSide?: boolean };
+  comments?: ICommentConfig;
 }
 
 class BracketRule {
@@ -300,6 +302,7 @@ function mergeLanguageConfiguration(
     brackets: (a.brackets || []).concat(b.brackets || []),
     onEnterRules: (a.onEnterRules || []).concat(b.onEnterRules || []),
     folding: a.folding || b.folding,
+    comments: a.comments || b.comments,
   };
 }
 
@@ -546,6 +549,15 @@ function listIndentCandidates(
   return candidates;
 }
 
+function foldLiterals(
+  document: vscode.TextDocument, languageConfiguration: ILanguageConfiguration): IFoldedDocument {
+  const lines = Array.from(
+    { length: document.lineCount }, (_, line) => document.lineAt(line).text);
+  return isIndentSignificant(document.languageId, languageConfiguration) ?
+    { codeLines: lines, literalLines: new Map() } :
+    foldMultiLineLiterals(lines, document.languageId, languageConfiguration.comments ?? {});
+}
+
 /**
  * Reindent current line and move the cursor to the first character if the cursor is in the leading
  * white spaces.
@@ -556,7 +568,9 @@ async function reindentCurrentLine(
   const position = editor.selection.active;
   const currentIndent = getIndent(document.lineAt(position.line).text);
 
-  const readLine = (line: number) => document.lineAt(line).text;
+  const { codeLines, literalLines } = foldLiterals(document, languageConfiguration);
+  const readLine = literalLines.has(position.line) ?
+    (line: number) => document.lineAt(line).text : (line: number) => codeLines[line];
   const isRepeated = lastReindentState !== null &&
     lastReindentState.uri === document.uri.toString() &&
     lastReindentState.version === document.version &&
@@ -631,19 +645,39 @@ function listSelectedLines(editor: vscode.TextEditor): number[] {
   return lines;
 }
 
+/**
+ * Estimate the indents of the lines. Lines inside a string are left out, because their indent is a
+ * part of the string. Lines inside a comment move by the same amount as the line that opens it.
+ */
 function estimateIndentOfLines(
   editor: vscode.TextEditor, lines: readonly number[],
   languageConfiguration: ILanguageConfiguration): Map<number, string> {
+  const { codeLines, literalLines } = foldLiterals(editor.document, languageConfiguration);
   const nextIndents = new Map<number, string>();
   const readLine = (line: number) => {
-    const { text } = editor.document.lineAt(line);
     const nextIndent = nextIndents.get(line);
-    return nextIndent === undefined ? text : nextIndent + text.trimStart();
+    return nextIndent === undefined ? codeLines[line] : nextIndent + codeLines[line].trimStart();
   };
   for (const line of lines) {
-    nextIndents.set(line, estimateIndent(editor, readLine, line, languageConfiguration));
+    const literal = literalLines.get(line);
+    if (!literal) {
+      nextIndents.set(line, estimateIndent(editor, readLine, line, languageConfiguration));
+    } else if (literal.kind === 'comment') {
+      const { openingLine } = literal;
+      const openingIndent = getIndent(editor.document.lineAt(openingLine).text);
+      const nextIndent = nextIndents.get(openingLine) ?? openingIndent;
+      const levelDifference = countIndent(nextIndent, getTabSize(editor)) -
+        countIndent(openingIndent, getTabSize(editor));
+      nextIndents.set(line, shiftIndent(
+        editor, getIndent(editor.document.lineAt(line).text), levelDifference));
+    }
   }
   return nextIndents;
+}
+
+function shiftIndent(editor: vscode.TextEditor, indent: string, levelDifference: number): string {
+  return levelDifference === 0 ? indent : convertIndentLevelToString(
+    Math.max(countIndent(indent, getTabSize(editor)) + levelDifference, 0), editor);
 }
 
 function shiftLines(
@@ -658,12 +692,8 @@ function shiftLines(
   const levelDifference =
     getLevel(estimateIndent(editor, readLine, firstLine, languageConfiguration)) -
     getLevel(getIndent(readLine(firstLine)));
-  return new Map(lines.map((line) => {
-    const indent = getIndent(readLine(line));
-    const nextIndent = levelDifference === 0 ? indent :
-      convertIndentLevelToString(Math.max(getLevel(indent) + levelDifference, 0), editor);
-    return [line, nextIndent];
-  }));
+  return new Map(lines.map((line) =>
+    [line, shiftIndent(editor, getIndent(readLine(line)), levelDifference)]));
 }
 
 function getValidPreviousLineNumber(readLine: LineReader, line: number): number | null {
