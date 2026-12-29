@@ -31,7 +31,7 @@ them there first, then copy the change here.
 
 ## Build and Checks
 
-Run these commands before you open a pull request:
+Run these commands before each commit and before you open a pull request:
 
 ```sh
 npm ci
@@ -42,6 +42,9 @@ npm test
   VS Code and runs `src/test/suite/` in it.
 - On Linux without a display, run `xvfb-run -a npm test`.
 - Set `VSCODE_EXECUTABLE_PATH` to test with an installed VS Code.
+- `npm ci` installs a pre-commit hook (`.husky/pre-commit`) that type-checks and
+  lints the working tree. The hook does not run the test suite.
+- Any ESLint finding, including a warning, fails the hook and CI.
 
 ## Existing Code
 
