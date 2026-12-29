@@ -137,6 +137,15 @@ suite('Reindent current line', () => {
     assert.strictEqual(await reindent('plaintext', 'foo(\n|a'), 'foo(\n    |a');
     assert.strictEqual(await reindent('plaintext', 'foo(\n    a\n    |)'), 'foo(\n    a\n|)');
     assert.strictEqual(await reindent('plaintext', '    foo\n|a'), '    foo\n    |a');
+    assert.strictEqual(await reindent('plaintext', 'foo(a,\n|b'), 'foo(a,\n    |b');
+    assert.strictEqual(await reindent('plaintext', 'foo(a,\n    |)'), 'foo(a,\n|)');
+    assert.strictEqual(await reindent('plaintext', 'foo (a\n|b)'), 'foo (a\n|b)');
+  });
+
+  test('goes through the possible indents in a language without a configuration (#70)', async () => {
+    const text = 'a\n    b\n|c';
+    assert.strictEqual(await reindent('plaintext', text), 'a\n    b\n    |c');
+    assert.strictEqual(await reindent('plaintext', text, { repeat: 2 }), 'a\n    b\n|c');
   });
 
   test('goes through the possible indents in python (#29)', async () => {

@@ -181,6 +181,11 @@ const BRACELESS_CONTROL_CONFIGURATION: ILanguageConfiguration = {
 // remote. Assume that the indent can be a part of the syntax, because nothing is known about it.
 const FALLBACK_CONFIGURATION: ILanguageConfiguration = {
   brackets: [['{', '}'], ['[', ']'], ['(', ')']],
+  indentationRules: {
+    // Such as "@article{foo,". The comma keeps a parenthesis that wraps in plain text from matching.
+    increaseIndentPattern: '[{(\\[][^{}()\\[\\]]*,\\s*$',
+    decreaseIndentPattern: '^\\s*[})\\]]',
+  },
   folding: { offSide: true },
 };
 
