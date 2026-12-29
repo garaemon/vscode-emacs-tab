@@ -8,6 +8,10 @@ on:
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Lets vsce request the GitHub OIDC token that Trusted Publishing needs.
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -15,7 +19,7 @@ jobs:
           node-version: ^22
       - run: npm install
       # - run: npm test
-      - run: npm install -g @vscode/vsce
+      - run: npm install -g @vscode/vsce@^4.0.2
       - name: Check version
         run: |
           npx -c 'echo VERSION=${npm_package_version}' >> $GITHUB_ENV
@@ -34,7 +38,7 @@ jobs:
         if: ${{ env.PRERELEASE == 'false' }}
       - run: vsce package --pre-release
         if: ${{ env.PRERELEASE == 'true' }}
-      - run: vsce publish -p ${{ secrets.VSCE_PAT }}
+      - run: vsce publish --oidc
         if: ${{ env.PRERELEASE == 'false' }}
-      - run: vsce publish -p ${{ secrets.VSCE_PAT }} --pre-release
+      - run: vsce publish --oidc --pre-release
         if: ${{ env.PRERELEASE == 'true' }}

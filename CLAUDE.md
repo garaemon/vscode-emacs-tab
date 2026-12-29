@@ -61,3 +61,9 @@ Publishing a GitHub release runs `.github/workflows/release.yml`, which
 publishes the extension to the Marketplace. The minor version in
 `package.json` selects the channel: an even number is a stable release, and an
 odd number is a pre-release.
+
+The workflow publishes without a stored token, through
+[Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#secure-automated-publishing-to-visual-studio-marketplace).
+A policy on the Marketplace publisher page names this repository and
+`release.yml`. If you rename the workflow file or add a GitHub environment to
+the job, update the policy too.
