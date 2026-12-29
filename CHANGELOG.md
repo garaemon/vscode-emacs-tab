@@ -3,7 +3,7 @@ All notable changes to the "vscode-emacs-tab" extension will be documented in th
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [0.4.0] - 2026-12-29
+## [0.3.0] - 2026-12-29
 ### Added
 - Put the preprocessor directives of C and C++ at the first column (#54)
 - Reindent all the lines in the selection (#3, #19). The contents of multi-line strings do not change (#52)
