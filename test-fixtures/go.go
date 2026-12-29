@@ -30,6 +30,10 @@ func describe(balance int) string {
 }
 
 func main() {
+	fmt.Println(`
+        literal {
+  literal it's
+ literal`)
 	accounts := []*Account{
 		{Name: "alice", Balance: 10},
 		{Name: "bob", Balance: 5},

@@ -8,6 +8,14 @@ scores <- c(
 
 # Convert a score to a grade.
 to_grade <- function(score) {
+  usage <- "
+        literal {
+  literal it's
+ literal"
+  query <- '
+        literal {
+  literal "
+ literal'
   if (score >= 80) {
     return("A")
   } else if (score >= 70) {

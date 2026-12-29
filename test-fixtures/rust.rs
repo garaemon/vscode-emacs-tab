@@ -31,6 +31,15 @@ fn apply(items: &mut HashMap<String, Item>, command: Command) {
 }
 
 fn main() {
+    let usage = "
+        literal {
+  literal it's
+ literal";
+    let query = r#"
+        literal {
+  literal it's
+ literal " "#;
+    println!("{}{}", usage, query);
     let mut items = HashMap::new();
     let names = vec![
         "apple",

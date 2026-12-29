@@ -46,6 +46,14 @@ std::string describe(const Point& point) {
 }
 
 int main() {
+    const std::string usage = R"(
+        literal {
+  literal it's
+ literal ")";
+    const std::string query = R"sql(
+        literal {
+  literal it's
+ literal )" )sql";
     const std::vector<int> values = {
         1,
         2,

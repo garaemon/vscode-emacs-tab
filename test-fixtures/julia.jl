@@ -10,6 +10,10 @@ end
 
 # Classify the circle by its area.
 function classify(circle)
+    usage = """
+        literal {
+  literal it's
+ literal"""
     if area(circle) > 100
         return "large"
     elseif area(circle) > 10

@@ -10,6 +10,10 @@ module Inventory
     end
 
     def status
+      puts <<~LITERAL
+        literal {
+  literal it's
+      LITERAL
       if count > 10
         :plenty
       elsif count.positive?

@@ -20,6 +20,11 @@ class Client {
 
   async fetchAll(urls) {
     const results = [];
+    const usage = `
+        literal {
+  literal it's
+  literal ${urls.map((url) => `
+ literal ${url}`)} literal`;
     for (const url of urls) {
       try {
         results.push(await fetch(url));

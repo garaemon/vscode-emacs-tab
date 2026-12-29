@@ -14,6 +14,10 @@ const LANGUAGES_WITH_SIGNIFICANT_INDENT: readonly string[] = ['python', 'sql', '
 // resources/ has no configuration of these languages (#65).
 const LANGUAGES_WITHOUT_BUNDLED_CONFIGURATION: readonly string[] = ['perl'];
 
+// The source files have this word in every line that starts inside a multi-line string. Tab on a
+// selection must not change these lines (#52).
+const STRING_LINE_MARKER = 'literal';
+
 interface IFileStyle {
   readonly name: string;
   readonly indentUnit: string;
@@ -68,10 +72,26 @@ function getConvertedStyle(content: string): IFileStyle {
     { name: 'hard tabs and CRLF', indentUnit: '\t', endOfLine: '\r\n' };
 }
 
+function isInString(line: string): boolean {
+  // The line that opens a here document also has the word, because the word is the terminator.
+  return line.toLowerCase().includes(STRING_LINE_MARKER) && !line.includes('<<');
+}
+
+/**
+ * Replace the indent of every line except blank lines and the lines in a multi-line string.
+ */
+function replaceIndents(content: string, getNextIndent: (indent: string) => string): string {
+  return content.replace(/^([ \t]*)([^ \t\r\n].*)/gm, (line: string, indent: string, text: string) =>
+    isInString(line) ? line : getNextIndent(indent) + text);
+}
+
 function applyStyle(content: string, style: IFileStyle): string {
   const originalUnit = detectIndentUnit(content);
   return content.split(/\r?\n/)
     .map((line) => {
+      if (isInString(line)) {
+        return line;
+      }
       const text = line.trimStart();
       const indent = line.substring(0, line.length - text.length);
       return indent.split(originalUnit).join(style.indentUnit) + text;
@@ -103,6 +123,13 @@ function listSourceLines(document: vscode.TextDocument): ISourceLine[] {
       text: line.text,
       indent: line.text.substring(0, line.firstNonWhitespaceCharacterIndex),
     }));
+}
+
+/**
+ * List the lines whose indent does not belong to a multi-line string.
+ */
+function listCodeLines(document: vscode.TextDocument): ISourceLine[] {
+  return listSourceLines(document).filter(({ text }) => !isInString(text));
 }
 
 /**
@@ -217,7 +244,7 @@ function defineCommonTests(file: ISourceFile, prepareEditor: EditorProvider): vo
   test('keeps every line at any cursor position', async () => {
     const editor = await prepareEditor();
     const problems: string[] = [];
-    for (const line of listSourceLines(editor.document)) {
+    for (const line of listCodeLines(editor.document)) {
       problems.push(...await findChangesOfCorrectLine(editor, line));
     }
     assert.deepStrictEqual(problems, []);
@@ -226,7 +253,7 @@ function defineCommonTests(file: ISourceFile, prepareEditor: EditorProvider): vo
   test('restores every line after it loses its indent', async () => {
     const editor = await prepareEditor();
     const problems: string[] = [];
-    for (const line of listSourceLines(editor.document)) {
+    for (const line of listCodeLines(editor.document)) {
       problems.push(...await findUnrestoredLines(editor, line, line.indent === '' ? [] : ['']));
     }
     assert.deepStrictEqual(problems, []);
@@ -235,7 +262,8 @@ function defineCommonTests(file: ISourceFile, prepareEditor: EditorProvider): vo
 
   test('restores the selection after every line moves right', async () => {
     const editor = await prepareEditor();
-    const movedContent = file.content.replace(/^(?=[^\r\n])/gm, file.style.indentUnit);
+    const movedContent = replaceIndents(
+      file.content, (indent) => file.style.indentUnit + indent);
     assert.strictEqual(await pressTabOnSelection(editor, movedContent, 0), file.content);
   });
 }
@@ -250,7 +278,7 @@ function defineOriginalStyleTests(file: ISourceFile, prepareEditor: EditorProvid
   test('restores every line after its indent becomes wrong', async () => {
     const editor = await prepareEditor();
     const problems: string[] = [];
-    for (const line of listSourceLines(editor.document)) {
+    for (const line of listCodeLines(editor.document)) {
       const wrongIndents = listWrongIndents(line.indent, style.indentUnit);
       problems.push(...await findUnrestoredLines(editor, line, wrongIndents));
     }
@@ -272,13 +300,13 @@ function defineOriginalStyleTests(file: ISourceFile, prepareEditor: EditorProvid
 
   test('restores the selection after every line loses its indent', async () => {
     const editor = await prepareEditor();
-    const flatContent = content.replace(/^[ \t]+/gm, '');
+    const flatContent = replaceIndents(content, () => '');
     assert.strictEqual(await pressTabOnSelection(editor, flatContent, 0), content);
   });
 
   test('keeps every line when tab is pressed repeatedly', async () => {
     const editor = await prepareEditor();
-    for (const { lineNumber, indent } of listSourceLines(editor.document)) {
+    for (const { lineNumber, indent } of listCodeLines(editor.document)) {
       await pressTab(editor, lineNumber, indent.length);
       await pressTab(editor, lineNumber, indent.length);
     }

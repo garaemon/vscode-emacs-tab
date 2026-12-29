@@ -2,6 +2,14 @@ class Greeter {
     String name
 
     String greet() {
+        def usage = """
+        literal {
+  literal it's
+ literal"""
+        def query = '''
+        literal {
+  literal it's
+ literal'''
         if (name) {
             return "Hello, ${name}"
         } else {

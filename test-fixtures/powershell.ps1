@@ -9,6 +9,15 @@ function Get-OldFile {
         [string]$Root
     )
     $limit = (Get-Date).AddDays(-$Days)
+    $usage = @"
+        literal {
+  literal it's
+literal "
+"@ # literal
+    $query = @'
+        literal {
+  literal it's
+'@ # literal
     Get-ChildItem -Path $Root -Recurse | Where-Object {
         $_.LastWriteTime -lt $limit
     }

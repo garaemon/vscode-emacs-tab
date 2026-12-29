@@ -14,6 +14,10 @@ struct Circle: Shape {
 
 // Describe the shape by its area.
 func describe(_ shape: Shape) -> String {
+    let usage = """
+        literal {
+  literal it's
+ literal"""
     guard shape.area > 0 else {
         return "empty"
     }

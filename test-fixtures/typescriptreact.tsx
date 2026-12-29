@@ -7,6 +7,10 @@ interface IGreetingProps {
 
 export function Greeting(props: IGreetingProps): JSX.Element {
   const [isOpen, setOpen] = React.useState<boolean>(false);
+  const style = css`
+        literal {
+  literal it's
+ literal`;
 
   const toggle = (): void => {
     setOpen(!isOpen);
