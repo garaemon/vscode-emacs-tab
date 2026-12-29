@@ -11,6 +11,10 @@
     "engines": {
         "vscode": "^1.67.0"
     },
+    "extensionKind": [
+        "ui",
+        "workspace"
+    ],
     "categories": [
         "Other"
     ],
