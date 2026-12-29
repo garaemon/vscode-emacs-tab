@@ -100,6 +100,19 @@ suite('Reindent current line', () => {
     }
   });
 
+  test('indents HTML in PHP (#34)', async () => {
+    assert.strictEqual(
+      await reindent('php', '<div class="a">\n|<p>foo</p>'), '<div class="a">\n    |<p>foo</p>');
+    assert.strictEqual(
+      await reindent('php', '<div>\n    <p>foo</p>\n    |</div>'),
+      '<div>\n    <p>foo</p>\n|</div>');
+    assert.strictEqual(
+      await reindent('php', '<?php\nif ($a) {\n|foo();'), '<?php\nif ($a) {\n    |foo();');
+    assert.strictEqual(
+      await reindent('php', '<?php\n// @return array<string>\n|foo();'),
+      '<?php\n// @return array<string>\n|foo();');
+  });
+
   test('indents only the next statement of if without braces (#9)', async () => {
     for (const language of ['c', 'cpp', 'java', 'csharp', 'javascript']) {
       assert.strictEqual(
