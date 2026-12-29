@@ -112,6 +112,15 @@ const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = n
   ['javascriptreact', JAVASCRIPT_RULES],
   ['julia', JAVA_RULES],
   ['kotlin', JAVA_RULES],
+  ['lua', [
+    {
+      type: 'literal',
+      kind: 'string',
+      opening: /\[(=*)\[/,
+      findEnd: (text, offset, opening) => findDelimiterEnd(text, offset, `]${opening[1]}]`, false),
+    },
+    SINGLE_LINE_STRINGS,
+  ]],
   ['objective-cpp', CPP_RULES],
   ['perl', PERL_RULES],
   ['php', [
@@ -126,6 +135,12 @@ const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = n
     createStringRule(/"/, '"', true),
     createStringRule(/'/, "'", true),
   ]],
+  ['powershell', [
+    createStringRule(/@"(?=\n)/, '\n"@', false),
+    createStringRule(/@'(?=\n)/, "\n'@", false),
+    SINGLE_LINE_STRINGS,
+  ]],
+  ['r', [createStringRule(/"/, '"', true), createStringRule(/'/, "'", true)]],
   ['ruby', [createHereDocumentRule(/<<([~-]?)(["'`]?)([A-Z_]\w*)\2/), SINGLE_LINE_STRINGS]],
   ['rust', [
     {
@@ -146,6 +161,8 @@ const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = n
     createStringRule(/'/, "'", false),
   ]],
   ['swift', JAVA_RULES],
+  ['typescript', JAVASCRIPT_RULES],
+  ['typescriptreact', JAVASCRIPT_RULES],
 ]);
 
 /**
