@@ -202,6 +202,16 @@ let LANGUAGE_CONFIGURATION_CACHE: {
   [id: string]: ILanguageConfiguration
 } = {};
 
+// The state just after the last reindent. If the command is called again without any change, it
+// means that tab is pressed repeatedly.
+interface IReindentState {
+  uri: string;
+  version: number;
+  position: vscode.Position;
+}
+
+let lastReindentState: IReindentState | null = null;
+
 async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   if (!editor) {
@@ -517,6 +527,26 @@ function countUnmatchedBrackets(text: string): IUnmatchedBrackets {
 }
 
 /**
+ * List the indents which the line can have in the languages whose blocks are represented by
+ * indentation. The deepest one comes first.
+ */
+function listIndentCandidates(
+  readLine: LineReader, line: number, deepestIndent: string, tabSize: number): string[] {
+  const candidates = [deepestIndent];
+  let level = countIndent(deepestIndent, tabSize);
+  let previousLine = getValidPreviousLineNumber(readLine, line);
+  while (previousLine !== null && level > 0) {
+    const indent = getIndent(readLine(previousLine));
+    if (countIndent(indent, tabSize) < level) {
+      candidates.push(indent);
+      level = countIndent(indent, tabSize);
+    }
+    previousLine = getValidPreviousLineNumber(readLine, previousLine);
+  }
+  return candidates;
+}
+
+/**
  * Reindent current line and move the cursor to the first character if the cursor is in the leading
  * white spaces.
  */
@@ -526,8 +556,17 @@ async function reindentCurrentLine(
   const position = editor.selection.active;
   const currentIndent = getIndent(document.lineAt(position.line).text);
 
-  const nextIndent = estimateIndent(
-    editor, (line) => document.lineAt(line).text, position.line, languageConfiguration);
+  const readLine = (line: number) => document.lineAt(line).text;
+  const isRepeated = lastReindentState !== null &&
+    lastReindentState.uri === document.uri.toString() &&
+    lastReindentState.version === document.version &&
+    lastReindentState.position.isEqual(position);
+  const deepestIndent = estimateIndent(editor, readLine, position.line, languageConfiguration);
+  // The correct indent is ambiguous in these languages, so go through the candidates like Emacs.
+  const candidates = isRepeated && languageConfiguration.folding?.offSide ?
+    listIndentCandidates(readLine, position.line, deepestIndent, getTabSize(editor)) :
+    [deepestIndent];
+  const nextIndent = candidates[(candidates.indexOf(currentIndent) + 1) % candidates.length];
   if (nextIndent !== currentIndent) {
     const succeeded = await editor.edit((edit) => edit.replace(
       new vscode.Range(position.line, 0, position.line, currentIndent.length), nextIndent));
@@ -539,6 +578,11 @@ async function reindentCurrentLine(
     position.line,
     nextIndent.length + Math.max(position.character - currentIndent.length, 0));
   editor.selection = new vscode.Selection(nextPosition, nextPosition);
+  lastReindentState = {
+    uri: document.uri.toString(),
+    version: document.version,
+    position: nextPosition
+  };
 }
 
 /**

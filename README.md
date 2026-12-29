@@ -9,6 +9,8 @@ command, which indents like emacs behavior.
 2. Move the cursor to the first character if cursor is in
 the leading white spaces.
 3. Reindent all the lines if some lines are selected.
+4. In indentation based languages such as Python and YAML, press tab repeatedly
+to go through the possible indents.
 
 In order to change 'tab' key behavior, please write the following lines
 in your `keybindings.json`.

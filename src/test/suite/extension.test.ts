@@ -99,6 +99,24 @@ suite('Reindent current line', () => {
         'const b = 1;\n|const c = 2;');
     }
   });
+
+  test('goes through the possible indents in python (#29)', async () => {
+    const text = 'if foo:\n    if bar:\n        a = 1\n|b = 1';
+    const expected = (indent: string) => `if foo:\n    if bar:\n        a = 1\n${indent}|b = 1`;
+    assert.strictEqual(await reindent('python', text, { repeat: 1 }), expected('        '));
+    assert.strictEqual(await reindent('python', text, { repeat: 2 }), expected('    '));
+    assert.strictEqual(await reindent('python', text, { repeat: 3 }), expected(''));
+    assert.strictEqual(await reindent('python', text, { repeat: 4 }), expected('        '));
+  });
+
+  test('goes through the possible indents in yaml (#29)', async () => {
+    assert.strictEqual(
+      await reindent('yaml', 'a:\n  b: 1\n|c:', { tabSize: 2, repeat: 2 }), 'a:\n  b: 1\n|c:');
+  });
+
+  test('does not change the indent repeatedly in other languages', async () => {
+    assert.strictEqual(await reindent('cpp', '{\n|foo;', { repeat: 2 }), '{\n    |foo;');
+  });
 });
 
 suite('Reindent selection (#3, #19)', () => {
