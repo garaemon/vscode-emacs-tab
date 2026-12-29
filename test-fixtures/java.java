@@ -15,6 +15,10 @@ public class Library {
         return String.join(", ", books);
     }
 
+    /**
+     * Count the titles that are long (inclusive,
+     * without empty ones).
+     */
     public int countLongTitles(int minLength) {
         int count = 0;
         for (String book : books) {

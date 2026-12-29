@@ -5,6 +5,8 @@ Shader "Custom/Tint" {
     }
     SubShader {
         Tags { "RenderType" = "Opaque" }
+        Pass {
+        }
         // Draw both sides.
         Pass {
             Cull Off

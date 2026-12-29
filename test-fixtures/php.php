@@ -27,7 +27,9 @@ $shapes = [
     new Square(2),
 ];
 
-// Print the area of each shape.
+/**
+ * Print the area of each shape.
+ */
 foreach ($shapes as $shape) {
     if ($shape->area() > 1) {
         echo $shape->area(), "\n";
