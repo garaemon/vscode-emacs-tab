@@ -2,14 +2,19 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { getBundledLanguageConfiguration } from '../../extension';
+import { getBundledLanguageConfiguration, getLanguageConfiguration } from '../../extension';
 import { LANGUAGE_LIMITATIONS } from './languageLimitations';
 
 const FIXTURE_DIRECTORY = path.resolve(__dirname, '../../../test-fixtures');
 
 // The extension cannot estimate the indent of a line in these languages, so it moves the selected
 // lines together.
-const LANGUAGES_WITH_SIGNIFICANT_INDENT: readonly string[] = ['python', 'sql', 'yaml'];
+const LANGUAGES_WITH_SIGNIFICANT_INDENT: readonly string[] =
+  ['bibtex', 'plaintext', 'python', 'sql', 'yaml'];
+
+// VSCode opens a file as plain text if it does not know the extension of the file. It knows BibTeX,
+// but no extension provides a configuration for it (#70).
+const LANGUAGES_WITHOUT_CONFIGURATION: readonly string[] = ['bibtex', 'plaintext'];
 
 // The source files have this word in every line that starts inside a multi-line string. Tab on a
 // selection must not change these lines (#52).
@@ -338,11 +343,15 @@ for (const filename of fs.readdirSync(FIXTURE_DIRECTORY)) {
     `Source code: ${filename} (${converted.style.name})`, converted, defineCommonTests);
 }
 
-suite('Bundled configurations of the source files', () => {
+suite('Configurations of the source files', () => {
   for (const filename of fs.readdirSync(FIXTURE_DIRECTORY)) {
     test(filename, () => {
       const language = path.parse(filename).name;
-      assert.ok(getBundledLanguageConfiguration(language));
+      if (LANGUAGES_WITHOUT_CONFIGURATION.includes(language)) {
+        assert.strictEqual(getLanguageConfiguration(language), null);
+      } else {
+        assert.ok(getBundledLanguageConfiguration(language));
+      }
     });
   }
 });

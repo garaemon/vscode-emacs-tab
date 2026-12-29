@@ -96,13 +96,13 @@ These tests select several lines and press Tab once:
 | The whole file | Every line loses its indent |
 
 The file must be the same as the original after Tab. The last test skips Python,
-SQL, and YAML. Tab moves the selected lines together in these languages, because
-it cannot estimate their indent.
+SQL, YAML, and the languages without a configuration. Tab moves the selected
+lines together in these languages, because it cannot estimate their indent.
 
 ### Tab pressed repeatedly
 
 The test presses Tab twice on each line, and expects no change. The test skips
-Python, SQL, and YAML.
+the same languages as above.
 
 ### Multi-line strings
 
@@ -125,6 +125,13 @@ const usage = `
 
 In a remote window, the extension uses the copies in `resources/`. A test checks
 that the language of each source file has a copy there.
+
+### Languages without a configuration
+
+VS Code opens a file as plain text if it does not know the file extension. It
+also has languages without a configuration, such as BibTeX. Tab uses only
+brackets there. `plaintext.txt` and `bibtex.bib` cover these cases, and a test
+checks that the extension finds no configuration for them.
 
 ### Add a language or more code
 

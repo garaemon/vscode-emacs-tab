@@ -185,6 +185,18 @@ const BRACELESS_CONTROL_CONFIGURATION: ILanguageConfiguration = {
   }],
 };
 
+// The configuration for a language that has none, such as one whose extension is installed only on the
+// remote. Assume that the indent can be a part of the syntax, because nothing is known about it.
+const FALLBACK_CONFIGURATION: ILanguageConfiguration = {
+  brackets: [['{', '}'], ['[', ']'], ['(', ')']],
+  indentationRules: {
+    // Such as "@article{foo,". The comma keeps a parenthesis that wraps in plain text from matching.
+    increaseIndentPattern: '[{(\\[][^{}()\\[\\]]*,\\s*$',
+    decreaseIndentPattern: '^\\s*[})\\]]',
+  },
+  folding: { offSide: true },
+};
+
 const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
   [id: string]: ILanguageConfiguration;
 } = {
@@ -282,15 +294,8 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
   const documentLanguageId: string = editor.document.languageId;
 
   if (!(documentLanguageId in LANGUAGE_CONFIGURATION_CACHE)) {
-    const languageConfig = getLanguageConfiguration(documentLanguageId);
-    if (languageConfig) {
-      LANGUAGE_CONFIGURATION_CACHE[documentLanguageId] = languageConfig;
-    }
-    else {
-      vscode.window.showInformationMessage(
-        `no language config for ${documentLanguageId}`);
-      return;
-    }
+    LANGUAGE_CONFIGURATION_CACHE[documentLanguageId] =
+      getLanguageConfiguration(documentLanguageId) ?? FALLBACK_CONFIGURATION;
   }
 
   const langConfig = LANGUAGE_CONFIGURATION_CACHE[documentLanguageId];
@@ -413,7 +418,10 @@ function readLanguageConfiguration(id: string, filepath: string): ILanguageConfi
  * @param id {string} id of language
  * @return {Object} return language configuration
  */
-function getLanguageConfiguration(id: string): ILanguageConfiguration | null {
+/**
+ * Find the configuration in the installed extensions, or in resources/.
+ */
+export function getLanguageConfiguration(id: string): ILanguageConfiguration | null {
   // walk through all the extensions
   for (const ext of vscode.extensions.all) {
     const languages: ILanguageContribution[] = ext.packageJSON?.contributes?.languages || [];

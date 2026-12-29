@@ -1,0 +1,24 @@
+Notes on the release
+
+Don't publish before the check (see below).
+The steps are:
+1) Run the tests.
+2) Build the package :-)
+
+servers = {
+    main = {
+        ports = [
+            80,
+            443
+        ]
+        owner = "it's me"
+    }
+    backup = {}
+}
+
+call(
+    first,
+    second(
+        third
+    )
+)
