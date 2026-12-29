@@ -42,10 +42,8 @@ npm test
   VS Code and runs `src/test/suite/` in it.
 - On Linux without a display, run `xvfb-run -a npm test`.
 - Set `VSCODE_EXECUTABLE_PATH` to test with an installed VS Code.
-- `test-fixtures/<language id>.<extension>` holds well-formed source code. The
-  tests press Tab on every line and expect no change.
-- `src/test/suite/languageLimitations.ts` records the lines that the extension
-  indents wrongly now. When a change fixes one, move the code to the fixture.
+- [docs/testing.md](docs/testing.md) explains what the tests check, and how to
+  add a language. Update it when you change how the tests work.
 
 ## Existing Code
 
