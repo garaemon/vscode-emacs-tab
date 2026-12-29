@@ -102,24 +102,35 @@ suite('Reindent current line', () => {
 });
 
 suite('Reindent selection (#3, #19)', () => {
-  test('reindents each line with indentation rules', async () => {
-    assert.strictEqual(
-      await reindent('javascript', '|if (a) {\nfoo();\n    }|'), 'if (a) {\n    foo();\n}');
-  });
-
-  test('keeps relative indent if the rules are not enough', async () => {
-    assert.strictEqual(
-      await reindent('cpp', '{\n|if (a) {\n    foo();\n\n}\n|}'),
-      '{\n    if (a) {\n        foo();\n\n    }\n}');
-  });
-
-  test('does not break if without braces', async () => {
-    for (const language of ['cpp', 'java', 'javascript', 'php']) {
-      const prefix = language === 'php' ? '<?php\n' : '';
+  test('reindents each line', async () => {
+    for (const language of ['c', 'cpp', 'java', 'javascript', 'php']) {
       assert.strictEqual(
-        await reindent(language, `${prefix}{\n|if (a)\n    foo();\nbar();|\n}`),
-        `${prefix}{\n    if (a)\n        foo();\n    bar();\n}`, language);
+        await reindent(language, '|if (a) {\nfoo();\n\n        bar();\n    }|'),
+        'if (a) {\n    foo();\n\n    bar();\n}', language);
     }
+  });
+
+  test('uses the indent before the selection', async () => {
+    assert.strictEqual(
+      await reindent('cpp', '{\n|if (a) {\nfoo();\n}\n|}'),
+      '{\n    if (a) {\n        foo();\n    }\n}');
+  });
+
+  test('returns to the original indent after arguments in several lines', async () => {
+    assert.strictEqual(
+      await reindent('cpp', '|foo(a,\nb);\nbar();|'), 'foo(a,\n    b);\nbar();');
+  });
+
+  test('keeps the shape of a block comment', async () => {
+    assert.strictEqual(
+      await reindent('java', '{\n|/**\n* foo(a,\n* b\n*/\nbar();|\n}'),
+      '{\n    /**\n     * foo(a,\n     * b\n     */\n    bar();\n}');
+  });
+
+  test('keeps relative indent in makefile', async () => {
+    assert.strictEqual(
+      await reindent('makefile', '|all: foo\n\tcc foo.c|', { insertSpaces: false }),
+      'all: foo\n\tcc foo.c');
   });
 
   test('keeps relative indent in python', async () => {
