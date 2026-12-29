@@ -13,13 +13,13 @@ def main(path_to_extension):
         raise Exception(f'{path_to_extension} does not exist')
     for root, dir, files in os.walk(path_to_extension):
         for f in files:
-            if f == 'language-configuration.json':
+            # Some extensions add a prefix, such as perl.language-configuration.json.
+            if f.endswith('language-configuration.json'):
                 language_configuration = os.path.join(root, f)
                 language_directory = os.path.join(
                     target_directory,
                     pathlib.Path(root).relative_to(path_to_extension))
-                if not os.path.exists(language_directory):
-                    os.mkdir(language_directory)
+                os.makedirs(language_directory, exist_ok=True)
                 print(
                     f'Copy: {language_configuration} => {language_directory}')
                 shutil.copy(language_configuration, language_directory)

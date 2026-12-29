@@ -5,9 +5,11 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 ### Added
+- Put the preprocessor directives of C and C++ at the first column (#54)
 - Reindent all the lines in the selection (#3, #19). The contents of multi-line strings do not change (#52)
 - Indent the body of closures with parameters in Swift and Groovy (#58)
 - Press tab repeatedly to go through the possible indents in Python, YAML and other indentation based languages (#29)
+- Indent the body of `if`, `for`, `while` and `case` in shell scripts (#56)
 - Indent the next statement of `if`, `else`, `for` and `while` without braces (#9)
 - Indent HTML in PHP files (#34)
 
@@ -18,5 +20,5 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ### Fixed
 - Wrong position of the cursor if hard tabs are used (#38)
 - An extra new line was inserted in CRLF files (#13)
-- "no language config" error in C and other languages on remote environments (#37)
+- "no language config" error in C, Perl, XML and other languages on remote environments (#37, #65)
 - Indentation rules of JavaScript, TypeScript, C and C++ were not interpreted correctly

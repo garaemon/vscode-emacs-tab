@@ -70,6 +70,18 @@ suite('Reindent current line', () => {
       'if ($a) {\r\n    |\r\n}\r\n');
   });
 
+  test('puts preprocessor directives at the first column (#54)', async () => {
+    for (const language of ['c', 'cpp', 'objective-c']) {
+      assert.strictEqual(
+        await reindent(language, '{\n    a();\n    |#ifdef A'), '{\n    a();\n|#ifdef A');
+      assert.strictEqual(
+        await reindent(language, '{\n#ifdef A\n|b();'), '{\n#ifdef A\n    |b();');
+      assert.strictEqual(
+        await reindent(language, '{\n#define A \\\n  b(\n|c();'),
+        '{\n#define A \\\n  b(\n    |c();');
+    }
+  });
+
   test('supports C (#37)', async () => {
     assert.strictEqual(
       await reindent('c', 'int main() {\n|return 0;\n}'), 'int main() {\n    |return 0;\n}');
@@ -178,6 +190,12 @@ suite('Reindent selection (#3, #19)', () => {
       await reindent('cpp', '|foo(a,\nb);\nbar();|'), 'foo(a,\n    b);\nbar();');
   });
 
+  test('moves a macro in several lines together (#54)', async () => {
+    assert.strictEqual(
+      await reindent('c', '|{\n    #define A \\\n        b(); \\\n        c()\nd();\n}|'),
+      '{\n#define A \\\n    b(); \\\n    c()\n    d();\n}');
+  });
+
   test('keeps the shape of a block comment', async () => {
     assert.strictEqual(
       await reindent('java', '{\n|/**\n* foo(a,\n* b\n*/\nbar();|\n}'),
@@ -239,8 +257,9 @@ suite('Reindent selection (#3, #19)', () => {
 
 suite('Bundled language configurations', () => {
   test('are found by language id', () => {
-    for (const id of ['c', 'cpp', 'dockerfile', 'javascript', 'makefile', 'markdown', 'python',
-      'typescriptreact', 'yaml']) {
+    for (const id of ['c', 'cpp', 'dockerfile', 'git-commit', 'ini', 'javascript', 'latex',
+      'makefile', 'markdown', 'perl', 'properties', 'python', 'raku', 'typescriptreact', 'xml',
+      'xsl', 'yaml']) {
       assert.ok(getBundledLanguageConfiguration(id), id);
     }
     assert.strictEqual(getBundledLanguageConfiguration('unknown'), null);
