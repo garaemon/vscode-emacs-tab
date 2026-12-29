@@ -179,23 +179,23 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
 
 // The names of the directories in resources/ come from the built-in extensions of VSCode. This table
 // lists the language ids that differ from the directory name.
-const RESOURCE_DIRECTORY_FOR_LANGUAGE: { [id: string]: string } = {
-  'c': 'cpp',
-  'cuda-cpp': 'cpp',
-  'dockercompose': 'yaml',
-  'dockerfile': 'docker',
-  'jade': 'pug',
-  'javascript': 'typescript-basics',
-  'javascriptreact': 'typescript-basics',
-  'jsonc': 'json',
-  'jsonl': 'json',
-  'makefile': 'make',
-  'markdown': 'markdown-basics',
-  'objective-cpp': 'objective-c',
-  'snippets': 'json',
-  'typescript': 'typescript-basics',
-  'typescriptreact': 'typescript-basics',
-};
+const RESOURCE_DIRECTORY_FOR_LANGUAGE: ReadonlyMap<string, string> = new Map([
+  ['c', 'cpp'],
+  ['cuda-cpp', 'cpp'],
+  ['dockercompose', 'yaml'],
+  ['dockerfile', 'docker'],
+  ['jade', 'pug'],
+  ['javascript', 'typescript-basics'],
+  ['javascriptreact', 'typescript-basics'],
+  ['jsonc', 'json'],
+  ['jsonl', 'json'],
+  ['makefile', 'make'],
+  ['markdown', 'markdown-basics'],
+  ['objective-cpp', 'objective-c'],
+  ['snippets', 'json'],
+  ['typescript', 'typescript-basics'],
+  ['typescriptreact', 'typescript-basics'],
+]);
 
 let LANGUAGE_CONFIGURATION_CACHE: {
   [id: string]: ILanguageConfiguration
@@ -316,7 +316,7 @@ function getLanguageConfiguration(id: string): ILanguageConfiguration | null {
  */
 export function getBundledLanguageConfiguration(id: string): ILanguageConfiguration | null {
   const filepath = path.join(
-    __dirname, '../resources', RESOURCE_DIRECTORY_FOR_LANGUAGE[id] || id,
+    __dirname, '../resources', RESOURCE_DIRECTORY_FOR_LANGUAGE.get(id) ?? id,
     'language-configuration.json');
   return fs.existsSync(filepath) ? readLanguageConfiguration(id, filepath) : null;
 }
