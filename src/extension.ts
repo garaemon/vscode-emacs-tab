@@ -187,8 +187,13 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
     },
   },
   ...Object.fromEntries(
-    ['csharp', 'dart', 'groovy', 'java', 'objective-c', 'objective-cpp'].map(
+    ['csharp', 'dart', 'java', 'objective-c', 'objective-cpp'].map(
       (id) => [id, BRACELESS_CONTROL_CONFIGURATION])),
+  groovy: {
+    ...BRACELESS_CONTROL_CONFIGURATION,
+    indentationRules: createClosureRule('->'),
+  },
+  swift: { indentationRules: createClosureRule('\\bin') },
   // PHP files usually contain HTML too, but the rules of PHP only cover PHP itself. HTML can also be
   // the body of a PHP block, such as "<?php if ($a): ?>".
   // The lookbehind avoids treating generics in PHPDoc, such as array<string>, as a tag.
@@ -315,6 +320,17 @@ function getPreviousAndCurrentLine(readLine: LineReader, line: number): string[]
   // no effect on indentation.
   const previousLine = getValidPreviousLineNumber(readLine, line);
   return [previousLine === null ? '' : readLine(previousLine), readLine(line)];
+}
+
+/**
+ * Create a rule for the languages whose closures have the parameters after the bracket, such as
+ * "{ a in" in Swift. VSCode has no indentation rules for them, so the rule covers brackets too.
+ */
+function createClosureRule(parameterEnd: string): IIndentationRuleConfig {
+  return {
+    increaseIndentPattern: `[{([]\\s*$|\\{[^{}]*${parameterEnd}\\s*$`,
+    decreaseIndentPattern: '^\\s*[})\\]]',
+  };
 }
 
 /**

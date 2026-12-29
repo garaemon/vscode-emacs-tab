@@ -105,14 +105,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 0,
   },
   {
-    language: 'swift',
-    behavior: 'does not indent the body of closures with parameters',
-    issueNumber: 58,
-    previousLines: 'foo.forEach { a in',
-    line: 'print(a)',
-    indent: 0,
-  },
-  {
     language: 'php',
     behavior: 'closes switch one level too deep',
     issueNumber: 55,
@@ -158,14 +150,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     issueNumber: 56,
     previousLines: 'case $1 in',
     line: 'a)',
-    indent: 0,
-  },
-  {
-    language: 'groovy',
-    behavior: 'does not indent the body of closures with parameters',
-    issueNumber: 58,
-    previousLines: 'foo.each { it ->',
-    line: 'println it',
     indent: 0,
   },
   {

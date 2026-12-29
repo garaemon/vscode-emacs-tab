@@ -40,3 +40,11 @@ for shape in shapes {
 shapes.forEach {
     print($0.area)
 }
+shapes.forEach { shape in
+    print(shape.area)
+}
+let areas = shapes.map({ (shape: Shape) -> Double in
+    return shape.area
+})
+shapes.forEach { _ in
+}
