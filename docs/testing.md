@@ -147,7 +147,7 @@ line 7: "struct Point {" became "    struct Point {"
 ## Known limitations
 
 The extension does not indent every construct by the convention of its language.
-For example, Tab does not indent the body of `if` in a shell script.
+For example, Tab does not indent the body of `case` in C.
 `languageLimitations.ts` records each of these lines with the indent that Tab
 gives it now, and with the number of the GitHub issue that tracks it. The source
 files avoid these constructs.

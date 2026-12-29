@@ -7,6 +7,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ### Added
 - Reindent all the lines in the selection (#3, #19). The contents of multi-line strings do not change (#52)
 - Press tab repeatedly to go through the possible indents in Python, YAML and other indentation based languages (#29)
+- Indent the body of `if`, `for`, `while` and `case` in shell scripts (#56)
 - Indent the next statement of `if`, `else`, `for` and `while` without braces (#9)
 - Indent HTML in PHP files (#34)
 

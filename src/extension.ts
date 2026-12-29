@@ -42,6 +42,8 @@ export interface ILanguageConfiguration {
   brackets?: IBracketRuleConfig[];
   folding?: { offSide?: boolean };
   comments?: ICommentConfig;
+  /** The first and the last line of a clause of "case". VSCode has no such rule. */
+  caseClause?: { start: string; end: string };
 }
 
 class BracketRule {
@@ -169,6 +171,9 @@ class IndentationRule {
   }
 }
 
+// Such as "-h | --help)". A function definition and a subshell have an opening parenthesis.
+const SHELL_CASE_PATTERN = '^\\s*\\(?[^\\s()#][^()]*\\)';
+
 // The same rule as the one of C++ in VSCode. Some languages do not have it.
 const BRACELESS_CONTROL_CONFIGURATION: ILanguageConfiguration = {
   onEnterRules: [{
@@ -200,6 +205,14 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
       decreaseIndentPattern: '^\\s*(<\\/(?!html)[-_\\.A-Za-z0-9]+\\b[^>]*>|-->|' +
         '<\\?php\\s+(?:\\}|(?:else|elseif|endif|endfor|endforeach|endwhile|endswitch)\\b))',
     },
+  },
+  shellscript: {
+    indentationRules: {
+      increaseIndentPattern:
+        `^(?!\\s*#)(?:.*;|)\\s*(?:then|do|else)\\s*(?:#.*)?$|^\\s*case\\s.*\\sin\\s*$|${SHELL_CASE_PATTERN}\\s*$`,
+      decreaseIndentPattern: '^\\s*(?:fi|done|esac|else|elif)\\b',
+    },
+    caseClause: { start: SHELL_CASE_PATTERN, end: ';[;&]&?\\s*$' },
   },
 };
 
@@ -341,6 +354,7 @@ function mergeLanguageConfiguration(
     onEnterRules: (a.onEnterRules || []).concat(b.onEnterRules || []),
     folding: a.folding || b.folding,
     comments: a.comments || b.comments,
+    caseClause: a.caseClause || b.caseClause,
   };
   if (a.indentationRules && b.indentationRules) {
     mergedConfiguration.indentationRules = {
@@ -576,10 +590,17 @@ function isBlockCommentStart(text: string): boolean {
 function findBaseLineNumber(
   readLine: LineReader, previousLine: number, currentText: string,
   languageConfiguration: ILanguageConfiguration): number {
+  const caseClauseLine = findCaseClauseLineNumber(readLine, previousLine, languageConfiguration);
+  if (caseClauseLine !== null) {
+    return caseClauseLine;
+  }
   const previousText = readLine(previousLine).trim();
   const isStatementEnd =
     !/^(?:\{|\/\/|\/\*|\*)|[-+*/%&|^=<>?:,.\\([{]$/.test(previousText);
-  const openingLine = findOpeningLineNumber(readLine, previousLine);
+  // The parenthesis in a pattern of "case" closes nothing.
+  const casePattern = createRegExp(languageConfiguration.caseClause?.start ?? '(?!)');
+  const openingLine = findOpeningLineNumber(
+    (line) => casePattern ? readLine(line).replace(casePattern, '') : readLine(line), previousLine);
   if (!isStatementEnd || isBracelessControlLine(previousText, languageConfiguration)) {
     return openingLine;
   }
@@ -596,6 +617,30 @@ function findBaseLineNumber(
     }
     statementLine = findIfLineNumber(readLine, controlLine);
   }
+}
+
+/**
+ * Find the first line of the clause of "case" that the line ends. Return null if it does not end a
+ * clause.
+ */
+function findCaseClauseLineNumber(
+  readLine: LineReader, line: number, { caseClause }: ILanguageConfiguration): number | null {
+  if (!caseClause || !createRegExp(caseClause.end)?.test(readLine(line))) {
+    return null;
+  }
+  const start = createRegExp(caseClause.start);
+  if (start?.test(readLine(line))) {
+    return line;
+  }
+  const endIndent = getIndent(readLine(line));
+  for (let startLine = line - 1; startLine >= 0; --startLine) {
+    const text = readLine(startLine);
+    // The clauses of a nested "case" are not shallower than the end of the outer clause.
+    if (start?.test(text) && getIndent(text).length < endIndent.length) {
+      return startLine;
+    }
+  }
+  return null;
 }
 
 /**
