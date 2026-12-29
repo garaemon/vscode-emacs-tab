@@ -143,8 +143,9 @@ for (const filename of fs.readdirSync(FIXTURE_DIRECTORY)) {
 }
 
 suite('Known limitations', () => {
-  for (const { language, behavior, previousLines, line, indent } of LANGUAGE_LIMITATIONS) {
-    test(`${language}: ${behavior}`, async () => {
+  for (const limitation of LANGUAGE_LIMITATIONS) {
+    const { language, behavior, issueNumber, previousLines, line, indent } = limitation;
+    test(`${language}: ${behavior} (#${issueNumber})`, async () => {
       // An odd number of spaces is never a valid indent here, so tab always has to change the line.
       const editor = await openEditor(language, `${previousLines}\n   ${line}`, '    ');
       const lastLineNumber = editor.document.lineCount - 1;
