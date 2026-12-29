@@ -12,6 +12,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ### Changed
 - Update the dependencies which have known vulnerabilities (#39)
+- Run on the local machine if possible when a remote extension is used (#33). Tab does not work for a language whose extension is installed only on the remote (#70)
 
 ### Fixed
 - Wrong position of the cursor if hard tabs are used (#38)
