@@ -9,10 +9,11 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Press tab repeatedly to go through the possible indents in Python, YAML and other indentation based languages (#29)
 - Indent the next statement of `if`, `else`, `for` and `while` without braces (#9)
 - Indent HTML in PHP files (#34)
+- Indent by brackets if VSCode has no configuration of the language, instead of showing an error (#70)
 
 ### Changed
 - Update the dependencies which have known vulnerabilities (#39)
-- Run on the local machine if possible when a remote extension is used (#33). Tab does not work for a language whose extension is installed only on the remote (#70)
+- Run on the local machine if possible when a remote extension is used (#33). Tab uses only brackets for a language whose extension is installed only on the remote (#70)
 
 ### Fixed
 - Wrong position of the cursor if hard tabs are used (#38)

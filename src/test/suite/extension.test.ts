@@ -133,6 +133,12 @@ suite('Reindent current line', () => {
     assert.strictEqual(await reindent('cpp', 'if (a) b();\n|c();'), 'if (a) b();\n|c();');
   });
 
+  test('indents by brackets in a language without a configuration (#70)', async () => {
+    assert.strictEqual(await reindent('plaintext', 'foo(\n|a'), 'foo(\n    |a');
+    assert.strictEqual(await reindent('plaintext', 'foo(\n    a\n    |)'), 'foo(\n    a\n|)');
+    assert.strictEqual(await reindent('plaintext', '    foo\n|a'), '    foo\n    |a');
+  });
+
   test('goes through the possible indents in python (#29)', async () => {
     const text = 'if foo:\n    if bar:\n        a = 1\n|b = 1';
     const expected = (indent: string) => `if foo:\n    if bar:\n        a = 1\n${indent}|b = 1`;
@@ -230,6 +236,11 @@ suite('Reindent selection (#3, #19)', () => {
     assert.strictEqual(
       await reindent('python', 'if a:\n|for b in c:\n    d()\ne()|'),
       'if a:\n    for b in c:\n        d()\n    e()');
+  });
+
+  test('keeps relative indent in a language without a configuration (#70)', async () => {
+    assert.strictEqual(
+      await reindent('plaintext', 'foo(\n|a:\n  b|'), 'foo(\n    a:\n      b');
   });
 
   test('works if the selection is in a line', async () => {

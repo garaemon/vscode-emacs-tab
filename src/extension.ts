@@ -177,6 +177,13 @@ const BRACELESS_CONTROL_CONFIGURATION: ILanguageConfiguration = {
   }],
 };
 
+// The configuration for a language that has none, such as one whose extension is installed only on the
+// remote. Assume that the indent can be a part of the syntax, because nothing is known about it.
+const FALLBACK_CONFIGURATION: ILanguageConfiguration = {
+  brackets: [['{', '}'], ['[', ']'], ['(', ')']],
+  folding: { offSide: true },
+};
+
 const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
   [id: string]: ILanguageConfiguration;
 } = {
@@ -246,15 +253,8 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
   const documentLanguageId: string = editor.document.languageId;
 
   if (!(documentLanguageId in LANGUAGE_CONFIGURATION_CACHE)) {
-    const languageConfig = getLanguageConfiguration(documentLanguageId);
-    if (languageConfig) {
-      LANGUAGE_CONFIGURATION_CACHE[documentLanguageId] = languageConfig;
-    }
-    else {
-      vscode.window.showInformationMessage(
-        `no language config for ${documentLanguageId}`);
-      return;
-    }
+    LANGUAGE_CONFIGURATION_CACHE[documentLanguageId] =
+      getLanguageConfiguration(documentLanguageId) ?? FALLBACK_CONFIGURATION;
   }
 
   const langConfig = LANGUAGE_CONFIGURATION_CACHE[documentLanguageId];
