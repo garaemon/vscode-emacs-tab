@@ -5,6 +5,7 @@
 export interface ILanguageLimitation {
   readonly language: string;
   readonly behavior: string;
+  readonly issueNumber: number;
   readonly previousLines: string;
   readonly line: string;
   readonly indent: number;
@@ -18,6 +19,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'c',
     behavior: 'does not indent the body of case',
+    issueNumber: 55,
     previousLines: 'switch (a) {\n    case 1:',
     line: 'foo();',
     indent: 4,
@@ -25,6 +27,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'c',
     behavior: 'keeps case as deep as the previous statement',
+    issueNumber: 55,
     previousLines: 'switch (a) {\n    case 1:\n        break;',
     line: 'default:',
     indent: 8,
@@ -32,6 +35,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'cpp',
     behavior: 'indents access specifiers like members',
+    issueNumber: 59,
     previousLines: 'class Foo {',
     line: 'public:',
     indent: 4,
@@ -39,6 +43,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'cpp',
     behavior: 'indents the body of namespace',
+    issueNumber: 59,
     previousLines: 'namespace a {',
     line: 'struct Foo {',
     indent: 4,
@@ -46,6 +51,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'javascript',
     behavior: 'does not indent the body of case',
+    issueNumber: 55,
     previousLines: 'switch (a) {\n    case 1:',
     line: 'foo();',
     indent: 4,
@@ -53,6 +59,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'javascript',
     behavior: 'keeps case as deep as the previous statement',
+    issueNumber: 55,
     previousLines: 'switch (a) {\n    case 1:\n        break;',
     line: 'default:',
     indent: 8,
@@ -60,6 +67,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'javascriptreact',
     behavior: 'does not indent the children of JSX elements',
+    issueNumber: 57,
     previousLines: '<div>',
     line: '<p>a</p>',
     indent: 0,
@@ -67,6 +75,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'typescriptreact',
     behavior: 'does not indent the children of JSX elements',
+    issueNumber: 57,
     previousLines: '<div>',
     line: '<p>a</p>',
     indent: 0,
@@ -74,6 +83,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'typescript',
     behavior: 'does not indent the members of a multi-line union',
+    issueNumber: 53,
     previousLines: 'type Foo =',
     line: '| Bar',
     indent: 0,
@@ -81,6 +91,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'swift',
     behavior: 'does not indent the body of closures with parameters',
+    issueNumber: 58,
     previousLines: 'foo.forEach { a in',
     line: 'print(a)',
     indent: 0,
@@ -88,6 +99,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'php',
     behavior: 'closes switch one level too deep',
+    issueNumber: 55,
     previousLines: 'switch ($a) {\n    case 1:\n        foo();',
     line: '}',
     indent: 4,
@@ -95,6 +107,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'python',
     behavior: 'keeps else as deep as the previous statement',
+    issueNumber: 60,
     previousLines: 'if a:\n    b()',
     line: 'else:',
     indent: 4,
@@ -102,6 +115,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'python',
     behavior: 'does not indent the body after a multi-line signature',
+    issueNumber: 60,
     previousLines: 'def foo(\n    a,\n):',
     line: 'return a',
     indent: 0,
@@ -109,6 +123,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'shellscript',
     behavior: 'does not indent the body of if',
+    issueNumber: 56,
     previousLines: 'if [ -n "$1" ]; then',
     line: 'echo a',
     indent: 0,
@@ -116,6 +131,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'shellscript',
     behavior: 'does not indent the body of for',
+    issueNumber: 56,
     previousLines: 'for i in 1 2; do',
     line: 'echo a',
     indent: 0,
@@ -123,6 +139,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'shellscript',
     behavior: 'does not indent the patterns of case',
+    issueNumber: 56,
     previousLines: 'case $1 in',
     line: 'a)',
     indent: 0,
@@ -130,6 +147,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'groovy',
     behavior: 'does not indent the body of closures with parameters',
+    issueNumber: 58,
     previousLines: 'foo.each { it ->',
     line: 'println it',
     indent: 0,
@@ -137,6 +155,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'clojure',
     behavior: 'does not indent the body of forms',
+    issueNumber: 61,
     previousLines: '(defn add [a b]',
     line: '(+ a b))',
     indent: 0,
@@ -144,6 +163,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'coffeescript',
     behavior: 'does not indent the body of functions',
+    issueNumber: 61,
     previousLines: 'square = (x) ->',
     line: 'x * x',
     indent: 0,
@@ -151,6 +171,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'coffeescript',
     behavior: 'does not indent the body of if',
+    issueNumber: 61,
     previousLines: 'if ready',
     line: 'start()',
     indent: 0,
@@ -158,6 +179,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'dockerfile',
     behavior: 'does not indent continued lines',
+    issueNumber: 53,
     previousLines: 'RUN apt-get update && \\',
     line: 'apt-get install -y git',
     indent: 0,
@@ -165,6 +187,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'fsharp',
     behavior: 'does not indent the body of let',
+    issueNumber: 61,
     previousLines: 'let add a b =',
     line: 'a + b',
     indent: 0,
@@ -172,6 +195,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'handlebars',
     behavior: 'does not indent the children of elements',
+    issueNumber: 57,
     previousLines: '<div>',
     line: '<p>a</p>',
     indent: 0,
@@ -179,6 +203,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'handlebars',
     behavior: 'does not indent the body of blocks',
+    issueNumber: 57,
     previousLines: '{{#if foo}}',
     line: '<p>a</p>',
     indent: 0,
@@ -186,6 +211,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'makefile',
     behavior: 'does not indent recipes',
+    issueNumber: 61,
     previousLines: 'all: foo',
     line: 'echo a',
     indent: 0,
@@ -193,6 +219,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'markdown',
     behavior: 'keeps list items at the same level',
+    issueNumber: 60,
     previousLines: '- a',
     line: '- b',
     indent: 0,
@@ -200,6 +227,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'jade',
     behavior: 'does not indent the children of elements',
+    issueNumber: 57,
     previousLines: 'div',
     line: 'p foo',
     indent: 0,
@@ -207,6 +235,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'razor',
     behavior: 'does not indent the children of elements',
+    issueNumber: 57,
     previousLines: '<div>',
     line: '<p>a</p>',
     indent: 0,
@@ -214,6 +243,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'restructuredtext',
     behavior: 'does not indent the body of directives',
+    issueNumber: 61,
     previousLines: '.. note::',
     line: 'foo',
     indent: 0,
@@ -221,6 +251,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'xml',
     behavior: 'does not indent the children of elements',
+    issueNumber: 57,
     previousLines: '<a>',
     line: '<b>c</b>',
     indent: 0,
@@ -228,6 +259,7 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
     language: 'yaml',
     behavior: 'keeps keys as deep as the previous line',
+    issueNumber: 60,
     previousLines: 'a:\n  b: 1',
     line: 'c:',
     indent: 2,

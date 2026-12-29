@@ -85,7 +85,7 @@ press, the line must have its original indent again.
    sets the indent unit for the whole file, such as 2 spaces or a tab.
 3. Run `npm test`. The tests find the file by themselves.
 4. If Tab indents a line wrongly, fix the extension, or move the line to the
-   known limitations.
+   known limitations and open an issue for it.
 
 A failure lists every wrong line:
 
@@ -98,7 +98,8 @@ line 7: "struct Point {" became "    struct Point {"
 The extension does not indent every construct by the convention of its language.
 For example, Tab does not indent the body of `if` in a shell script.
 `languageLimitations.ts` records each of these lines with the indent that Tab
-gives it now. The source files avoid these constructs.
+gives it now, and with the number of the GitHub issue that tracks it. The source
+files avoid these constructs.
 
 The recorded indent is not the desired one. The record has two purposes:
 
