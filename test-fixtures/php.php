@@ -77,3 +77,40 @@ function sum_until(int $limit): int
     }
     return $total;
 }
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title><?= $title ?></title>
+</head>
+<body>
+    <!-- Don't treat this quote as a string. -->
+    <ul class="shapes">
+        <?php foreach ($shapes as $shape) { ?>
+            <li>
+                <?= $shape->area() ?>
+                <br>
+            </li>
+        <?php } ?>
+    </ul>
+    <?php
+    if ($total > 1) {
+        echo $total;
+    }
+    ?>
+    <p>Total</p>
+    <?php if ($total > 2): ?>
+        <p>Large</p>
+    <?php elseif ($total > 1): ?>
+        <p>Medium</p>
+    <?php else: ?>
+        <p>Small</p>
+    <?php endif; ?>
+    <?php if ($total > 3) { ?>
+        <p>Many</p>
+    <?php } else { ?>
+        <p>Few</p>
+    <?php } ?>
+</body>
+</html>

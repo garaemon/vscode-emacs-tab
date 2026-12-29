@@ -189,6 +189,18 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
   ...Object.fromEntries(
     ['csharp', 'dart', 'groovy', 'java', 'objective-c', 'objective-cpp'].map(
       (id) => [id, BRACELESS_CONTROL_CONFIGURATION])),
+  // PHP files usually contain HTML too, but the rules of PHP only cover PHP itself. HTML can also be
+  // the body of a PHP block, such as "<?php if ($a): ?>".
+  // The lookbehind avoids treating generics in PHPDoc, such as array<string>, as a tag.
+  php: {
+    indentationRules: {
+      increaseIndentPattern:
+        '(?<![\\w$<])<(?!\\?|(?:area|base|br|col|embed|frame|hr|html|img|input|link|meta|param|source|track|wbr)\\b|[^>]*\\/>)([-_\\.A-Za-z0-9]+)(?=\\s|>)\\b[^>]*>(?!.*<\\/\\1>)|<!--(?!.*-->)|' +
+        '<\\?php\\s(?:.*\\{|(?:if|else|elseif|for|foreach|while|switch)\\b.*:)\\s*\\?>\\s*$',
+      decreaseIndentPattern: '^\\s*(<\\/(?!html)[-_\\.A-Za-z0-9]+\\b[^>]*>|-->|' +
+        '<\\?php\\s+(?:\\}|(?:else|elseif|endif|endfor|endforeach|endwhile|endswitch)\\b))',
+    },
+  },
 };
 
 // The names of the directories in resources/ come from the built-in extensions of VSCode. This table
@@ -305,16 +317,41 @@ function getPreviousAndCurrentLine(readLine: LineReader, line: number): string[]
   return [previousLine === null ? '' : readLine(previousLine), readLine(line)];
 }
 
+/**
+ * Create a pattern which matches if either of the patterns matches.
+ */
+function mergePattern(a?: RegExpConfig, b?: RegExpConfig): RegExpConfig | undefined {
+  if (!a || !b) {
+    return a || b;
+  }
+  const source = (config: RegExpConfig) => typeof config === 'string' ? config : config.pattern;
+  // Put b first in order not to change the group number referred from b.
+  return {
+    pattern: `(?:${source(b)})|(?:${source(a)})`,
+    flags: typeof a === 'string' ? undefined : a.flags
+  };
+}
+
 function mergeLanguageConfiguration(
   a: ILanguageConfiguration,
   b: ILanguageConfiguration): ILanguageConfiguration {
-  return {
+  const mergedConfiguration: ILanguageConfiguration = {
     indentationRules: a.indentationRules || b.indentationRules,
     brackets: (a.brackets || []).concat(b.brackets || []),
     onEnterRules: (a.onEnterRules || []).concat(b.onEnterRules || []),
     folding: a.folding || b.folding,
     comments: a.comments || b.comments,
   };
+  if (a.indentationRules && b.indentationRules) {
+    mergedConfiguration.indentationRules = {
+      ...a.indentationRules,
+      increaseIndentPattern: mergePattern(
+        a.indentationRules.increaseIndentPattern, b.indentationRules.increaseIndentPattern),
+      decreaseIndentPattern: mergePattern(
+        a.indentationRules.decreaseIndentPattern, b.indentationRules.decreaseIndentPattern),
+    };
+  }
+  return mergedConfiguration;
 }
 
 function readLanguageConfiguration(id: string, filepath: string): ILanguageConfiguration {
