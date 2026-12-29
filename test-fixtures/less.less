@@ -1,0 +1,25 @@
+@accent: #336699;
+
+.rounded(@radius: 4px) {
+  border-radius: @radius;
+}
+
+.button {
+  .rounded(8px);
+  color: @accent;
+
+  &:hover {
+    color: darken(@accent, 10%);
+  }
+
+  // Nested element
+  .icon {
+    width: 16px;
+  }
+}
+
+.mixin() when (@accent = #336699) {
+  @media (min-width: 768px) {
+    float: left;
+  }
+}

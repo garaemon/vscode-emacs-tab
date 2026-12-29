@@ -1,0 +1,54 @@
+#include <memory>
+#include <string>
+#include <vector>
+
+struct Point {
+    double x = 0;
+    double y = 0;
+};
+
+template <typename T>
+class Registry {
+    std::vector<std::unique_ptr<T>> items_;
+
+    void add(std::unique_ptr<T> item) {
+        items_.push_back(std::move(item));
+    }
+
+    template <typename Visitor>
+    void visit(Visitor visitor) const {
+        for (const auto& item : items_) {
+            visitor(*item);
+        }
+    }
+};
+
+enum class Color {
+    Red,
+    Green,
+};
+
+std::string describe(const Point& point) {
+    try {
+        if (point.x > 0) {
+            return "right";
+        } else if (point.x < 0) {
+            return "left";
+        } else {
+            return "center";
+        }
+    } catch (const std::exception& error) {
+        return error.what();
+    }
+}
+
+int main() {
+    const std::vector<int> values = {
+        1,
+        2,
+    };
+    const auto twice = [](int value) {
+        return value * 2;
+    };
+    return twice(values[0]);
+}

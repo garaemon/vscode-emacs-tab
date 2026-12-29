@@ -42,9 +42,10 @@ npm test
   VS Code and runs `src/test/suite/` in it.
 - On Linux without a display, run `xvfb-run -a npm test`.
 - Set `VSCODE_EXECUTABLE_PATH` to test with an installed VS Code.
-- `src/test/suite/languageSamples.ts` records how each language is indented.
-  When a change fixes one of the known limitations, move the code to the
-  samples.
+- `test-fixtures/<language id>.<extension>` holds well-formed source code. The
+  tests press Tab on every line and expect no change.
+- `src/test/suite/languageLimitations.ts` records the lines that the extension
+  indents wrongly now. When a change fixes one, move the code to the fixture.
 
 ## Existing Code
 

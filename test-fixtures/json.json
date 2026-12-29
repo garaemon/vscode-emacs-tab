@@ -1,0 +1,24 @@
+{
+  "name": "sample",
+  "private": true,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "mocha"
+  },
+  "contributors": [
+    {
+      "name": "Alice",
+      "roles": [
+        "author"
+      ]
+    },
+    {
+      "name": "Bob",
+      "roles": []
+    }
+  ]
+}

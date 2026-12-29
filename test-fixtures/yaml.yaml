@@ -1,0 +1,7 @@
+# Deployment settings
+name: sample
+on:
+  push:
+    branches:
+      - master
+      - develop

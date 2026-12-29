@@ -3,6 +3,7 @@
 out/**
 node_modules/**
 src/**
+test-fixtures/**
 .gitignore
 .yarnrc
 webpack.config.js

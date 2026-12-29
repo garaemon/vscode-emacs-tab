@@ -1,0 +1,38 @@
+:root {
+    --accent: #336699;
+}
+
+/* Layout */
+.header,
+.footer {
+    display: flex;
+    padding: 0 16px;
+}
+
+.menu > li:hover {
+    color: var(--accent);
+    background: linear-gradient(
+        to right,
+        white,
+        black
+    );
+}
+
+@media (max-width: 600px) {
+    .header {
+        display: block;
+    }
+
+    .menu {
+        margin: 0;
+    }
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}

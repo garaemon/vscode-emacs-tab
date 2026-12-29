@@ -1,0 +1,15 @@
+{
+  // Editor settings
+  "editor.tabSize": 2,
+  "editor.rulers": [
+    80,
+    100
+  ],
+  /* Settings for each language */
+  "[python]": {
+    "editor.tabSize": 4,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    }
+  }
+}
