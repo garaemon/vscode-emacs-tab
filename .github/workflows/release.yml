@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@v2
       - uses: actions/setup-node@v2
         with:
-          node-version: ^18
+          node-version: ^22
       - run: npm install
       # - run: npm test
-      - run: npm install -g vsce
+      - run: npm install -g @vscode/vsce
       - name: Check version
         run: |
           npx -c 'echo VERSION=${npm_package_version}' >> $GITHUB_ENV
