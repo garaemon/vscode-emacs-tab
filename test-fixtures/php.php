@@ -57,3 +57,23 @@ foreach ($shapes as $shape) {
 $total = array_reduce($shapes, function ($sum, $shape) {
     return $sum + $shape->area();
 }, 0);
+
+// Control statements without braces.
+function sum_until(int $limit): int
+{
+    $total = 0;
+    for ($i = 0; $i < $limit; $i++)
+        if ($i > 2)
+            $total += $i;
+        else if ($i > 1)
+            $total--;
+        else
+            $total++;
+    while ($total > 9)
+        $total--;
+    if ($total > 5)
+    {
+        $total = 5;
+    }
+    return $total;
+}

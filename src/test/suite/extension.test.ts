@@ -100,6 +100,26 @@ suite('Reindent current line', () => {
     }
   });
 
+  test('indents only the next statement of if without braces (#9)', async () => {
+    for (const language of ['c', 'cpp', 'java', 'csharp', 'javascript']) {
+      assert.strictEqual(
+        await reindent(language, 'if (a(1) == 2)\n|return;'), 'if (a(1) == 2)\n    |return;');
+      assert.strictEqual(
+        await reindent(language, 'if (a)\n    return;\n    |foo();'),
+        'if (a)\n    return;\n|foo();');
+      assert.strictEqual(
+        await reindent(language, 'if (a)\n    return;\n    |else'), 'if (a)\n    return;\n|else');
+      assert.strictEqual(
+        await reindent(language, 'for (;;)\n    if (a)\n        b();\n        |c();'),
+        'for (;;)\n    if (a)\n        b();\n|c();');
+      assert.strictEqual(await reindent(language, 'if (a)\n    |{'), 'if (a)\n|{');
+      assert.strictEqual(
+        await reindent(language, '{\n    if (a)\n        b();\n        |}'),
+        '{\n    if (a)\n        b();\n|}');
+    }
+    assert.strictEqual(await reindent('cpp', 'if (a) b();\n|c();'), 'if (a) b();\n|c();');
+  });
+
   test('goes through the possible indents in python (#29)', async () => {
     const text = 'if foo:\n    if bar:\n        a = 1\n|b = 1';
     const expected = (indent: string) => `if foo:\n    if bar:\n        a = 1\n${indent}|b = 1`;
@@ -177,6 +197,14 @@ suite('Reindent selection (#3, #19)', () => {
     assert.strictEqual(
       await reindent('c', '|{\n/* a\n     b\n   c */\nd();\n}|'),
       '{\n    /* a\n         b\n       c */\n    d();\n}');
+  });
+
+  test('indents only the next statement of if without braces', async () => {
+    for (const language of ['cpp', 'java', 'javascript', 'php']) {
+      assert.strictEqual(
+        await reindent(language, '|{\nif (a)\nfoo();\nbar();\n}|'),
+        '{\n    if (a)\n        foo();\n    bar();\n}', language);
+    }
   });
 
   test('keeps relative indent in makefile', async () => {

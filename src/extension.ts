@@ -169,6 +169,14 @@ class IndentationRule {
   }
 }
 
+// The same rule as the one of C++ in VSCode. Some languages do not have it.
+const BRACELESS_CONTROL_CONFIGURATION: ILanguageConfiguration = {
+  onEnterRules: [{
+    previousLineText: '^\\s*(((else ?)?if|for(each)?|while)\\s*\\(.*\\)\\s*|else\\s*)$',
+    action: { indent: 'outdent' },
+  }],
+};
+
 const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
   [id: string]: ILanguageConfiguration;
 } = {
@@ -178,6 +186,9 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
         '^\\s*(?:def|class|for|if|elif|else|while|try|with|finally|except|async).*?:\\s*$',
     },
   },
+  ...Object.fromEntries(
+    ['csharp', 'dart', 'groovy', 'java', 'objective-c', 'objective-cpp'].map(
+      (id) => [id, BRACELESS_CONTROL_CONFIGURATION])),
 };
 
 // The names of the directories in resources/ come from the built-in extensions of VSCode. This table
@@ -341,11 +352,49 @@ export function getBundledLanguageConfiguration(id: string): ILanguageConfigurat
   return fs.existsSync(filepath) ? readLanguageConfiguration(id, filepath) : null;
 }
 
+function listBracelessControlPatterns(languageConfiguration: ILanguageConfiguration): RegExp[] {
+  return (languageConfiguration.onEnterRules || []).flatMap((rule) => {
+    if (!rule.previousLineText || rule.action?.indent !== 'outdent') {
+      return [];
+    }
+    return createRegExp(rule.previousLineText) ?? [];
+  });
+}
+
+/**
+ * @return {boolean} true if the line is a control statement without braces, such as "if (foo)",
+ *   which affects only the next statement.
+ */
+function isBracelessControlLine(
+  line: string, languageConfiguration: ILanguageConfiguration): boolean {
+  const patterns = listBracelessControlPatterns(languageConfiguration);
+  if (!patterns.some((pattern) => pattern.test(line))) {
+    return false;
+  }
+  // The patterns also match "if (foo) bar()", where the first parenthesis is closed in the middle.
+  const text = line.trim();
+  let depth = 0;
+  for (let i = text.indexOf('('); i >= 0 && i < text.length; ++i) {
+    if (text[i] === '(') {
+      ++depth;
+    } else if (text[i] === ')' && --depth === 0) {
+      return i === text.length - 1;
+    }
+  }
+  return true;
+}
+
 function estimateIndentAction(
   validPreviousLine: string, currentLine: string,
   languageConfiguration: ILanguageConfiguration): vscode.IndentAction {
   const bracketsArray = languageConfiguration.brackets;
   const currentLineWithoutLeadingWhiteSpaces = currentLine.replace(/^\s*/, '');
+  // 0 control statement without braces
+  if (isBracelessControlLine(validPreviousLine, languageConfiguration)) {
+    return currentLineWithoutLeadingWhiteSpaces.startsWith('{') ?
+      vscode.IndentAction.None : vscode.IndentAction.Indent;
+  }
+
   // 1 indentPattern
   if (languageConfiguration.indentationRules) {
     const indentationRule =
@@ -459,7 +508,8 @@ function estimateIndent(
       return getIndent(previousText);
     }
   }
-  const baseIndent = getIndent(readLine(findBaseLineNumber(readLine, previousLine)));
+  const baseIndent = getIndent(
+    readLine(findBaseLineNumber(readLine, previousLine, currentText, languageConfiguration)));
   const baseLevel = countIndent(baseIndent, tabSize);
 
   const indentAction = estimateIndentAction(previousText, currentText, languageConfiguration);
@@ -482,10 +532,57 @@ function isBlockCommentStart(text: string): boolean {
 }
 
 /**
- * Find the line whose indent is the base of the line after previousLine. It is the line that opened
- * the block comment or the bracket that previousLine closes, or previousLine itself.
+ * Find the line whose indent is the base of the line after previousLine. If previousLine ends the
+ * body of control statements without braces, it is the line of the outermost control statement, or
+ * the "if" that currentText belongs to if currentText starts with "else".
  */
-function findBaseLineNumber(readLine: LineReader, previousLine: number): number {
+function findBaseLineNumber(
+  readLine: LineReader, previousLine: number, currentText: string,
+  languageConfiguration: ILanguageConfiguration): number {
+  const previousText = readLine(previousLine).trim();
+  const isStatementEnd =
+    !/^(?:\{|\/\/|\/\*|\*)|[-+*/%&|^=<>?:,.\\([{]$/.test(previousText);
+  const openingLine = findOpeningLineNumber(readLine, previousLine);
+  if (!isStatementEnd || isBracelessControlLine(previousText, languageConfiguration)) {
+    return openingLine;
+  }
+  const isElse = /^\s*else\b/.test(currentText);
+  let statementLine = findIfLineNumber(readLine, openingLine);
+  for (;;) {
+    const controlLine = getValidPreviousLineNumber(readLine, statementLine);
+    if (controlLine === null ||
+      !isBracelessControlLine(readLine(controlLine), languageConfiguration)) {
+      return statementLine;
+    }
+    if (isElse && /^\s*(?:else\s+)?if\b/.test(readLine(controlLine))) {
+      return controlLine;
+    }
+    statementLine = findIfLineNumber(readLine, controlLine);
+  }
+}
+
+/**
+ * Find the first line of the "if" statement that the line continues with "else". Return the line
+ * itself if it does not start with "else".
+ */
+function findIfLineNumber(readLine: LineReader, line: number): number {
+  if (!/^\s*(?:\}\s*)?else\b/.test(readLine(line))) {
+    return line;
+  }
+  const indent = getIndent(readLine(line));
+  for (let ifLine = line - 1; ifLine >= 0; --ifLine) {
+    if (getIndent(readLine(ifLine)) === indent && /^\s*if\b/.test(readLine(ifLine))) {
+      return ifLine;
+    }
+  }
+  return line;
+}
+
+/**
+ * Find the line that opened the block comment or the bracket that previousLine closes. Return
+ * previousLine if it closes nothing.
+ */
+function findOpeningLineNumber(readLine: LineReader, previousLine: number): number {
   if (/^\s*\*(?:.*\*)?\/\s*$/.test(readLine(previousLine))) {
     let commentLine = previousLine - 1;
     while (commentLine >= 0 && !isBlockCommentStart(readLine(commentLine))) {
