@@ -196,6 +196,33 @@ export function foldMultiLineLiterals(
   }
 }
 
+/**
+ * Fold the preprocessor directives of C, so that they do not affect the indent of the code around
+ * them. The lines after a backslash belong to the directive.
+ */
+export function foldPreprocessorDirectives(
+  { codeLines, literalLines }: IFoldedDocument): IFoldedDocument {
+  const nextCodeLines = [...codeLines];
+  const nextLiteralLines = new Map(literalLines);
+  let directiveLine: number | null = null;
+  codeLines.forEach((code, line) => {
+    if (directiveLine !== null) {
+      nextLiteralLines.set(line, { kind: 'comment', openingLine: directiveLine });
+    } else if (!literalLines.has(line) && isPreprocessorDirective(code)) {
+      directiveLine = line;
+    }
+    if (directiveLine !== null) {
+      nextCodeLines[line] = '';
+      directiveLine = code.endsWith('\\') ? directiveLine : null;
+    }
+  });
+  return { codeLines: nextCodeLines, literalLines: nextLiteralLines };
+}
+
+export function isPreprocessorDirective(line: string): boolean {
+  return /^\s*#/.test(line);
+}
+
 function applyFirstRule(folder: LiteralFolder, text: string, rules: readonly LiteralRule[]): void {
   for (const rule of rules) {
     const pattern = new RegExp(rule.opening.source, 'y');

@@ -59,6 +59,13 @@ static int sum_until(int limit) {
             total--;
         else
             total++;
+#ifdef DEBUG
+    if (total < 0) {
+#  ifdef VERBOSE
+        total = 0;
+#  endif
+    }
+#endif
     while (total > 9)
         total--;
     if (total > 5)

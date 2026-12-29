@@ -5,7 +5,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import * as json from 'comment-json';
-import { foldMultiLineLiterals, ICommentConfig, IFoldedDocument } from './multi-line-literals';
+import {
+  foldMultiLineLiterals, foldPreprocessorDirectives, ICommentConfig, IFoldedDocument,
+  isPreprocessorDirective,
+} from './multi-line-literals';
 
 // Rule configs
 type IBracketRuleConfig = [string, string];
@@ -698,13 +701,29 @@ function listIndentCandidates(
   return candidates;
 }
 
+const LANGUAGES_WITH_PREPROCESSOR: readonly string[] =
+  ['c', 'cpp', 'cuda-cpp', 'objective-c', 'objective-cpp'];
+
 function foldLiterals(
   document: vscode.TextDocument, languageConfiguration: ILanguageConfiguration): IFoldedDocument {
   const lines = Array.from(
     { length: document.lineCount }, (_, line) => document.lineAt(line).text);
-  return isIndentSignificant(document.languageId, languageConfiguration) ?
-    { codeLines: lines, literalLines: new Map() } :
+  if (isIndentSignificant(document.languageId, languageConfiguration)) {
+    return { codeLines: lines, literalLines: new Map() };
+  }
+  const foldedDocument =
     foldMultiLineLiterals(lines, document.languageId, languageConfiguration.comments ?? {});
+  return LANGUAGES_WITH_PREPROCESSOR.includes(document.languageId) ?
+    foldPreprocessorDirectives(foldedDocument) : foldedDocument;
+}
+
+/**
+ * @return {boolean} true if the line is a preprocessor directive, which starts at the first column.
+ */
+function isDirectiveLine(
+  document: vscode.TextDocument, line: number, { literalLines }: IFoldedDocument): boolean {
+  return LANGUAGES_WITH_PREPROCESSOR.includes(document.languageId) && !literalLines.has(line) &&
+    isPreprocessorDirective(document.lineAt(line).text);
 }
 
 /**
@@ -717,14 +736,16 @@ async function reindentCurrentLine(
   const position = editor.selection.active;
   const currentIndent = getIndent(document.lineAt(position.line).text);
 
-  const { codeLines, literalLines } = foldLiterals(document, languageConfiguration);
+  const foldedDocument = foldLiterals(document, languageConfiguration);
+  const { codeLines, literalLines } = foldedDocument;
   const readLine = literalLines.has(position.line) ?
     (line: number) => document.lineAt(line).text : (line: number) => codeLines[line];
   const isRepeated = lastReindentState !== null &&
     lastReindentState.uri === document.uri.toString() &&
     lastReindentState.version === document.version &&
     lastReindentState.position.isEqual(position);
-  const deepestIndent = estimateIndent(editor, readLine, position.line, languageConfiguration);
+  const deepestIndent = isDirectiveLine(document, position.line, foldedDocument) ?
+    '' : estimateIndent(editor, readLine, position.line, languageConfiguration);
   // The correct indent is ambiguous in these languages, so go through the candidates like Emacs.
   const candidates = isRepeated && languageConfiguration.folding?.offSide ?
     listIndentCandidates(readLine, position.line, deepestIndent, getTabSize(editor)) :
@@ -801,7 +822,8 @@ function listSelectedLines(editor: vscode.TextEditor): number[] {
 function estimateIndentOfLines(
   editor: vscode.TextEditor, lines: readonly number[],
   languageConfiguration: ILanguageConfiguration): Map<number, string> {
-  const { codeLines, literalLines } = foldLiterals(editor.document, languageConfiguration);
+  const foldedDocument = foldLiterals(editor.document, languageConfiguration);
+  const { codeLines, literalLines } = foldedDocument;
   const nextIndents = new Map<number, string>();
   const readLine = (line: number) => {
     const nextIndent = nextIndents.get(line);
@@ -809,7 +831,9 @@ function estimateIndentOfLines(
   };
   for (const line of lines) {
     const literal = literalLines.get(line);
-    if (!literal) {
+    if (isDirectiveLine(editor.document, line, foldedDocument)) {
+      nextIndents.set(line, '');
+    } else if (!literal) {
       nextIndents.set(line, estimateIndent(editor, readLine, line, languageConfiguration));
     } else if (literal.kind === 'comment') {
       const { openingLine } = literal;
