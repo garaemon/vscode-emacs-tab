@@ -33,6 +33,14 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 8,
   },
   {
+    language: 'c',
+    behavior: 'does not indent the body of if after a condition in several lines',
+    issueNumber: 53,
+    previousLines: 'if (a &&\n    b)',
+    line: 'c();',
+    indent: 0,
+  },
+  {
     language: 'cpp',
     behavior: 'indents access specifiers like members',
     issueNumber: 59,

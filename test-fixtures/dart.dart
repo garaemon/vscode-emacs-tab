@@ -44,3 +44,22 @@ Future<void> main() async {
     print(name);
   });
 }
+
+// Control statements without braces.
+int sumUntil(int limit) {
+  var total = 0;
+  for (int i = 0; i < limit; i++)
+    if (i > 2)
+      total += i;
+    else if (i > 1)
+      total--;
+    else
+      total++;
+  while (total > 9)
+    total--;
+  if (total > 5)
+  {
+    total = 5;
+  }
+  return total;
+}
