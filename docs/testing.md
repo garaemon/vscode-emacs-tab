@@ -35,9 +35,14 @@ The TypeScript files are in `src/test/suite/`.
 
 Each file in `test-fixtures/` holds well-formed code in one language. Two tests
 visit every line of every file, except blank lines. Tab indents a blank line on
-purpose, so a blank line always changes.
+purpose, so a blank line can change.
+
+In the diagrams below, the colored line is the line under test, and a dot is a
+space.
 
 ### Tab keeps a correct line
+
+![Original file, press Tab, unchanged file](images/keep-correct-line.svg)
 
 The test presses Tab at these positions of each line:
 
@@ -54,6 +59,8 @@ After each press, the test checks two results:
   cursor did not move.
 
 ### Tab restores a broken line
+
+![Original file, break the indent, press Tab, same as the original file](images/restore-broken-line.svg)
 
 The test breaks the indent of each line in these ways, and presses Tab at the
 start of the line after each one:
