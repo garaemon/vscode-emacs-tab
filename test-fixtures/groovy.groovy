@@ -54,3 +54,12 @@ int sumUntil(int limit) {
     }
     return total;
 }
+
+[1, 2].each { value ->
+    println value
+}
+settings.each({ key, value ->
+    println key
+})
+[3].each { it ->
+}
