@@ -58,3 +58,22 @@ static int sumUntil(int limit) {
     }
     return total;
 }
+
+// Statements in several lines.
+static int count_down(int limit) {
+    switch (limit) {
+        case 1:
+        case 2: {
+            limit += 1;
+            break;
+        }
+        default:
+            if (limit > 1 &&
+                limit < 9)
+                limit -= 1;
+            break;
+    }
+    int sum = limit +
+        1;
+    return sum;
+}

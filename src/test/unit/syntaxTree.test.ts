@@ -1,0 +1,103 @@
+import * as assert from 'assert';
+import * as fs from 'fs';
+import * as path from 'path';
+import { sync as globSync } from 'glob';
+import { CPP_MACHINE } from '../../indent/languages/c';
+import { JAVASCRIPT_MACHINE } from '../../indent/languages/javascript';
+import { advanceLine, createScanState, IScanState } from '../../indent/lineScanner';
+import { IMachine } from '../../indent/machine';
+import { createParser, Grammar, ILineContext, listLineContexts } from './syntaxTree';
+
+const REPOSITORY = path.resolve(__dirname, '../../..');
+const MAX_FILE_LENGTH = 150000;
+
+interface ICorpus {
+  readonly grammar: Grammar;
+  readonly machine: IMachine<string>;
+  /** Patterns of glob. They are relative to the repository. */
+  readonly patterns: readonly string[];
+  /** Fails the test if the patterns stop matching. */
+  readonly minFileCount: number;
+}
+
+// The packages in node_modules/ are real code in many styles, and package-lock.json fixes them.
+const CORPORA: readonly ICorpus[] = [
+  {
+    grammar: 'javascript',
+    machine: JAVASCRIPT_MACHINE,
+    patterns: [
+      'test-fixtures/*.js',
+      'node_modules/{acorn,ajv,comment-json,eslint,esprima,fast-check,glob,mocha,semver}/**/*.js',
+    ],
+    minFileCount: 300,
+  },
+  {
+    grammar: 'typescript',
+    machine: JAVASCRIPT_MACHINE,
+    patterns: ['test-fixtures/*.ts', 'src/**/*.ts', 'node_modules/{ajv,@types}/**/*.ts'],
+    minFileCount: 100,
+  },
+  {
+    grammar: 'cpp',
+    machine: CPP_MACHINE,
+    patterns: ['test-fixtures/*.{c,cpp}'],
+    minFileCount: 2,
+  },
+];
+
+function describeState(machine: IMachine<string>, { frames }: IScanState<string>): ILineContext {
+  const closers = frames.map(({ context }) =>
+    context === 'templateHole' ? '}' : /[)\]}]$/.exec(machine.contexts[context].summary)?.[0] ?? '');
+  const { context } = frames[frames.length - 1];
+  return {
+    closers: closers.reverse().join(''),
+    isInText: machine.contexts[context].holds !== 'code',
+  };
+}
+
+/** Compare the state of the machine with the syntax tree at the start of each line. */
+function findDifferences(
+  machine: IMachine<string>, lines: readonly string[],
+  expectedContexts: readonly ILineContext[]): string[] {
+  const differences: string[] = [];
+  let state = createScanState(machine);
+  lines.forEach((text, line) => {
+    const actual = JSON.stringify(describeState(machine, state));
+    const expected = JSON.stringify(expectedContexts[line]);
+    // The grammar has no consistent nodes for a directive in several lines.
+    const { context } = state.frames[state.frames.length - 1];
+    if (actual !== expected && machine.contexts[context].holds !== 'directive') {
+      differences.push(`line ${line + 1}: ${actual} instead of ${expected}`);
+    }
+    state = advanceLine(machine, state, text, line);
+  });
+  return differences;
+}
+
+suite('Comparison with tree-sitter', () => {
+  for (const { grammar, machine, patterns, minFileCount } of CORPORA) {
+    test(grammar, async function() {
+      this.timeout(60000);
+      const parser = await createParser(grammar);
+      const filenames = patterns.flatMap((pattern) =>
+        globSync(pattern, { cwd: REPOSITORY, absolute: true, nodir: true }));
+      let comparedFileCount = 0;
+      const problems: string[] = [];
+      for (const filename of filenames) {
+        const text = fs.readFileSync(filename, 'utf8');
+        const lines = text.split(/\r?\n/);
+        const expectedContexts =
+          text.length > MAX_FILE_LENGTH ? null : listLineContexts(parser, lines);
+        if (expectedContexts) {
+          ++comparedFileCount;
+          const [firstDifference] = findDifferences(machine, lines, expectedContexts);
+          if (firstDifference) {
+            problems.push(`${filename}, ${firstDifference}`);
+          }
+        }
+      }
+      assert.deepStrictEqual(problems, []);
+      assert.ok(comparedFileCount >= minFileCount, `Only ${comparedFileCount} files are compared.`);
+    });
+  }
+});

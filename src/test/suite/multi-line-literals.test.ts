@@ -12,10 +12,6 @@ suite('Fold multi-line literals', () => {
     assert.deepStrictEqual(fold('go', 'foo(`\na\n`, b)\nc'), ['foo("", b)', '', '', 'c']);
   });
 
-  test('folds the expressions in a template', () => {
-    assert.deepStrictEqual(fold('javascript', 'a = `${b(`}\n`)}\n`;'), ['a = "";', '', '']);
-  });
-
   test('folds a comment', () => {
     assert.deepStrictEqual(fold('c', 'a; /* b\n c */ d;\ne;'), ['a;  d;', '', 'e;']);
   });
@@ -26,14 +22,14 @@ suite('Fold multi-line literals', () => {
   });
 
   test('ignores delimiters in other literals', () => {
-    for (const line of ['"`"', "'`'", '// `', '/* ` */', 'a = /[`/]`/;', '"/*"']) {
+    for (const line of ['"`"', "'`'", '// `', '/* ` */', '"/*"']) {
       const lines = [line, 'a', '`b`', '/* c */'];
-      assert.deepStrictEqual(fold('javascript', lines.join('\n')), lines, line);
+      assert.deepStrictEqual(fold('go', lines.join('\n')), lines, line);
     }
   });
 
   test('ignores a string without the end', () => {
-    assert.deepStrictEqual(fold('javascript', 'a = `\nb'), ['a = `', 'b']);
+    assert.deepStrictEqual(fold('go', 'a = `\nb'), ['a = `', 'b']);
   });
 
   test('does not take a lifetime in rust for a string', () => {

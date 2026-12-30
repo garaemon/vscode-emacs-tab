@@ -3,6 +3,16 @@ All notable changes to the "vscode-emacs-tab" extension will be documented in th
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+### Changed
+- Decide the indent with a state machine in C, C++, Objective-C, JavaScript and TypeScript. It reads the file from the start, so it knows which brackets, strings and comments are open
+- Tab does not change a line in a multi-line string in these languages
+- Align `public:` with `class`, and do not indent the body of `namespace` in C++ (#59). The lines after an indented one keep its style
+
+### Fixed
+- The body of `case` in these languages (#55)
+- Statements in several lines in these languages, such as method chains, unions and conditions (#53)
+
 ## [0.4.1] - 2026-12-29
 ### Changed
 - Update the development dependencies which have known vulnerabilities. The behavior of the extension does not change (#82)

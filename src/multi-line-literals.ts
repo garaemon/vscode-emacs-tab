@@ -54,16 +54,6 @@ const SINGLE_LINE_STRINGS: LiteralRule = {
   opening: /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/,
 };
 
-const JAVASCRIPT_RULES: readonly LiteralRule[] = [
-  { type: 'literal', kind: 'string', opening: /`/, findEnd: findTemplateEnd },
-  SINGLE_LINE_STRINGS,
-  {
-    // A regular expression can contain a quote. The lookbehind excludes division operators.
-    type: 'code',
-    opening: /(?<=(?:^|[=(,:;!&|?{}[]|=>|\breturn)\s*)\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//,
-  },
-];
-
 const JAVA_RULES: readonly LiteralRule[] = [
   createStringRule(/"""/, '"""', true),
   SINGLE_LINE_STRINGS,
@@ -75,23 +65,12 @@ const GROOVY_RULES: readonly LiteralRule[] = [
   SINGLE_LINE_STRINGS,
 ];
 
-const CPP_RULES: readonly LiteralRule[] = [
-  {
-    type: 'literal',
-    kind: 'string',
-    opening: /R"([^()\\\s"]{0,16})\(/,
-    findEnd: (text, offset, opening) => findDelimiterEnd(text, offset, `)${opening[1]}"`, false),
-  },
-  SINGLE_LINE_STRINGS,
-];
-
 const PERL_RULES: readonly LiteralRule[] = [
   createHereDocumentRule(/<<(~?)(["']?)([A-Za-z_]\w*)\2/),
   SINGLE_LINE_STRINGS,
 ];
 
 const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = new Map([
-  ['cpp', CPP_RULES],
   ['csharp', [
     createStringRule(/"""/, '"""', false),
     {
@@ -103,13 +82,10 @@ const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = n
     },
     SINGLE_LINE_STRINGS,
   ]],
-  ['cuda-cpp', CPP_RULES],
   ['dart', GROOVY_RULES],
   ['go', [createStringRule(/`/, '`', false), SINGLE_LINE_STRINGS]],
   ['groovy', GROOVY_RULES],
   ['java', JAVA_RULES],
-  ['javascript', JAVASCRIPT_RULES],
-  ['javascriptreact', JAVASCRIPT_RULES],
   ['julia', JAVA_RULES],
   ['kotlin', JAVA_RULES],
   ['lua', [
@@ -121,7 +97,6 @@ const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = n
     },
     SINGLE_LINE_STRINGS,
   ]],
-  ['objective-cpp', CPP_RULES],
   ['perl', PERL_RULES],
   ['php', [
     { type: 'code', opening: /\?>(?:(?!<\?)[^])*/ },
@@ -161,8 +136,6 @@ const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = n
     createStringRule(/'/, "'", false),
   ]],
   ['swift', JAVA_RULES],
-  ['typescript', JAVASCRIPT_RULES],
-  ['typescriptreact', JAVASCRIPT_RULES],
 ]);
 
 /**
@@ -194,33 +167,6 @@ export function foldMultiLineLiterals(
     }
     applyFirstRule(folder, text, rules);
   }
-}
-
-/**
- * Fold the preprocessor directives of C, so that they do not affect the indent of the code around
- * them. The lines after a backslash belong to the directive.
- */
-export function foldPreprocessorDirectives(
-  { codeLines, literalLines }: IFoldedDocument): IFoldedDocument {
-  const nextCodeLines = [...codeLines];
-  const nextLiteralLines = new Map(literalLines);
-  let directiveLine: number | null = null;
-  codeLines.forEach((code, line) => {
-    if (directiveLine !== null) {
-      nextLiteralLines.set(line, { kind: 'comment', openingLine: directiveLine });
-    } else if (!literalLines.has(line) && isPreprocessorDirective(code)) {
-      directiveLine = line;
-    }
-    if (directiveLine !== null) {
-      nextCodeLines[line] = '';
-      directiveLine = code.endsWith('\\') ? directiveLine : null;
-    }
-  });
-  return { codeLines: nextCodeLines, literalLines: nextLiteralLines };
-}
-
-export function isPreprocessorDirective(line: string): boolean {
-  return /^\s*#/.test(line);
 }
 
 function applyFirstRule(folder: LiteralFolder, text: string, rules: readonly LiteralRule[]): void {
@@ -386,47 +332,6 @@ function findDelimiterEnd(
 function findPatternEnd(text: string, offset: number, pattern: RegExp): number | null {
   pattern.lastIndex = offset;
   return pattern.test(text) ? pattern.lastIndex : null;
-}
-
-/**
- * Find the end of a template literal. The expressions in "${}" can contain other templates.
- */
-function findTemplateEnd(text: string, offset: number): number | null {
-  const token = /\\[^]|`|\$\{/g;
-  token.lastIndex = offset;
-  for (let match = token.exec(text); match; match = token.exec(text)) {
-    if (match[0] === '`') {
-      return token.lastIndex;
-    }
-    if (match[0] === '${') {
-      const end = findExpressionEnd(text, token.lastIndex);
-      if (end === null) {
-        return null;
-      }
-      token.lastIndex = end;
-    }
-  }
-  return null;
-}
-
-function findExpressionEnd(text: string, offset: number): number | null {
-  const token = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[`{}]/g;
-  token.lastIndex = offset;
-  let depth = 1;
-  for (let match = token.exec(text); match; match = token.exec(text)) {
-    if (match[0] === '{') {
-      ++depth;
-    } else if (match[0] === '}' && --depth === 0) {
-      return token.lastIndex;
-    } else if (match[0] === '`') {
-      const end = findTemplateEnd(text, token.lastIndex);
-      if (end === null) {
-        return null;
-      }
-      token.lastIndex = end;
-    }
-  }
-  return null;
 }
 
 /** Drop back references, whose numbers change when the patterns are joined. */

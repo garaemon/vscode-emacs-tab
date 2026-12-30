@@ -29,3 +29,26 @@ export const App = () => {
     return <Counter key={count} initialCount={count} />;
   });
 };
+
+// Statements in several lines.
+function countDown(limit) {
+  switch (limit) {
+    case 1:
+    case 2: {
+      limit += 1;
+      break;
+    }
+    default:
+      if (limit > 1 &&
+        limit < 9)
+        limit -= 1;
+      break;
+  }
+  const sum = limit +
+    1;
+  return sum;
+}
+
+countDown([1, 2]
+  .map((value) => value * 2)
+  .reduce((sum, value) => sum + value));
