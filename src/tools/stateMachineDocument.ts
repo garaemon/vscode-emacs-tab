@@ -17,9 +17,7 @@ export function createStateMachineDocument(
     '- The diagram shows only the tokens that open a state. The table lists the tokens that leave a',
     '  state. The machine then goes back to the state that was open before.',
     '',
-    '```mermaid',
-    ...createDiagram(machine),
-    '```',
+    createDiagramBlock(machine),
     '',
     '| State | Holds | Tokens that leave it |',
     '| --- | --- | --- |',
@@ -28,6 +26,27 @@ export function createStateMachineDocument(
     ].join(' | ')} |`),
     '',
   ].join('\n');
+}
+
+/**
+ * Replace the diagram in a handwritten document. Comments such as "<!-- begin diagram: cpp -->" and
+ * "<!-- end diagram: cpp -->" mark its place. Throw an error if the document has no such place.
+ */
+export function embedDiagram(
+  content: string, title: string, machine: IMachine<string>): string {
+  const begin = `<!-- begin diagram: ${title} -->`;
+  const end = `<!-- end diagram: ${title} -->`;
+  const beginOffset = content.indexOf(begin);
+  const endOffset = content.indexOf(end);
+  if (beginOffset < 0 || endOffset < beginOffset) {
+    throw new Error(`The document needs "${begin}" and "${end}".`);
+  }
+  return content.substring(0, beginOffset + begin.length) +
+    `\n\n${createDiagramBlock(machine)}\n\n` + content.substring(endOffset);
+}
+
+function createDiagramBlock(machine: IMachine<string>): string {
+  return ['```mermaid', ...createDiagram(machine), '```'].join('\n');
 }
 
 function createDiagram(machine: IMachine<string>): string[] {
