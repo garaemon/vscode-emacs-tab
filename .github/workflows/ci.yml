@@ -1,5 +1,10 @@
 name: CI
-on: push
+on:
+  push:
+    branches: [master]
+  # Reports the coverage in a comment, which needs the number of the pull
+  # request. A push event does not have it.
+  pull_request:
 
 jobs:
   build:
@@ -13,9 +18,40 @@ jobs:
         with:
           node-version: ^22
       - run: npm ci
-      - run: xvfb-run -a npm test
+      - run: xvfb-run -a npm run test:coverage
+        if: runner.os == 'Linux'
+      - name: Show the coverage in the job summary
+        run: cat coverage/coverage-details.md >> "$GITHUB_STEP_SUMMARY"
+        if: runner.os == 'Linux'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-details
+          path: coverage/coverage-details.md
         if: runner.os == 'Linux'
       - run: npm test
         if: runner.os != 'Linux'
       - run: npm install -g @vscode/vsce
       - run: vsce package
+
+  # A separate job, so that the code of the pull request never runs with
+  # permission to write comments.
+  comment-coverage:
+    needs: build
+    # The token of a pull request from a fork cannot write comments.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage-details
+      - name: Create the coverage comment, or update the one of the last push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '\nMeasured at %s.\n' "$HEAD_SHA" >> coverage-details.md
+          gh pr comment "$PULL_REQUEST" --edit-last --create-if-none --body-file coverage-details.md

@@ -5,6 +5,8 @@ node_modules/**
 src/**
 test-fixtures/**
 docs/**
+coverage/**
+mcr.config.js
 .gitignore
 .husky/**
 .yarnrc
