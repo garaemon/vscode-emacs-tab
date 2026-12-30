@@ -8,6 +8,7 @@ test-fixtures/**
 docs/**
 coverage/**
 mcr.config.js
+speed-details.md
 .gitignore
 .husky/**
 .yarnrc

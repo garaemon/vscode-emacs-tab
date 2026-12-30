@@ -57,6 +57,48 @@ Keep these points in mind when you read the numbers:
 
 [mcr.config.js](../mcr.config.js) holds the settings, such as the minimum.
 
+## Measure the speed
+
+Two checks keep Tab fast. Both use the source files of the languages with a
+syntax tree or a state machine, and repeat each file to get a long one. They
+press Tab on one line, on one line in unfinished code, and on the whole file.
+
+| Check | What it compares | Effect in CI |
+| --- | --- | --- |
+| Work limits | Counts with fixed limits | A count above its limit fails the tests |
+| Speed report | Milliseconds with the base branch | A comment, but never a failure |
+
+Neither check covers the code in `src/extension.ts`, which needs VS Code.
+
+### Work limits
+
+`workLimits.test.ts` counts the work of one press of Tab. The counts are the same
+on every computer, unlike the time. It has these limits:
+
+- How often tree-sitter parses the code.
+- How many functions of the extension run for each line of the file.
+- How much this number grows if the file is twice as long. A higher number means
+  that each line reads the other lines again.
+
+If a test fails, look for repeated work first. Raise a limit only if the work is
+necessary, and explain it in the pull request.
+
+### Speed report
+
+For each pull request, CI measures the base branch and the pull request in turns
+on the same computer. The result is in the same comment as the coverage. The
+comment names the cases that take at least 1.5 times as long.
+
+To compare two versions on your computer, compile another checkout and run the
+tool:
+
+```sh
+git worktree add ../base master
+(cd ../base && npm ci && npm run compile-tests && npm run copy-grammars)
+npm run compile-tests && npm run copy-grammars
+node out/tools/compareSpeed.js ../base speed-details.md
+```
+
 ## Test groups
 
 The tests consist of the following groups:
@@ -67,6 +109,7 @@ The tests consist of the following groups:
 | Known limitations | Which lines does Tab indent wrongly now? | `languages.test.ts` | `languageLimitations.ts` |
 | Features and bug fixes | Does each feature or fixed issue work? | `extension.test.ts` | In the test |
 | Indent rules | Do the rules for syntax trees work, also in incomplete code? | `src/test/unit/` | See [below](#indent-rules) |
+| Work limits | Does Tab avoid repeated work? | `src/test/unit/` | See [above](#work-limits) |
 | State machines | Are the state machines sound? | `src/test/unit/` | See [below](#state-machines) |
 
 The other TypeScript files are in `src/test/suite/`.

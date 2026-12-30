@@ -135,8 +135,12 @@ function placeInUnfinishedClause(
 function placeInClause(
   code: ICode, { parent, index }: Pick<IPosition, 'parent' | 'index'>): IPlacement | null {
   const labelEnd = code.rules.clauses.get(parent.type);
+  // Every line comes here, so do not search the thousands of children of a long file.
+  if (labelEnd === undefined) {
+    return null;
+  }
   const labelEndIndex = parent.listChildren().findIndex(({ type }) => type === labelEnd);
-  if (labelEnd === undefined || labelEndIndex < 0 || index <= labelEndIndex) {
+  if (labelEndIndex < 0 || index <= labelEndIndex) {
     return null;
   }
   const siblingLine = findSiblingLine(code, parent, labelEndIndex + 1, index);
