@@ -13,6 +13,8 @@ current line the way Emacs does.
   `languages/` has one transition table per syntax. Read
   [docs/state-machines/README.md](docs/state-machines/README.md) before you
   change it.
+- `src/syntax/` finds the tags of JSX with tree-sitter. `scripts/copyGrammars.js`
+  copies its WebAssembly files to `dist/`.
 - `src/multi-line-literals.ts` finds the strings and comments that have several
   lines, so that the command does not treat their contents as code. Only the
   languages without a state machine use it.

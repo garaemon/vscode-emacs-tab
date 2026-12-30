@@ -70,6 +70,20 @@ suite('Reindent current line', () => {
       'if ($a) {\r\n    |\r\n}\r\n');
   });
 
+  // The state machine alone takes "<T>(" for a tag here, so this fails if no grammar is loaded.
+  test('tells a type parameter from a tag with the syntax tree (#57)', async () => {
+    const code = 'type A = {\n    b: <T>(\n        c: T\n    ) => void;\n';
+    assert.strictEqual(
+      await reindent('typescriptreact', `${code}|d: 1;\n};`), `${code}    |d: 1;\n};`);
+  });
+
+  test('indents an unfinished tag (#57)', async () => {
+    for (const language of ['javascript', 'javascriptreact', 'typescriptreact']) {
+      assert.strictEqual(
+        await reindent(language, 'a = (\n    <b\n|c={1}'), 'a = (\n    <b\n        |c={1}');
+    }
+  });
+
   test('puts preprocessor directives at the first column (#54)', async () => {
     for (const language of ['c', 'cpp', 'objective-c']) {
       assert.strictEqual(

@@ -1,4 +1,4 @@
-import { hasStatements, IMachine } from './machine';
+import { hasStatements, IMachine, ISyntaxHints, NO_HINTS } from './machine';
 import {
   advanceLine, createScanState, findClosedFrameIndex, findRule, getInnermostFrame, isComment,
   IScanState,
@@ -21,27 +21,27 @@ export type IndentDecision =
  */
 export function decideIndents<C extends string>(
   machine: IMachine<C>, lines: readonly string[], firstLine: number,
-  lastLine: number): IndentDecision[] {
+  lastLine: number, hints: ISyntaxHints = NO_HINTS): IndentDecision[] {
   const decisions: IndentDecision[] = [];
   let state = createScanState(machine);
   for (let line = 0; line <= lastLine; ++line) {
     if (line >= firstLine) {
-      decisions.push(decideIndent(machine, state, lines, line));
+      decisions.push(decideIndent(machine, state, lines, line, hints));
     }
-    state = advanceLine(machine, state, lines[line], line);
+    state = advanceLine(machine, state, lines[line], line, hints);
   }
   return decisions;
 }
 
 function decideIndent<C extends string>(
   machine: IMachine<C>, state: IScanState<C>, lines: readonly string[],
-  line: number): IndentDecision {
+  line: number, hints: ISyntaxHints): IndentDecision {
   const frame = getInnermostFrame(state);
   const context = machine.contexts[frame.context];
   switch (context.holds) {
     case 'code':
     case 'element':
-      return { kind: 'indent', columns: 0, ...placeCode(machine, state, lines[line], line) };
+      return { kind: 'indent', columns: 0, ...placeCode(machine, state, lines[line], line, hints) };
     case 'string':
       return { kind: 'keep' };
     case 'comment':
@@ -56,14 +56,17 @@ function decideIndent<C extends string>(
 }
 
 function placeCode<C extends string>(
-  machine: IMachine<C>, state: IScanState<C>, lineText: string, line: number): IPlace {
+  machine: IMachine<C>, state: IScanState<C>, lineText: string, line: number,
+  hints: ISyntaxHints): IPlace {
   const frame = getInnermostFrame(state);
   const context = machine.contexts[frame.context];
   const text = lineText.trimStart();
   if (!hasStatements(context)) {
     throw new Error(`${frame.context} has no statements.`);
   }
-  const matched = text === '' ? null : findRule(machine, state, text, 0, true);
+  const matched = text === '' ? null : findRule(
+    machine, state,
+    { text: lineText, line, offset: lineText.length - text.length, isLineStart: true }, hints);
   const action = matched?.rule.action;
   switch (action?.kind) {
     case 'close': {

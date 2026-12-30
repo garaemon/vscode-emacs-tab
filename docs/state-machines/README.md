@@ -56,7 +56,8 @@ stateDiagram-v2
 
 - `tag` is a tag that is not finished, and `children` is the inside of an
   element. `<a>` opens `tag`, and its `>` turns the state into `children`.
-- `<` opens a tag only where an expression can start, so `a < b` opens nothing.
+- [tree-sitter](https://tree-sitter.github.io/) decides which `<` opens a tag. See
+  [Tags of JSX](#tags-of-jsx).
 
 <!-- begin diagram: javascript -->
 
@@ -156,6 +157,28 @@ flowchart LR
 
 The decision does not depend on the lines below, or on the current indent of the
 line.
+
+## Tags of JSX
+
+A `<` can start a tag, a comparison, or a type parameter. The extension parses
+the lines down to the cursor with tree-sitter, and asks the syntax tree:
+
+```mermaid
+flowchart LR
+    token["< in the code"] --> tree{"syntax tree"}
+    tree -->|"tag"| open["open the state tag"]
+    tree -->|"comparison or type"| skip["open nothing"]
+    tree -->|"unknown"| table{"rule of the table"}
+    table -->|"an expression can start here"| open
+    table -->|"otherwise"| skip
+```
+
+- The tree does not know a tag without its `>`. The state machine then decides
+  alone, so Tab works in code that is not finished.
+- `src/syntax/jsxTags.ts` reads the tree. `node` in a rule of the table asks it.
+- `scripts/copyGrammars.js` copies the grammars from `node_modules/` to `dist/`.
+  They are WebAssembly files, so every operating system uses the same ones.
+- If the grammar does not load, the state machine decides alone.
 
 ## Change a table
 

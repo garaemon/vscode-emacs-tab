@@ -38,6 +38,21 @@ export type Action<C extends string> =
  */
 export type BranchOperation = 'start' | 'alternative' | 'end';
 
+/** The nodes that a syntax tree can find for a machine. */
+export type SyntaxNode = 'jsxTag';
+
+/** What a syntax tree knows about the tokens of a file. */
+export interface ISyntaxHints {
+  /**
+   * Tell whether the token starts the node. Return "unknown" if the code around it is not finished
+   * or has an error.
+   */
+  startsNode(node: SyntaxNode, line: number, column: number): boolean | 'unknown';
+}
+
+/** The hints for a file without a syntax tree. */
+export const NO_HINTS: ISyntaxHints = { startsNode: () => 'unknown' };
+
 export interface IRule<C extends string> {
   /** The label in the diagram. */
   readonly name: string;
@@ -46,6 +61,11 @@ export interface IRule<C extends string> {
   readonly when?: 'lineStart' | 'statementStart';
   /** What the statement before the token has to look like. See IStatement.text. */
   readonly after?: RegExp;
+  /**
+   * The node of a syntax tree that the token starts. If a tree knows the token, the tree decides,
+   * and `match` and `after` do not matter.
+   */
+  readonly node?: SyntaxNode;
   readonly action: Action<C>;
 }
 

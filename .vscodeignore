@@ -3,6 +3,7 @@
 out/**
 node_modules/**
 src/**
+scripts/**
 test-fixtures/**
 docs/**
 coverage/**
