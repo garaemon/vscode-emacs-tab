@@ -17,7 +17,8 @@ npm test
 - Set `VSCODE_EXECUTABLE_PATH` to use an installed VS Code instead of
   downloading one.
 
-CI runs the same tests on Ubuntu and Windows for every push.
+CI runs the same tests on Ubuntu and Windows for every pull request, and for every
+push to `master`.
 
 ## Measure the code coverage
 
@@ -32,7 +33,9 @@ places:
 
 - The terminal shows a table with the numbers of each file.
 - `coverage/index.html` shows the source code with the lines that no test runs.
-- In CI, the summary page of the Ubuntu job shows the table for every push.
+- In a pull request, CI writes the table in a comment. Each push updates the same
+  comment. A pull request from a fork gets no comment.
+- In CI, the summary page of the run shows the table.
 
 Keep these points in mind when you read the numbers:
 
