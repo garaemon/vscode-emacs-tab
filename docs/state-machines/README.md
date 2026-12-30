@@ -3,11 +3,12 @@
 A state machine decides the indent for these languages:
 
 - C, C++, Objective-C, CUDA, and HLSL
-- JavaScript and TypeScript, including JSX and TSX
 - Java, C#, Go, Rust, Dart, Swift, Groovy, and PHP
 - Shell scripts
 
-The other languages still use the regular expressions of VS Code.
+JavaScript and TypeScript use [syntax trees](../syntax-trees/README.md) instead.
+The languages above will move there too, and the state machines will go away. The
+other languages still use the regular expressions of VS Code.
 
 ## Diagrams
 
@@ -54,89 +55,6 @@ stateDiagram-v2
 ```
 
 <!-- end diagram: cpp -->
-
-### JavaScript, JSX, and TSX
-
-[javascript.md](javascript.md) lists the tokens that leave each state.
-
-- `tag` is a tag that is not finished, and `children` is the inside of an
-  element. `<a>` opens `tag`, and its `>` turns the state into `children`.
-- [tree-sitter](https://tree-sitter.github.io/) decides which `<` opens a tag. See
-  [Tags of JSX](#tags-of-jsx).
-
-<!-- begin diagram: javascript -->
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "any state with code" as anyCode
-    [*] --> file
-    anyCode --> tag: #60;a
-    anyCode --> blockComment: #47;#42;
-    anyCode --> singleQuoted: #39;
-    anyCode --> doubleQuoted: #34;
-    anyCode --> template: #96;
-    anyCode --> parentheses: #40;
-    anyCode --> brackets: #91;
-    anyCode --> typeArguments: #60; at the end of a line
-    anyCode --> switchBody: switch #40;#41; #123;
-    anyCode --> block: #61;#62; #123;<br/>declaration #123;<br/>#123;
-    anyCode --> object: #61; #123;
-    object --> object: #123;
-    switchBody --> caseLabel: case
-    caseLabel --> caseBody: #58;
-    caseBody --> caseLabel: case
-    parentheses --> object: #123;
-    brackets --> object: #123;
-    typeArguments --> object: #123;
-    hole --> object: #123;
-    template --> hole: #36;#123;
-    tag --> blockComment: #47;#42;
-    tag --> children: #62;
-    tag --> attributeString: quote
-    tag --> hole: #123;
-    tag --> tag: #61;#60;a
-    tag --> typeArguments: #60; at the end of a line
-    children --> tag: #60;a
-    children --> hole: #123;
-```
-
-<!-- end diagram: javascript -->
-
-### TypeScript
-
-Files with the extension `.ts` have no JSX, because `<A>b` is a type assertion
-there. [typescript.md](typescript.md) lists the tokens that leave each state.
-
-<!-- begin diagram: typescript -->
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "any state with code" as anyCode
-    [*] --> file
-    anyCode --> blockComment: #47;#42;
-    anyCode --> singleQuoted: #39;
-    anyCode --> doubleQuoted: #34;
-    anyCode --> template: #96;
-    anyCode --> parentheses: #40;
-    anyCode --> brackets: #91;
-    anyCode --> typeArguments: #60; at the end of a line
-    anyCode --> switchBody: switch #40;#41; #123;
-    anyCode --> block: #61;#62; #123;<br/>declaration #123;<br/>#123;
-    anyCode --> object: #61; #123;
-    object --> object: #123;
-    switchBody --> caseLabel: case
-    caseLabel --> caseBody: #58;
-    caseBody --> caseLabel: case
-    parentheses --> object: #123;
-    brackets --> object: #123;
-    typeArguments --> object: #123;
-    hole --> object: #123;
-    template --> hole: #36;#123;
-```
-
-<!-- end diagram: typescript -->
 
 ### Java
 
@@ -475,28 +393,6 @@ flowchart LR
 
 The decision does not depend on the lines below, or on the current indent of the
 line.
-
-## Tags of JSX
-
-A `<` can start a tag, a comparison, or a type parameter. The extension parses
-the lines down to the cursor with tree-sitter, and asks the syntax tree:
-
-```mermaid
-flowchart LR
-    token["< in the code"] --> tree{"syntax tree"}
-    tree -->|"tag"| open["open the state tag"]
-    tree -->|"comparison or type"| skip["open nothing"]
-    tree -->|"unknown"| table{"rule of the table"}
-    table -->|"an expression can start here"| open
-    table -->|"otherwise"| skip
-```
-
-- The tree does not know a tag without its `>`. The state machine then decides
-  alone, so Tab works in code that is not finished.
-- `src/syntax/jsxTags.ts` reads the tree. `node` in a rule of the table asks it.
-- `scripts/copyGrammars.js` copies the grammars from `node_modules/` to `dist/`.
-  They are WebAssembly files, so every operating system uses the same ones.
-- If the grammar does not load, the state machine decides alone.
 
 ## Change a table
 

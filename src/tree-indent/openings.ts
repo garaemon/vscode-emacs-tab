@@ -1,0 +1,119 @@
+import { IIndentRules } from './indentRules';
+import { ERROR_TYPE, ISyntaxNode } from './syntaxNode';
+
+/** A bracket, a tag, or a label whose end is not before a position. */
+export interface IOpening {
+  /**
+   * - bracket: a token such as "{".
+   * - tag: "<a" without ">".
+   * - children: an element without its closing tag.
+   * - clause: a label such as "case 1:". It ends at the next one.
+   */
+  readonly kind: 'bracket' | 'tag' | 'children' | 'clause';
+  readonly node: ISyntaxNode;
+  /** The start of the text that ends the opening. null if no text of its own does. */
+  readonly closer: string | null;
+}
+
+/** Find the innermost opening in front of the child with the index. */
+export function findOpening(
+  rules: IIndentRules, parent: ISyntaxNode, index: number): IOpening | null {
+  const openings = listOpenings(rules, parent, index);
+  return openings[openings.length - 1] ?? null;
+}
+
+/** List the openings among the first children of the node. The outermost one comes first. */
+export function listOpenings(
+  rules: IIndentRules, parent: ISyntaxNode, index: number): readonly IOpening[] {
+  const readChild = parent.type === ERROR_TYPE ? readErrorChild : readBracket;
+  let openings: readonly IOpening[] = [];
+  parent.listChildren().slice(0, index).forEach((child) => {
+    if (!child.isMissing) {
+      openings = readChild(rules, openings, child);
+    }
+  });
+  return openings;
+}
+
+/** Leave the innermost opening that the token closes, and the unclosed ones in it. */
+function closeOpening(openings: readonly IOpening[], closer: string): readonly IOpening[] {
+  const index = openings.map((opening) => opening.closer).lastIndexOf(closer);
+  return index < 0 ? openings : openings.slice(0, index);
+}
+
+function readBracket(
+  rules: IIndentRules, openings: readonly IOpening[], child: ISyntaxNode): readonly IOpening[] {
+  if (child.isNamed) {
+    return openings;
+  }
+  const closer = rules.brackets.get(child.type);
+  if (closer !== undefined) {
+    return [...openings, { kind: 'bracket', node: child, closer }];
+  }
+  return child.type === '<' && child.parent && rules.angleBrackets.has(child.parent.type) ?
+    [...openings, { kind: 'bracket', node: child, closer: '>' }] :
+    closeOpening(openings, child.type);
+}
+
+/**
+ * Read a child of an ERROR node. The parser leaves the tokens there without a structure, so a tag
+ * or a label can be a row of tokens.
+ */
+function readErrorChild(
+  rules: IIndentRules, openings: readonly IOpening[], child: ISyntaxNode): readonly IOpening[] {
+  const isLabelToken = !child.isNamed && isFirstInRow(child) && /^(?:case|default)$/.test(child.type);
+  if (rules.clauses.has(child.type) || isLabelToken && openings.length > 0) {
+    const isInClause = openings[openings.length - 1]?.kind === 'clause';
+    return [
+      ...isInClause ? openings.slice(0, -1) : openings,
+      { kind: 'clause', node: child, closer: null },
+    ];
+  }
+  return rules.elements === null ?
+    readAngleBracket(rules, openings, child) : readTag(rules, openings, child);
+}
+
+function readTag(
+  rules: IIndentRules, openings: readonly IOpening[], child: ISyntaxNode): readonly IOpening[] {
+  const innermost = openings[openings.length - 1];
+  if (child.type === rules.elements?.openingTag) {
+    return [...openings, { kind: 'children', node: child, closer: '</' }];
+  } else if (child.type === rules.elements?.closingTag) {
+    return closeOpening(openings, '</');
+  } else if (child.type === '<' && startsTag(child)) {
+    return [...openings, { kind: 'tag', node: child, closer: '>' }];
+  } else if (child.type === '>' && innermost?.kind === 'tag') {
+    return [...openings.slice(0, -1), { ...innermost, kind: 'children', closer: '</' }];
+  } else if (child.type === '/>' && innermost?.kind === 'tag') {
+    return openings.slice(0, -1);
+  }
+  return readAngleBracket(rules, openings, child);
+}
+
+/** Read a "<" at the end of a line as a bracket, because an operator is rare there. */
+function readAngleBracket(
+  rules: IIndentRules, openings: readonly IOpening[], child: ISyntaxNode): readonly IOpening[] {
+  const nextSibling = findSibling(child, 1);
+  return child.type === '<' && (nextSibling === null || nextSibling.start.row > child.end.row) ?
+    [...openings, { kind: 'bracket', node: child, closer: '>' }] :
+    readBracket(rules, openings, child);
+}
+
+/** @return true if a name follows the "<", and no operand is before it in the line. */
+function startsTag(child: ISyntaxNode): boolean {
+  const previousSibling = findSibling(child, -1);
+  const nextSibling = findSibling(child, 1);
+  const hasOperand = previousSibling !== null && previousSibling.isNamed &&
+    !previousSibling.type.startsWith('jsx_') && previousSibling.end.row === child.start.row;
+  return !hasOperand && nextSibling !== null && nextSibling.start.row === child.end.row &&
+    nextSibling.start.column === child.end.column;
+}
+
+function isFirstInRow(child: ISyntaxNode): boolean {
+  const previousSibling = findSibling(child, -1);
+  return previousSibling === null || previousSibling.end.row < child.start.row;
+}
+
+function findSibling({ parent, index }: ISyntaxNode, offset: number): ISyntaxNode | null {
+  return parent?.listChildren()[index + offset] ?? null;
+}

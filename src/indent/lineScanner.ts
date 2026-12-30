@@ -1,5 +1,5 @@
 import {
-  Action, BranchOperation, hasStatements, IMachine, IRule, ISyntaxHints, listRules, NO_HINTS,
+  Action, BranchOperation, hasStatements, IMachine, IRule, listRules,
 } from './machine';
 import {
   appendToStatement, beginStatement, createFrame, finishLabel, finishStatement, IFrame, placeLine,
@@ -46,15 +46,15 @@ export function getInnermostFrame<C extends string>({ frames }: IScanState<C>): 
  * Read a line. This is the only function that changes the state.
  */
 export function advanceLine<C extends string>(
-  machine: IMachine<C>, state: IScanState<C>, text: string, line: number,
-  hints: ISyntaxHints = NO_HINTS): IScanState<C> {
+  machine: IMachine<C>, state: IScanState<C>, text: string,
+  line: number): IScanState<C> {
   let cursor: ICursor<C> = {
     ...state, line, anchorLine: line, isAtLineStart: true, hasSpace: true,
     awaitedFrames: [],
   };
   for (let offset = 0; offset < text.length;) {
     const matched = findRule(
-      machine, cursor, { text, line, offset, isLineStart: cursor.isAtLineStart }, hints);
+      machine, cursor, { text, offset, isLineStart: cursor.isAtLineStart });
     const token = matched?.token ?? readPlainToken(text, offset);
     if (matched === null && token.trim() === '') {
       cursor = { ...cursor, hasSpace: true };
@@ -77,7 +77,6 @@ export function advanceLine<C extends string>(
 export interface ITokenPosition {
   /** The whole line. */
   readonly text: string;
-  readonly line: number;
   readonly offset: number;
   readonly isLineStart: boolean;
 }
@@ -85,8 +84,8 @@ export interface ITokenPosition {
 /** Find the rule for the token at the position. */
 export function findRule<C extends string>(
   machine: IMachine<C>, state: IScanState<C>, position: ITokenPosition,
-  hints: ISyntaxHints): IMatchedRule<C> | null {
-  const { text, line, offset, isLineStart } = position;
+): IMatchedRule<C> | null {
+  const { text, offset, isLineStart } = position;
   const frame = getInnermostFrame(state);
   const closerMatch = frame.closer && matchAt(frame.closer, text, offset);
   if (closerMatch) {
@@ -97,13 +96,6 @@ export function findRule<C extends string>(
   for (const rule of rules) {
     if (rule.when === 'lineStart' && !isLineStart ||
       rule.when === 'statementStart' && !isLineStart && frame.statement.text !== '') {
-      continue;
-    }
-    const startsNode =
-      rule.node === undefined ? 'unknown' : hints.startsNode(rule.node, line, offset);
-    if (startsNode === true) {
-      return { rule, token: text[offset], group: '' };
-    } else if (startsNode === false) {
       continue;
     }
     const match = matchAt(rule.match, text, offset);

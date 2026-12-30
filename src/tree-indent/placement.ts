@@ -1,0 +1,220 @@
+import { flattenErrors } from './errorNodes';
+import { placeInError } from './errorPlacement';
+import {
+  findAnchorLine, findContinuationLine, ICode, IPlacement, isFirstInLine,
+} from './lineContext';
+import { findOpening, IOpening } from './openings';
+import {
+  findPreviousChild, findSiblingLine, findStatement, isControlBody, isTagOrElement,
+} from './statements';
+import {
+  ERROR_TYPE, findOutermostPosition, IPosition, ISyntaxNode, moveOutward,
+} from './syntaxNode';
+
+type PlaceAtPosition = (code: ICode, position: IPosition, line: number) => IPlacement | null;
+
+/** The first function that knows the place wins. */
+const PLACE_FUNCTIONS: readonly PlaceAtPosition[] = [
+  placeInTagOrElement,
+  (code, position, line) =>
+    position.parent.type === ERROR_TYPE ? placeInError(code, position, line) : null,
+  placeInOpening,
+  placeInClause,
+  placeInStatementList,
+  placeControlBody,
+  placeStatementPart,
+  placeAfterAnnotation,
+  placeContinuation,
+];
+
+/**
+ * Place a line. The search starts at the innermost node around the line, and goes outward until a
+ * node decides.
+ */
+export function placeLine(code: ICode, line: number): IPlacement {
+  let position: IPosition | null = findOutermostPosition(code.root, { row: line, column: 0 });
+  while (position !== null) {
+    const { parent } = position;
+    if (parent.start.row < line || parent.parent === null) {
+      const flatPosition = flattenErrors(code.rules, position);
+      for (const place of PLACE_FUNCTIONS) {
+        const placement = place(code, flatPosition, line);
+        // In code with an error, the statement around the line can start in the line itself.
+        if (placement !== null && (placement.place.baseLine ?? -1) < line) {
+          return placement;
+        }
+      }
+    }
+    position = moveOutward(position);
+  }
+  return createPlacement(null, 0);
+}
+
+function createPlacement(
+  baseLine: number | null, levels: number, continuedNodeId: number | null = null): IPlacement {
+  return { place: { baseLine, levels }, continuedNodeId };
+}
+
+function placeInTagOrElement(
+  code: ICode, { parent, index, child }: IPosition, line: number): IPlacement | null {
+  const { elements } = code.rules;
+  if (elements === null || !isTagOrElement(code.rules, parent)) {
+    return null;
+  }
+  const anchorLine = findAnchorLine(code, parent.start);
+  const text = code.lines[line];
+  if (parent.type !== elements.element) {
+    const siblingLine = findSiblingLine(code, parent, 2, index);
+    return /^\/?>/.test(text) || siblingLine === null ?
+      createPlacement(anchorLine, /^\/?>/.test(text) ? 0 : 1) : createPlacement(siblingLine, 0);
+  }
+  if (child?.type === elements.closingTag) {
+    return createPlacement(anchorLine, 0);
+  }
+  const siblingLine = findLineOfPreviousElement(code, parent, line);
+  return siblingLine === null ? createPlacement(anchorLine, 1) : createPlacement(siblingLine, 0);
+}
+
+/** Find the last line above that starts in the element, not in one of its children. */
+function findLineOfPreviousElement(
+  code: ICode, element: ISyntaxNode, line: number): number | null {
+  const firstLine = element.listChildren()[0].end.row + 1;
+  for (let previousLine = line - 1; previousLine >= firstLine; --previousLine) {
+    const { parent } =
+      findOutermostPosition(code.root, { row: previousLine, column: 0 });
+    if (code.lines[previousLine].trim() !== '' && parent.id === element.id) {
+      return previousLine;
+    }
+  }
+  return null;
+}
+
+function placeInOpening(code: ICode, position: IPosition, line: number): IPlacement | null {
+  const { parent, index } = position;
+  const opening = findOpening(code.rules, parent, index);
+  if (opening === null || opening.node.start.row >= line) {
+    return null;
+  }
+  const text = code.lines[line];
+  const isClosed = opening.closer !== null && text.startsWith(opening.closer) ||
+    opening.kind === 'tag' && text.startsWith('/>') ||
+    opening.kind === 'clause' && code.rules.clauseStart.test(text);
+  const clausePlacement = isClosed ? null : placeInUnfinishedClause(code, position);
+  if (clausePlacement !== null) {
+    return clausePlacement;
+  }
+  const siblingLine =
+    // The name of the tag is not an attribute.
+    findSiblingLine(code, parent, opening.node.index + (opening.kind === 'tag' ? 2 : 1), index);
+  return isClosed || siblingLine === null ?
+    createPlacement(findLineOfOpening(code, parent, opening), isClosed ? 0 : 1) :
+    createPlacement(siblingLine, 0);
+}
+
+/**
+ * Find the line that the lines in a bracket are relative to. The header of a declaration can have
+ * several lines. The body belongs to the first one.
+ */
+function findLineOfOpening(code: ICode, parent: ISyntaxNode, { node }: IOpening): number {
+  const { bodies, lambdas } = code.rules;
+  const isBody = parent.parent !== null && bodies.has(parent.type) &&
+    !lambdas.has(parent.parent.type);
+  return findAnchorLine(code, isBody ? findStatement(code, parent).start : node.start);
+}
+
+/** The parser ends a clause before a comment or a blank line, but the next label ends it. */
+function placeInUnfinishedClause(
+  code: ICode, { parent, index, child }: IPosition): IPlacement | null {
+  const { rules } = code;
+  const isGap = child === null || rules.comments.has(child.type);
+  const clause = findPreviousChild(rules, parent, index);
+  return isGap && clause && rules.clauses.has(clause.type) ?
+    placeInClause(code, { parent: clause, index: clause.listChildren().length }) : null;
+}
+
+function placeInClause(
+  code: ICode, { parent, index }: Pick<IPosition, 'parent' | 'index'>): IPlacement | null {
+  const labelEnd = code.rules.clauses.get(parent.type);
+  const labelEndIndex = parent.listChildren().findIndex(({ type }) => type === labelEnd);
+  if (labelEnd === undefined || labelEndIndex < 0 || index <= labelEndIndex) {
+    return null;
+  }
+  const siblingLine = findSiblingLine(code, parent, labelEndIndex + 1, index);
+  return siblingLine === null ?
+    createPlacement(parent.start.row, 1) : createPlacement(siblingLine, 0);
+}
+
+function placeInStatementList(code: ICode, { parent, index }: IPosition): IPlacement | null {
+  if (!code.rules.statementLists.has(parent.type) && parent.type !== ERROR_TYPE) {
+    return null;
+  }
+  const siblingLine = findSiblingLine(code, parent, 0, index);
+  return siblingLine === null ? null : createPlacement(siblingLine, 0);
+}
+
+function placeControlBody(
+  code: ICode, { parent, index, child, isAtChildStart }: IPosition): IPlacement | null {
+  const { rules } = code;
+  const isBody = isAtChildStart && child !== null && !rules.comments.has(child.type) ?
+    isControlBody(code, child) :
+    rules.controls.has(parent.type) &&
+      rules.controlHeaderEnds.has(findPreviousChild(rules, parent, index)?.type ?? '');
+  return isBody ? createPlacement(findAnchorLine(code, parent.start), 1) : null;
+}
+
+/** Place "else", a comment in front of it, and an opening brace. */
+function placeStatementPart(
+  code: ICode, { parent, index, child }: IPosition, line: number): IPlacement | null {
+  const { rules } = code;
+  const nextChild = parent.listChildren().slice(index)
+    .find(({ type }) => !rules.comments.has(type));
+  if (nextChild && rules.statementParts.has(nextChild.type)) {
+    return createPlacement(findAnchorLine(code, parent.start), 0);
+  }
+  return child && parent.start.row < line && rules.bodies.has(child.type) &&
+    code.lines[line].startsWith('{') ?
+    createPlacement(findAnchorLine(code, findStatement(code, parent).start), 0) : null;
+}
+
+function placeAfterAnnotation(code: ICode, { parent, index }: IPosition): IPlacement | null {
+  const previousChild = findPreviousChild(code.rules, parent, index);
+  return previousChild && code.rules.annotations.has(previousChild.type) ?
+    createPlacement(parent.start.row, 0) : null;
+}
+
+function placeContinuation(code: ICode, position: IPosition, line: number): IPlacement | null {
+  const { parent } = position;
+  const statement = findStatement(code, parent);
+  if (statement.start.row >= line || parent.parent === null || !hasNextChild(code, position)) {
+    return null;
+  }
+  const previousLine = findContinuationLine(code, statement.id, statement.start.row, line);
+  if (previousLine !== null) {
+    return createPlacement(previousLine, 0, statement.id);
+  }
+  if (/^;./.test(code.lines[line])) {
+    // Code without semicolons puts one in front of "[" or "(". It ends the previous statement.
+    return createPlacement(findAnchorLine(code, statement.start), 0);
+  }
+  const opening = findExpressionBracket(code, statement);
+  if (opening !== null && !isFirstInLine(statement)) {
+    return createPlacement(findAnchorLine(code, opening.node.start), 1, statement.id);
+  }
+  const isAligned = opening !== null && code.rules.operatorExpressions.has(parent.type) &&
+    !code.rules.leadingOperator.test(code.lines[line]);
+  return createPlacement(
+    findAnchorLine(code, statement.start), isAligned ? 0 : 1, statement.id);
+}
+
+/** Find the bracket around an expression, unless it is the brace of a block or an object. */
+function findExpressionBracket({ rules }: ICode, { parent, index }: ISyntaxNode): IOpening | null {
+  const opening = parent && findOpening(rules, parent, index);
+  return parent && opening && (opening.closer !== '}' || rules.expressionBraces.has(parent.type)) ?
+    opening : null;
+}
+
+/** A comment or a blank line after the last child does not continue the node. */
+function hasNextChild({ rules }: ICode, { parent, index }: IPosition): boolean {
+  return parent.listChildren().slice(index)
+    .some(({ type, isMissing }) => !isMissing && !rules.comments.has(type));
+}

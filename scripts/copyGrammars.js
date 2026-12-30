@@ -12,6 +12,7 @@ const TARGET_FOR_SOURCE = {
   [`${RUNTIME}/LICENSE`]: 'web-tree-sitter.LICENSE.txt',
   [`${GRAMMARS}/wasm/tree-sitter-javascript.wasm`]: 'tree-sitter-javascript.wasm',
   [`${GRAMMARS}/wasm/tree-sitter-tsx.wasm`]: 'tree-sitter-tsx.wasm',
+  [`${GRAMMARS}/wasm/tree-sitter-typescript.wasm`]: 'tree-sitter-typescript.wasm',
   [`${GRAMMARS}/LICENSE`]: 'tree-sitter-wasm.LICENSE.txt',
 };
 

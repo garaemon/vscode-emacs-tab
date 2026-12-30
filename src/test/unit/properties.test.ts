@@ -1,11 +1,12 @@
 import * as fc from 'fast-check';
 import * as assert from 'assert';
 import { MACHINES } from '../../indent/languages';
-import { JAVASCRIPT_MACHINE } from '../../indent/languages/javascript';
-import { advanceLine, createScanState } from '../../indent/lineScanner';
 import { decideIndents } from '../../indent/scopeIndenter';
+import { DecideIndents } from '../../indentDecision';
+import { RULES_FOR_LANGUAGE } from '../../tree-indent/languages';
 import { createValidCode, findSyntax, validJsx } from './codeGenerator';
 import { reindentLines } from './indentLines';
+import { createDecider } from './treeDecider';
 
 const RUN_COUNT = 1000;
 
@@ -26,28 +27,19 @@ suite('Properties: JSX', function() {
 
   test('keeps valid code', () => {
     fc.assert(fc.property(validJsx, (lines) => {
-      assert.deepStrictEqual(reindentLines(JAVASCRIPT_MACHINE, lines), lines);
+      assert.deepStrictEqual(reindentLines(createDecider('typescriptreact'), lines), lines);
     }), { numRuns: RUN_COUNT });
   });
 
   test('restores valid code that lost its indent', () => {
     fc.assert(fc.property(validJsx, (lines) => {
       const flatLines = lines.map((text) => text.trimStart());
-      assert.deepStrictEqual(reindentLines(JAVASCRIPT_MACHINE, flatLines), lines);
-    }), { numRuns: RUN_COUNT });
-  });
-
-  test('closes every element', () => {
-    fc.assert(fc.property(validJsx, (lines) => {
-      const lastState = lines.reduce(
-        (state, text, index) => advanceLine(JAVASCRIPT_MACHINE, state, text, index),
-        createScanState(JAVASCRIPT_MACHINE));
-      assert.deepStrictEqual(lastState.frames.map(({ context }) => context), ['file']);
+      assert.deepStrictEqual(reindentLines(createDecider('typescriptreact'), flatLines), lines);
     }), { numRuns: RUN_COUNT });
   });
 });
 
-for (const [name, machine] of MACHINES) {
+function defineProperties(name: string, decide: DecideIndents, isIncremental: boolean): void {
   suite(`Properties: ${name}`, function() {
     // 1000 runs take more than the default of 2 seconds on a busy computer.
     this.timeout(30000);
@@ -55,7 +47,7 @@ for (const [name, machine] of MACHINES) {
 
     test('decides the indent of any line from the lines above', () => {
       fc.assert(fc.property(brokenCode, (lines) => {
-        decideIndents(machine, lines, 0, lines.length - 1).forEach((decision, index) => {
+        decide(lines, 0, lines.length - 1).forEach((decision, index) => {
           if (decision.kind === 'indent') {
             assert.ok(decision.baseLine === null || decision.baseLine < index);
             assert.ok(decision.levels >= 0 && decision.columns >= 0);
@@ -71,37 +63,48 @@ for (const [name, machine] of MACHINES) {
         const last = lines.length - 1;
         const movedLines = [...lines.slice(0, last), ' '.repeat(indent) + lines[last].trimStart()];
         assert.deepStrictEqual(
-          decideIndents(machine, movedLines, last, last), decideIndents(machine, lines, last, last));
+          decide(movedLines, last, last), decide(lines, last, last));
       }), { numRuns: RUN_COUNT });
     });
 
-    test('ignores the lines below', () => {
-      fc.assert(fc.property(brokenCode, brokenCode, (lines, linesBelow) => {
-        const last = lines.length - 1;
-        assert.deepStrictEqual(
-          decideIndents(machine, [...lines, ...linesBelow], 0, last),
-          decideIndents(machine, lines, 0, last));
-      }), { numRuns: RUN_COUNT });
-    });
+    // An error below can change how tree-sitter reads the code above.
+    if (isIncremental) {
+      test('ignores the lines below', () => {
+        fc.assert(fc.property(brokenCode, brokenCode, (lines, linesBelow) => {
+          const last = lines.length - 1;
+          assert.deepStrictEqual(
+            decide([...lines, ...linesBelow], 0, last),
+            decide(lines, 0, last));
+        }), { numRuns: RUN_COUNT });
+      });
+    }
 
     test('changes nothing the second time', () => {
       fc.assert(fc.property(brokenCode, (lines) => {
-        const nextLines = reindentLines(machine, lines);
-        assert.deepStrictEqual(reindentLines(machine, nextLines), nextLines);
+        const nextLines = reindentLines(decide, lines);
+        assert.deepStrictEqual(reindentLines(decide, nextLines), nextLines);
       }), { numRuns: RUN_COUNT });
     });
 
     test('keeps valid code', () => {
       fc.assert(fc.property(validCode, (lines) => {
-        assert.deepStrictEqual(reindentLines(machine, lines), lines);
+        assert.deepStrictEqual(reindentLines(decide, lines), lines);
       }), { numRuns: RUN_COUNT });
     });
 
     test('restores valid code that lost its indent', () => {
       fc.assert(fc.property(validCode, (lines) => {
         const flatLines = lines.map((text) => text.trimStart());
-        assert.deepStrictEqual(reindentLines(machine, flatLines), lines);
+        assert.deepStrictEqual(reindentLines(decide, flatLines), lines);
       }), { numRuns: RUN_COUNT });
     });
   });
+}
+
+for (const [name, machine] of MACHINES) {
+  defineProperties(name, (lines, firstLine, lastLine) =>
+    decideIndents(machine, lines, firstLine, lastLine), true);
+}
+for (const languageId of RULES_FOR_LANGUAGE.keys()) {
+  defineProperties(languageId, createDecider(languageId), false);
 }

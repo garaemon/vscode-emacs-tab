@@ -1,5 +1,4 @@
-import { IMachine } from '../../indent/machine';
-import { decideIndents } from '../../indent/scopeIndenter';
+import { DecideIndents } from '../../indentDecision';
 
 export const INDENT_WIDTH = 4;
 
@@ -7,12 +6,10 @@ function countLeadingSpaces(line: string): number {
   return line.length - line.trimStart().length;
 }
 
-/**
- * Give every line the indent that the machine decides. A blank line stays as it is.
- */
-export function reindentLines(machine: IMachine<string>, lines: readonly string[]): string[] {
+/** Give every line the indent that `decideIndents` decides. A blank line stays as it is. */
+export function reindentLines(decideIndents: DecideIndents, lines: readonly string[]): string[] {
   const nextLines = [...lines];
-  decideIndents(machine, lines, 0, lines.length - 1).forEach((decision, line) => {
+  decideIndents(lines, 0, lines.length - 1).forEach((decision, line) => {
     if (lines[line].trim() === '' || decision.kind === 'keep' ||
       decision.kind === 'unknown') {
       return;

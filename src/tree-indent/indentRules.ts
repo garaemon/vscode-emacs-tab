@@ -1,0 +1,51 @@
+/**
+ * How the nodes of a grammar indent the lines in them. The names are the types of nodes. The lines
+ * in a node without a rule continue the statement around the node, one level deeper.
+ */
+export interface IIndentRules {
+  /** The closing token of each opening token. The lines between them are one level deeper. */
+  readonly brackets: ReadonlyMap<string, string>;
+  /** The nodes whose "<" and ">" are brackets, not operators. */
+  readonly angleBrackets: ReadonlySet<string>;
+  /** The nodes that hold statements without brackets around them. */
+  readonly statementLists: ReadonlySet<string>;
+  /** The token that ends the label of a clause, such as ":" of "case". The body is deeper. */
+  readonly clauses: ReadonlyMap<string, string>;
+  /** The start of a line with the label of a clause. */
+  readonly clauseStart: RegExp;
+  /** The statements whose body can be a statement without brackets, such as "if (a)". */
+  readonly controls: ReadonlySet<string>;
+  /** The tokens and nodes that end the header of a control. The body follows. */
+  readonly controlHeaderEnds: ReadonlySet<string>;
+  /** The first tokens of the controls, for code with an error. */
+  readonly controlKeywords: ReadonlySet<string>;
+  /** The parts of a statement that are as deep as the statement, such as "else". */
+  readonly statementParts: ReadonlySet<string>;
+  /** The nodes with braces that are the body of the statement around them. */
+  readonly bodies: ReadonlySet<string>;
+  /** The functions in an expression. Their bodies are relative to the line of the brace. */
+  readonly lambdas: ReadonlySet<string>;
+  /** The nodes in front of a declaration that can have a line of their own. */
+  readonly annotations: ReadonlySet<string>;
+  /** The nodes whose braces hold an expression, as parentheses do. */
+  readonly expressionBraces: ReadonlySet<string>;
+  /** The expressions whose lines are alike in parentheses, if the lines end with an operator. */
+  readonly operatorExpressions: ReadonlySet<string>;
+  readonly comments: ReadonlySet<string>;
+  /** The nodes whose lines keep their indent, because it is a part of the program. */
+  readonly texts: ReadonlySet<string>;
+  /** The elements of JSX. null if the language has none. */
+  readonly elements: IElementRules | null;
+  /** The tokens that the next line continues, for code with an error. */
+  readonly trailingOperators: ReadonlySet<string>;
+  /** The start of a line that continues the line above. */
+  readonly leadingOperator: RegExp;
+}
+
+export interface IElementRules {
+  /** The node with the tags and the children. */
+  readonly element: string;
+  readonly openingTag: string;
+  readonly closingTag: string;
+  readonly selfClosingTag: string;
+}

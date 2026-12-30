@@ -1,0 +1,111 @@
+import { IIndentRules } from './indentRules';
+import { findAnchorLine, findContinuationLine, ICode, IPlacement } from './lineContext';
+import { IOpening, listOpenings } from './openings';
+import { findPreviousChild, findSiblingLine } from './statements';
+import { IPosition, ISyntaxNode } from './syntaxNode';
+
+/**
+ * Place a line in an ERROR node. The parser found no structure there, so only the tokens in front
+ * of the line are known. Return null if they say nothing about the line.
+ */
+export function placeInError(
+  code: ICode, position: IPosition, line: number): IPlacement | null {
+  const { parent, index } = position;
+  const openings = listOpenings(code.rules, parent, index);
+  return placeClosingLine(code, openings, line) ??
+    placeAfterOperator(code, position, openings, line) ??
+    placeAfterHeader(code, parent, index);
+}
+
+/** A closing token can leave brackets that are not closed. */
+function placeClosingLine(
+  code: ICode, openings: readonly IOpening[], line: number): IPlacement | null {
+  const text = code.lines[line];
+  const closedOpenings = openings
+    .filter(({ closer }) => closer !== null && text.startsWith(closer));
+  const opening = closedOpenings[closedOpenings.length - 1];
+  return opening === undefined ? null : {
+    place: { baseLine: findAnchorLine(code, opening.node.start), levels: 0 }, continuedNodeId: null,
+  };
+}
+
+/** Place a line that continues an expression, such as the line after "a =". */
+function placeAfterOperator(
+  code: ICode, { parent, index }: IPosition, openings: readonly IOpening[],
+  line: number): IPlacement | null {
+  const { rules, lines } = code;
+  const opening = openings[openings.length - 1] ?? null;
+  const openingIndex = opening?.node.index ?? -1;
+  const previousChild = findPreviousChild(rules, parent, index);
+  if (previousChild === null || previousChild.index <= openingIndex) {
+    return null;
+  }
+  const lastToken = findLastToken(previousChild);
+  const isAfterOperator = endsWithOperator(rules, lastToken, opening);
+  const isBeforeOperator = rules.leadingOperator.test(lines[line]);
+  // An operator after a comma starts an element, such as the first "|" of a union.
+  if (!isAfterOperator && (!isBeforeOperator || lastToken.type === ',')) {
+    return null;
+  }
+  const previousLine = findAnchorLine(code, lastToken.start);
+  const siblingLine = findSiblingLine(code, parent, openingIndex + 1, index);
+  const isPreviousLineAlike = previousLine > (opening?.node.start.row ?? -1) &&
+    (isBeforeOperator && rules.leadingOperator.test(lines[previousLine]) ||
+      siblingLine !== null && previousLine ===
+        findContinuationLine(code, parent.id, siblingLine, previousLine + 1));
+  if (isPreviousLineAlike) {
+    return { place: { baseLine: previousLine, levels: 0 }, continuedNodeId: parent.id };
+  }
+  const isAligned = isAfterOperator && siblingLine !== null && lastToken.type !== '=>' &&
+    holdsExpression(openings);
+  return {
+    place: { baseLine: siblingLine ?? previousLine, levels: isAligned ? 0 : 1 },
+    continuedNodeId: parent.id,
+  };
+}
+
+function endsWithOperator(
+  { trailingOperators }: IIndentRules, { type }: ISyntaxNode, opening: IOpening | null): boolean {
+  const isInStatements =
+    opening === null || opening.closer === '}' || opening.kind === 'clause';
+  // A colon ends a label among statements.
+  return trailingOperators.has(type) && !(type === ':' && isInStatements);
+}
+
+/** @return true if the innermost bracket holds an expression, not statements or a list. */
+function holdsExpression(openings: readonly IOpening[]): boolean {
+  const [outerOpening, opening] = [undefined, ...openings].slice(-2);
+  const isInElement = outerOpening?.kind === 'tag' || outerOpening?.kind === 'children';
+  return opening?.closer === ')' || opening?.closer === ']' ||
+    opening?.closer === '}' && isInElement;
+}
+
+/** Place the body of a control statement without braces, such as the line after "if (a)". */
+function placeAfterHeader(
+  code: ICode, parent: ISyntaxNode, index: number): IPlacement | null {
+  const { controlHeaderEnds, controlKeywords, brackets } = code.rules;
+  const children = parent.listChildren();
+  const lastChild = findPreviousChild(code.rules, parent, index);
+  if (lastChild === null || !controlHeaderEnds.has(lastChild.type)) {
+    return null;
+  }
+  const headerStart = lastChild.type === brackets.get('(') ?
+    listOpenings(code.rules, parent, lastChild.index).slice(-1)[0]?.node : lastChild;
+  const keyword = headerStart && (controlKeywords.has(headerStart.type) ?
+    headerStart : children[headerStart.index - 1]);
+  return keyword !== undefined && controlKeywords.has(keyword.type) ? {
+    place: { baseLine: findAnchorLine(code, keyword.start), levels: 1 }, continuedNodeId: null,
+  } : null;
+}
+
+/** Skip the tokens that the parser added, because they are at the start of the next token. */
+function findLastToken(node: ISyntaxNode): ISyntaxNode {
+  let token = node;
+  for (;;) {
+    const children = token.listChildren().filter(({ isMissing }) => !isMissing);
+    if (children.length === 0) {
+      return token;
+    }
+    token = children[children.length - 1];
+  }
+}

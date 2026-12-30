@@ -5,13 +5,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import * as json from 'comment-json';
-import { Parser } from 'web-tree-sitter';
 import { foldMultiLineLiterals, ICommentConfig, IFoldedDocument } from './multi-line-literals';
-import { findMachine } from './indent/languages';
-import { IMachine, ISyntaxHints, NO_HINTS } from './indent/machine';
-import { decideIndents, IndentDecision } from './indent/scopeIndenter';
-import { findJsxTags } from './syntax/jsxTags';
-import { findParser } from './syntax/parsers';
+import { findIndentDecider } from './indentDecider';
+import { DecideIndents, IndentDecision } from './indentDecision';
 
 // Rule configs
 type IBracketRuleConfig = [string, string];
@@ -275,17 +271,16 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
   }
 
   const langConfig = LANGUAGE_CONFIGURATION_CACHE[documentLanguageId];
-  const machine = findMachine(documentLanguageId);
   // Wait before reading the editor, because the user can type while the grammar loads.
-  const parser = machine && await findParser(GRAMMAR_DIRECTORY, documentLanguageId);
-  if (machine && debug) {
+  const decideIndents = await findIndentDecider(GRAMMAR_DIRECTORY, documentLanguageId);
+  if (decideIndents && debug) {
     const line = editor.selection.active.line;
-    const [decision] = decideIndentsOfDocument(editor.document, machine, parser, line, line);
+    const [decision] = decideIndents(readLines(editor.document), line, line);
     vscode.window.showInformationMessage(convertIndentDecisionToString(decision));
-  } else if (machine && editor.selection.isEmpty) {
-    await reindentLineWithMachine(editor, machine, parser, langConfig);
-  } else if (machine) {
-    await replaceIndents(editor, estimateIndentsWithMachine(editor, machine, parser, langConfig));
+  } else if (decideIndents && editor.selection.isEmpty) {
+    await reindentLineWithDecision(editor, decideIndents, langConfig);
+  } else if (decideIndents) {
+    await replaceIndents(editor, estimateIndentsWithDecisions(editor, decideIndents, langConfig));
   } else if (debug) {
     const [previousLine, currentLine] = getPreviousAndCurrentLine(
       (line) => editor.document.lineAt(line).text, editor.selection.active.line);
@@ -803,20 +798,12 @@ async function applyIndentAtCursor(
   return nextPosition;
 }
 
-function decideIndentsOfDocument(
-  document: vscode.TextDocument, machine: IMachine<string>, parser: Parser | null,
-  firstLine: number, lastLine: number): IndentDecision[] {
-  const lines = readLines(document).slice(0, lastLine + 1);
-  const hints: ISyntaxHints = parser === null ? NO_HINTS : findJsxTags(parser, lines);
-  return decideIndents(machine, lines, firstLine, lastLine, hints);
-}
-
-async function reindentLineWithMachine(
-  editor: vscode.TextEditor, machine: IMachine<string>, parser: Parser | null,
+async function reindentLineWithDecision(
+  editor: vscode.TextEditor, decideIndents: DecideIndents,
   languageConfiguration: ILanguageConfiguration): Promise<void> {
   const { line } = editor.selection.active;
-  const [decision] = decideIndentsOfDocument(editor.document, machine, parser, line, line);
   const lines = readLines(editor.document);
+  const [decision] = decideIndents(lines, line, line);
   if (decision.kind === 'unknown') {
     await reindentCurrentLine(editor, languageConfiguration);
     return;
@@ -830,8 +817,8 @@ async function reindentLineWithMachine(
 /**
  * Estimate the indents of the selected lines. A line uses the new indents of the lines above.
  */
-function estimateIndentsWithMachine(
-  editor: vscode.TextEditor, machine: IMachine<string>, parser: Parser | null,
+function estimateIndentsWithDecisions(
+  editor: vscode.TextEditor, decideIndents: DecideIndents,
   languageConfiguration: ILanguageConfiguration): Map<number, string> {
   const nextIndents = new Map<number, string>();
   const selectedLines = listSelectedLines(editor);
@@ -839,9 +826,8 @@ function estimateIndentsWithMachine(
     return nextIndents;
   }
   const [firstLine] = selectedLines;
-  const decisions = decideIndentsOfDocument(
-    editor.document, machine, parser, firstLine, selectedLines[selectedLines.length - 1]);
   const lines = readLines(editor.document);
+  const decisions = decideIndents(lines, firstLine, selectedLines[selectedLines.length - 1]);
   const getNextIndent = (line: number) => nextIndents.get(line) ?? getIndent(lines[line]);
   const tabSize = getTabSize(editor);
   const readLine = createReindentedLineReader(
