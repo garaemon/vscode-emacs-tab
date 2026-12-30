@@ -217,6 +217,7 @@ const openTag: IRule<JavaScriptContext> = {
   // "<A>(b: A) =>".
   match: /<(?=[\w$>])(?!(?:const\s+)?[\w$]+\s*(?:,|=|extends\b|>\(.*\)\s*(?:=>|:)))/,
   after: EXPRESSION_START,
+  node: 'jsxTag',
   action: { kind: 'push', to: 'tag', anchor: 'line' },
 };
 // JSX does not allow a brace in the text, so an element around it is not finished yet.

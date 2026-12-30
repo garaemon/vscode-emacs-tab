@@ -13,5 +13,6 @@ module.exports = {
   // VS Code and Node.js write the drive letter of Windows in different cases.
   entryFilter: (entry) => entry.url.toLowerCase() === bundleUrl.toLowerCase(),
   // Leave out the dependencies, which are also in the bundle.
-  sourceFilter: (sourcePath) => /(^|\/)src\/.+\.ts$/.test(sourcePath),
+  sourceFilter: (sourcePath) =>
+    /(^|\/)src\/.+\.ts$/.test(sourcePath) && !sourcePath.includes('web-tree-sitter'),
 };
