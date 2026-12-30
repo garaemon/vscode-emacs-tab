@@ -1,5 +1,10 @@
 import { IRule, ITextContext } from '../machine';
 
+/** Control statements without braces in C and the languages with a similar syntax. */
+export const CONTROL_HEADER = new RegExp(
+  String.raw`(?<![.\w$])(?:(?:if|while|with|switch)(?: (?:constexpr|consteval))?|` +
+  String.raw`\w*(?:for_?each\w*|FOREACH)|for(?: (?:await|each))?) ?\(\)$|(?<![.\w$])(?:else|do)$`);
+
 export const ESCAPE: IRule<never> =
   { name: 'escape', match: /\\[^]/, action: { kind: 'skip', leaves: '' } };
 
@@ -23,6 +28,24 @@ export function createQuotedContext<C extends string>(name: C, quote: '"' | "'")
       {
         name: quote,
         match: new RegExp(quote),
+        action: { kind: 'close', closes: [name], through: [] },
+      },
+    ],
+  };
+}
+
+/** Create the context of a string that can have several lines. */
+export function createMultiLineStringContext<C extends string>(
+  name: C, closer: RegExp, rules: readonly IRule<C>[]): ITextContext<C> {
+  return {
+    holds: 'string',
+    summary: '""',
+    endsAtLineBreak: false,
+    rules: [
+      ...rules,
+      {
+        name: closer.source.replace(/\\/g, ''),
+        match: closer,
         action: { kind: 'close', closes: [name], through: [] },
       },
     ],

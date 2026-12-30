@@ -5,6 +5,7 @@
  * - replace: turn the innermost frame into another one.
  * - close: leave the nearest frame of `closes`. The frames of `through` may be unclosed inside it.
  *   Nothing happens if another frame is in between.
+ * - awaitText: open a frame at the end of the line, such as "cat <<EOF".
  * - endStatement: finish a statement or an element of a list.
  * - label: finish a line that stands at the depth of the bracket, such as "public:" in C++.
  * - skip: read the text. The statement gets `leaves` instead of it.
@@ -21,13 +22,20 @@ export type Action<C extends string> =
     /** How a preprocessor directive affects the frames around it. */
     readonly branch?: BranchOperation;
     /**
-     * The text that closes the frame, if it depends on the opening token. "$1" stands for the first
-     * group of `match`.
+     * The regular expression that closes the frame, if it depends on the opening token. "$1" stands
+     * for the text of the first group of `match`.
      */
     readonly closer?: string;
   }
+  | { readonly kind: 'awaitText'; readonly to: C; readonly closer: string }
   | { readonly kind: 'replace'; readonly to: C }
-  | { readonly kind: 'close'; readonly closes: readonly C[]; readonly through: readonly C[] }
+  | {
+    readonly kind: 'close';
+    readonly closes: readonly C[];
+    readonly through: readonly C[];
+    /** A line that starts with the token is as deep as the statements, not as the opening line. */
+    readonly isInBody?: true;
+  }
   | { readonly kind: 'endStatement' }
   | { readonly kind: 'label' }
   | { readonly kind: 'skip'; readonly leaves: string };
@@ -65,11 +73,13 @@ export interface IContinuation {
   /** The end of a line which the next line continues. */
   readonly after: RegExp;
   /** The depth of the first line that continues a statement because of `after`. */
-  readonly levelsAfter: 0 | 1;
+  readonly levelsAfter: 0 | 1 | 2;
   /** The start of a line that continues the previous one. */
   readonly before: RegExp;
   /** The depth of the first line that continues a statement because of `before`. */
-  readonly levelsBefore: 0 | 1;
+  readonly levelsBefore: 0 | 1 | 2;
+  /** The start of a line that is one level deep in spite of `levelsBefore`, such as "..a" in Dart. */
+  readonly oneLevelBefore?: RegExp;
 }
 
 export interface ITextContext<C extends string> {
@@ -77,8 +87,10 @@ export interface ITextContext<C extends string> {
    * - string: the indent of the lines inside is a part of the program.
    * - comment: the lines inside keep their shape.
    * - directive: the first line starts at the first column.
+   * - markup: another language, which the machine cannot indent. The code after it is as deep as
+   *   the token that closes the frame, such as "<?php".
    */
-  readonly holds: 'string' | 'comment' | 'directive';
+  readonly holds: 'string' | 'comment' | 'directive' | 'markup';
   readonly summary: string;
   /** Whether the line break closes the frame, unless a backslash is before it. */
   readonly endsAtLineBreak: boolean;
@@ -92,6 +104,11 @@ export type Context<C extends string> = ICodeContext<C> | ITextContext<C>;
  */
 export interface IMachine<C extends string> {
   readonly start: C;
+  /**
+   * The end of a control statement whose body can be a statement without brackets, such as
+   * "if ()". It is null if the language has no such statement.
+   */
+  readonly controlHeader: RegExp | null;
   /** Rules that every context with code has. */
   readonly sharedRules: readonly IRule<C>[];
   readonly contexts: Readonly<Record<C, Context<C>>>;

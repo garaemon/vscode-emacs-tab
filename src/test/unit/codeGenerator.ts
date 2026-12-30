@@ -1,0 +1,204 @@
+import * as fc from 'fast-check';
+import { INDENT_WIDTH } from './indentLines';
+
+/** How a language writes the statements that the generator prints. */
+interface ISyntax {
+  /** The lines before the code. */
+  readonly prologue: readonly string[];
+  readonly simpleStatements: readonly string[];
+  /** Statements with a body, except for "if" and "switch". */
+  readonly blocks: readonly IBlock[];
+  readonly ifHeader: readonly [string, string];
+  /** The depth of the second line of the header. */
+  readonly conditionLevels: number;
+  readonly elseLine: string;
+  readonly ifEnd: string;
+  readonly switchStart: string;
+  readonly caseLevels: number;
+  readonly createCaseLine: (index: number) => string;
+  /** The last line of each case, or null if the next case ends the previous one. */
+  readonly caseEnd: string | null;
+  readonly switchEnd: string;
+  /** A control statement whose body is the next statement. null if the body needs brackets. */
+  readonly bracelessHeader: string | null;
+}
+
+interface IBlock {
+  readonly start: string;
+  readonly end: string;
+}
+
+const C_SYNTAX: ISyntax = {
+  prologue: [],
+  simpleStatements:
+    ['a();', 'b = "}{(";', "c = '[';", '// } {', '/* ( */ d();', 'e(1, [2]);'],
+  blocks: [
+    { start: 'if (a) {', end: '}' },
+    { start: 'while (b) {', end: '}' },
+    { start: 'for (;;) {', end: '}' },
+    { start: 'do {', end: '} while (a);' },
+  ],
+  ifHeader: ['if (a &&', 'b) {'],
+  conditionLevels: 1,
+  elseLine: '} else {',
+  ifEnd: '}',
+  switchStart: 'switch (a) {',
+  caseLevels: 1,
+  createCaseLine: (index) => `case ${index}:`,
+  caseEnd: null,
+  switchEnd: '}',
+  bracelessHeader: 'while (a)',
+};
+
+const GO_SYNTAX: ISyntax = {
+  ...C_SYNTAX,
+  simpleStatements: ['a()', 'b = "}{("', "c = '['", '// } {', 'd := []int{1, 2}', 'e(1, `{`)'],
+  blocks: [
+    { start: 'if a := b(); a {', end: '}' },
+    { start: 'for i := range c {', end: '}' },
+    { start: 'go func() {', end: '}()' },
+  ],
+  ifHeader: ['if a &&', 'b {'],
+  switchStart: 'switch a {',
+  caseLevels: 0,
+  bracelessHeader: null,
+};
+
+const RUST_SYNTAX: ISyntax = {
+  ...C_SYNTAX,
+  simpleStatements:
+    ['a();', 'b = "}{(";', "c = '[';", '// } {', "d::<'a>();", 'e(r#"{"#);', '#[f]'],
+  blocks: [
+    { start: 'loop {', end: '}' },
+    { start: 'if let Some(a) = b {', end: '}' },
+    { start: 'fn a<T>() -> B {', end: '}' },
+  ],
+  ifHeader: ['if a(', 'b) {'],
+  switchStart: 'match a {',
+  createCaseLine: (index) => `${index} => {`,
+  caseEnd: '}',
+  bracelessHeader: null,
+};
+
+const SWIFT_SYNTAX: ISyntax = {
+  ...C_SYNTAX,
+  simpleStatements: ['a()', 'b = "}{("', 'c = "\\(d("["))"', '// } {', 'e(1, [2])', 'f = g!'],
+  blocks: [
+    { start: 'if let a = b, c {', end: '}' },
+    { start: 'a.forEach { b in', end: '}' },
+    { start: 'func a() -> B {', end: '}' },
+  ],
+  ifHeader: ['if let a = b,', 'c {'],
+  switchStart: 'switch a {',
+  caseLevels: 0,
+  bracelessHeader: null,
+};
+
+const SHELL_SYNTAX: ISyntax = {
+  prologue: [],
+  simpleStatements:
+    ['a', 'b="}{("', "c='[' if", '# } {', 'echo if case ${#d}', 'e $((1 << 2))', 'f=$(g "$(h)")'],
+  blocks: [
+    { start: 'while a; do', end: 'done' },
+    { start: 'for a in b c; do', end: 'done < d' },
+    { start: 'a() {', end: '}' },
+    { start: 'a | {', end: '} | b' },
+  ],
+  ifHeader: ['if a &&', 'b; then'],
+  conditionLevels: 1,
+  elseLine: 'else',
+  ifEnd: 'fi',
+  switchStart: 'case "$a" in',
+  caseLevels: 1,
+  createCaseLine: (index) => `${index} | "a)")`,
+  caseEnd: ';;',
+  switchEnd: 'esac',
+  bracelessHeader: null,
+};
+
+/** The languages that are not here have the syntax of C. */
+const SYNTAX_FOR_MACHINE: ReadonlyMap<string, ISyntax> = new Map([
+  ['go', GO_SYNTAX],
+  ['php', { ...C_SYNTAX, prologue: ['<?php'] }],
+  ['rust', RUST_SYNTAX],
+  ['shell', SHELL_SYNTAX],
+  ['swift', SWIFT_SYNTAX],
+]);
+
+export function findSyntax(machineName: string): ISyntax {
+  return SYNTAX_FOR_MACHINE.get(machineName) ?? C_SYNTAX;
+}
+
+/** A tree of statements, printed with the right indent. */
+type Print = (depth: number) => string[];
+
+function indentText(depth: number, text: string): string {
+  return ' '.repeat(depth * INDENT_WIDTH) + text;
+}
+
+function printAll(statements: readonly Print[], depth: number): string[] {
+  return statements.flatMap((print) => print(depth));
+}
+
+function createSwitch(syntax: ISyntax, body: fc.Arbitrary<Print[]>): fc.Arbitrary<Print> {
+  return fc.array(body, { minLength: 1, maxLength: 3 }).map((clauses): Print => (depth) => {
+    const caseDepth = depth + syntax.caseLevels;
+    // ";;" is as deep as the statements, but a bracket is as deep as the case.
+    const endDepth = caseDepth + (syntax.caseEnd === ';;' ? 1 : 0);
+    return [
+      indentText(depth, syntax.switchStart),
+      ...clauses.flatMap((clause, index) => [
+        indentText(caseDepth, syntax.createCaseLine(index)),
+        ...printAll(clause, caseDepth + 1),
+        ...syntax.caseEnd === null ? [] : [indentText(endDepth, syntax.caseEnd)],
+      ]),
+      indentText(depth, syntax.switchEnd),
+    ];
+  });
+}
+
+function createIf(syntax: ISyntax, body: fc.Arbitrary<Print[]>): fc.Arbitrary<Print> {
+  const [firstLine, secondLine] = syntax.ifHeader;
+  return fc.tuple(body, body).map(([thenBody, elseBody]): Print => (depth) => [
+    indentText(depth, firstLine),
+    indentText(depth + syntax.conditionLevels, secondLine),
+    ...printAll(thenBody, depth + 1),
+    indentText(depth, syntax.elseLine),
+    ...printAll(elseBody, depth + 1),
+    indentText(depth, syntax.ifEnd),
+  ]);
+}
+
+function createBraceless(header: string, statement: fc.Arbitrary<Print>): fc.Arbitrary<Print> {
+  return statement.map((print): Print => (depth) => {
+    const statementLines = print(depth + 1);
+    // The body of a control statement without braces is one statement, not a comment.
+    return statementLines[0].trimStart().startsWith('//') ?
+      statementLines.map((text) => text.substring(INDENT_WIDTH)) :
+      [indentText(depth, header), ...statementLines];
+  });
+}
+
+/** Create code that has the right indent. */
+export function createValidCode(syntax: ISyntax): fc.Arbitrary<string[]> {
+  const { statement } = fc.letrec<{ statement: Print }>((tie) => {
+    const body = fc.array(tie('statement'), { maxLength: 3 });
+    return {
+      statement: fc.oneof(
+        { maxDepth: 4, withCrossShrink: true },
+        fc.constantFrom(...syntax.simpleStatements)
+          .map((text): Print => (depth) => [indentText(depth, text)]),
+        fc.tuple(fc.constantFrom(...syntax.blocks), body)
+          .map(([{ start, end }, statements]): Print => (depth) => [
+            indentText(depth, start), ...printAll(statements, depth + 1), indentText(depth, end),
+          ]),
+        createIf(syntax, body),
+        createSwitch(syntax, body),
+        ...syntax.bracelessHeader === null ?
+          [] : [createBraceless(syntax.bracelessHeader, tie('statement'))],
+      ),
+    };
+  });
+  return fc.array(statement, { minLength: 1, maxLength: 4 })
+    .map((statements) => [...syntax.prologue, ...printAll(statements, 0)]);
+}

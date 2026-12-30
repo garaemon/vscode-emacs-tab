@@ -8,11 +8,13 @@ import { IFrame, IPlace, placeLine } from './statement';
 /**
  * - indent: put the line `levels` levels and `columns` columns deeper than the base line.
  * - keep: do not touch the line, because its indent is a part of a string.
+ * - unknown: the line is not in the language of the machine.
  * - follow: keep the distance to another line, because the line has a shape of its own.
  */
 export type IndentDecision =
   | (IPlace & { readonly kind: 'indent'; readonly columns: number })
   | { readonly kind: 'keep' }
+  | { readonly kind: 'unknown' }
   | { readonly kind: 'follow'; readonly line: number };
 
 /**
@@ -45,6 +47,8 @@ function decideIndent<C extends string>(
       return { kind: 'keep' };
     case 'comment':
       return decideCommentIndent(frame, lines, line);
+    case 'markup':
+      return { kind: 'unknown' };
     case 'directive':
       return { kind: 'follow', line: frame.openingLine };
     default: {
@@ -66,7 +70,7 @@ function placeCode<C extends string>(
   const action = matched?.rule.action;
   switch (action?.kind) {
     case 'close': {
-      const index = findClosedFrameIndex(state, action);
+      const index = action.isInBody ? null : findClosedFrameIndex(state, action);
       if (index !== null) {
         return { baseLine: state.frames[index].anchorLine, levels: 0 };
       }
@@ -84,7 +88,8 @@ function placeCode<C extends string>(
     default:
       break;
   }
-  return placeLine(context, frame, line, isComment(machine, matched) ? '' : text).place;
+  return placeLine(
+    context, machine.controlHeader, frame, line, isComment(machine, matched) ? '' : text).place;
 }
 
 /**

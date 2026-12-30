@@ -304,9 +304,9 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
     const [decision] = decideIndents(machine, readLines(editor.document), line, line);
     vscode.window.showInformationMessage(convertIndentDecisionToString(decision));
   } else if (machine && editor.selection.isEmpty) {
-    await reindentLineWithMachine(editor, machine);
+    await reindentLineWithMachine(editor, machine, langConfig);
   } else if (machine) {
-    await replaceIndents(editor, estimateIndentsWithMachine(editor, machine));
+    await replaceIndents(editor, estimateIndentsWithMachine(editor, machine, langConfig));
   } else if (debug) {
     const [previousLine, currentLine] = getPreviousAndCurrentLine(
       (line) => editor.document.lineAt(line).text, editor.selection.active.line);
@@ -354,6 +354,8 @@ function convertIndentDecisionToString(decision: IndentDecision): string {
   switch (decision.kind) {
     case 'keep':
       return 'Keep the indent in the string';
+    case 'unknown':
+      return 'Use the rules for the lines around the code';
     case 'follow':
       return `Follow line ${decision.line + 1}`;
     case 'indent': {
@@ -866,10 +868,15 @@ async function applyIndentAtCursor(
 }
 
 async function reindentLineWithMachine(
-  editor: vscode.TextEditor, machine: IMachine<string>): Promise<void> {
+  editor: vscode.TextEditor, machine: IMachine<string>,
+  languageConfiguration: ILanguageConfiguration): Promise<void> {
   const { line } = editor.selection.active;
   const lines = readLines(editor.document);
   const [decision] = decideIndents(machine, lines, line, line);
+  if (decision.kind === 'unknown') {
+    await reindentCurrentLine(editor, languageConfiguration);
+    return;
+  }
   const getLineIndent = (baseLine: number) => getIndent(lines[baseLine]);
   await applyIndentAtCursor(editor, decision.kind === 'indent' ?
     convertDecisionToIndent(editor, decision, getLineIndent, getLineIndent(line)) :
@@ -880,7 +887,8 @@ async function reindentLineWithMachine(
  * Estimate the indents of the selected lines. A line uses the new indents of the lines above.
  */
 function estimateIndentsWithMachine(
-  editor: vscode.TextEditor, machine: IMachine<string>): Map<number, string> {
+  editor: vscode.TextEditor, machine: IMachine<string>,
+  languageConfiguration: ILanguageConfiguration): Map<number, string> {
   const nextIndents = new Map<number, string>();
   const selectedLines = listSelectedLines(editor);
   if (selectedLines.length === 0) {
@@ -892,6 +900,8 @@ function estimateIndentsWithMachine(
     machine, lines, firstLine, selectedLines[selectedLines.length - 1]);
   const getNextIndent = (line: number) => nextIndents.get(line) ?? getIndent(lines[line]);
   const tabSize = getTabSize(editor);
+  const readLine = createReindentedLineReader(
+    foldLiterals(editor.document, languageConfiguration).codeLines, nextIndents);
   for (const line of selectedLines) {
     const decision = decisions[line - firstLine];
     if (decision.kind === 'indent') {
@@ -901,6 +911,8 @@ function estimateIndentsWithMachine(
       const levelDifference = countIndent(getNextIndent(decision.line), tabSize) -
         countIndent(getIndent(lines[decision.line]), tabSize);
       nextIndents.set(line, shiftIndent(editor, getIndent(lines[line]), levelDifference));
+    } else if (decision.kind === 'unknown') {
+      nextIndents.set(line, estimateIndent(editor, readLine, line, languageConfiguration));
     }
   }
   return nextIndents;
@@ -980,10 +992,7 @@ function estimateIndentOfLines(
   languageConfiguration: ILanguageConfiguration): Map<number, string> {
   const { codeLines, literalLines } = foldLiterals(editor.document, languageConfiguration);
   const nextIndents = new Map<number, string>();
-  const readLine = (line: number) => {
-    const nextIndent = nextIndents.get(line);
-    return nextIndent === undefined ? codeLines[line] : nextIndent + codeLines[line].trimStart();
-  };
+  const readLine = createReindentedLineReader(codeLines, nextIndents);
   for (const line of lines) {
     const literal = literalLines.get(line);
     if (!literal) {
@@ -999,6 +1008,15 @@ function estimateIndentOfLines(
     }
   }
   return nextIndents;
+}
+
+/** Create a reader that returns each line with its new indent, once the map has one. */
+function createReindentedLineReader(
+  lines: readonly string[], nextIndents: ReadonlyMap<number, string>): LineReader {
+  return (line) => {
+    const nextIndent = nextIndents.get(line);
+    return nextIndent === undefined ? lines[line] : nextIndent + lines[line].trimStart();
+  };
 }
 
 function shiftIndent(editor: vscode.TextEditor, indent: string, levelDifference: number): string {

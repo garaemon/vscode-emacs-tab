@@ -17,12 +17,36 @@ export interface ILanguageLimitation {
  */
 export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   {
-    language: 'java',
-    behavior: 'does not indent the arguments that follow a line with arguments',
-    issueNumber: 53,
-    previousLines: 'foo(a,',
-    line: 'b);',
-    indent: 0,
+    language: 'cpp',
+    behavior: 'does not align an argument with the one in the line above',
+    issueNumber: 88,
+    previousLines: 'int a = b(c,',
+    line: 'd);',
+    indent: 4,
+  },
+  {
+    language: 'dart',
+    behavior: 'indents a condition in several lines by one level only',
+    issueNumber: 88,
+    previousLines: 'if (a &&',
+    line: 'b) {',
+    indent: 4,
+  },
+  {
+    language: 'rust',
+    behavior: 'indents a method after a closing bracket',
+    issueNumber: 88,
+    previousLines: 'a(|| {\n    b\n})',
+    line: '.c();',
+    indent: 4,
+  },
+  {
+    language: 'shellscript',
+    behavior: 'takes a pattern of case in several lines for a command',
+    issueNumber: 88,
+    previousLines: 'case $a in\n    -b | \\\n    -c)',
+    line: 'd',
+    indent: 4,
   },
   {
     language: 'javascriptreact',
@@ -39,14 +63,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     previousLines: '<div>',
     line: '<p>a</p>',
     indent: 0,
-  },
-  {
-    language: 'php',
-    behavior: 'closes switch one level too deep',
-    issueNumber: 55,
-    previousLines: 'switch ($a) {\n    case 1:\n        foo();',
-    line: '}',
-    indent: 4,
   },
   {
     language: 'python',

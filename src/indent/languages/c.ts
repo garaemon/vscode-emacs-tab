@@ -1,5 +1,5 @@
 import { IContinuation, ICodeContext, IMachine, IRule } from '../machine';
-import { createBlockCommentContext, createQuotedContext } from './common';
+import { CONTROL_HEADER, createBlockCommentContext, createQuotedContext } from './common';
 
 export type CContext =
   | 'file' | 'block' | 'namespace' | 'list' | 'switchBody' | 'caseLabel' | 'caseBody'
@@ -38,6 +38,7 @@ function createCMachine(leadingOperator: string): IMachine<CContext> {
   const caseRule = { name: 'case', match: /case\b|default\s*:/, when: 'statementStart' } as const;
   return {
     start: 'file',
+    controlHeader: CONTROL_HEADER,
     sharedRules: SHARED_RULES,
     contexts: {
       file: createContext('', 0, blockContinuation, []),
@@ -138,7 +139,7 @@ const SHARED_RULES: readonly IRule<CContext>[] = [
   {
     name: 'R"(',
     match: /(?:u8|[uUL])?R"([^()\\\s"]{0,16})\(/,
-    action: { kind: 'push', to: 'rawString', anchor: 'line', closer: ')$1"' },
+    action: { kind: 'push', to: 'rawString', anchor: 'line', closer: '\\)$1"' },
   },
   // A quote can separate the digits of a number, such as "1'000".
   { name: 'number', match: /\d(?:'?\w)*/, action: { kind: 'skip', leaves: '0' } },

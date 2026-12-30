@@ -15,7 +15,7 @@ current line the way Emacs does.
   change it.
 - `src/multi-line-literals.ts` finds the strings and comments that have several
   lines, so that the command does not treat their contents as code. Only the
-  languages without a state machine use it.
+  languages without a state machine and the HTML in PHP files use it.
 - `resources/<extension>/*language-configuration.json` holds copies of the
   language configurations that ship with VS Code. The extension falls back to
   them when no installed extension provides a configuration, such as in a

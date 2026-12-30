@@ -30,6 +30,32 @@ fn apply(items: &mut HashMap<String, Item>, command: Command) {
     }
 }
 
+fn count_large<'a, I>(items: I, limit: u32) -> Result<usize, String>
+where
+    I: Iterator<Item = &'a Item>,
+{
+    let large = items
+        .filter(|item| {
+            item.count > limit
+        })
+        .count();
+    if large > 1
+        && limit > 0
+    {
+        return Err('"'.to_string());
+    }
+    let kind = match large {
+        0
+        | 1 => "few",
+        _ if limit > 2 => {
+            "many"
+        }
+        _ => "some", /* Nested /* comment */ } */
+    };
+    println!("{}", kind);
+    Ok(large)
+}
+
 fn main() {
     let usage = "
         literal {

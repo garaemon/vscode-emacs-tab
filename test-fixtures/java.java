@@ -2,6 +2,7 @@ package com.example;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class Library {
     private final List<String> books = new ArrayList<>();
@@ -52,6 +53,37 @@ public class Library {
             total = 5;
         }
         return total;
+    }
+
+    enum Kind {
+        PAPER,
+        AUDIO;
+    }
+
+    static String describe(Kind kind, int year,
+        int count) {
+        switch (kind) {
+            case PAPER:
+                if (count > 1 &&
+                    year > 2000) {
+                    return "new";
+                }
+                break;
+            case AUDIO: {
+                return "audio";
+            }
+            default:
+                break;
+        }
+        String name = switch (kind) {
+            case PAPER -> "paper";
+            case AUDIO -> {
+                yield "audio";
+            }
+        };
+        return List.of(name, "a").stream()
+            .map(String::trim)
+            .collect(Collectors.joining(","));
     }
 
     public static void main(String[] args) {

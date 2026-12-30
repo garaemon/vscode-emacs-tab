@@ -1,5 +1,5 @@
 import { IContinuation, IMachine, IRule } from '../machine';
-import { createBlockCommentContext, createQuotedContext, ESCAPE } from './common';
+import { CONTROL_HEADER, createBlockCommentContext, createQuotedContext, ESCAPE } from './common';
 
 export type JavaScriptContext =
   | 'file' | 'block' | 'object' | 'switchBody' | 'caseLabel' | 'caseBody' | 'parentheses'
@@ -114,6 +114,7 @@ const caseRule = { name: 'case', match: /case\b|default\s*:/, when: 'statementSt
  */
 export const JAVASCRIPT_MACHINE: IMachine<JavaScriptContext> = {
   start: 'file',
+  controlHeader: CONTROL_HEADER,
   sharedRules,
   contexts: {
     file: {

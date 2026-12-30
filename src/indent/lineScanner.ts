@@ -18,6 +18,8 @@ interface ICursor<C extends string> extends IScanState<C> {
   readonly anchorLine: number;
   readonly isAtLineStart: boolean;
   readonly hasSpace: boolean;
+  /** The texts that start at the next line. The first one comes first. */
+  readonly awaitedFrames: readonly IFrame<C>[];
 }
 
 interface IMatchedRule<C extends string> {
@@ -45,6 +47,7 @@ export function advanceLine<C extends string>(
   machine: IMachine<C>, state: IScanState<C>, text: string, line: number): IScanState<C> {
   let cursor: ICursor<C> = {
     ...state, line, anchorLine: line, isAtLineStart: true, hasSpace: true,
+    awaitedFrames: [],
   };
   for (let offset = 0; offset < text.length;) {
     const matched = findRule(machine, cursor, text, offset, cursor.isAtLineStart);
@@ -56,7 +59,7 @@ export function advanceLine<C extends string>(
         startStatement(machine, cursor, matched, text.substring(offset)) : cursor;
       cursor = {
         ...matched === null ?
-          appendToken(startedCursor, token) :
+          appendToken(machine, startedCursor, token) :
           applyAction(machine, startedCursor, matched),
         isAtLineStart: startedCursor.isAtLineStart && isComment(machine, matched),
         hasSpace: false,
@@ -72,11 +75,10 @@ export function findRule<C extends string>(
   machine: IMachine<C>, state: IScanState<C>, text: string, offset: number,
   isAtLineStart: boolean): IMatchedRule<C> | null {
   const frame = getInnermostFrame(state);
-  if (frame.closer !== null && text.startsWith(frame.closer, offset)) {
+  const closerMatch = frame.closer && matchAt(frame.closer, text, offset);
+  if (closerMatch) {
     const action = { kind: 'close', closes: [frame.context], through: [] } as const;
-    return {
-      rule: { name: frame.closer, match: /(?!)/, action }, token: frame.closer, group: '',
-    };
+    return { rule: { name: 'closer', match: /(?!)/, action }, token: closerMatch[0], group: '' };
   }
   const rules = listRules(machine, frame.context);
   for (const rule of rules) {
@@ -84,9 +86,7 @@ export function findRule<C extends string>(
       rule.when === 'statementStart' && !isAtLineStart && frame.statement.text !== '') {
       continue;
     }
-    const pattern = getStickyPattern(rule.match);
-    pattern.lastIndex = offset;
-    const match = pattern.exec(text);
+    const match = matchAt(rule.match, text, offset);
     if (match && (rule.after === undefined || rule.after.test(frame.statement.text))) {
       return { rule, token: match[0], group: match[1] ?? '' };
     }
@@ -140,7 +140,8 @@ function startStatement<C extends string>(
     kind === 'close' || kind === 'replace' || kind === 'label') {
     return cursor;
   }
-  return replaceInnermostFrame(cursor, placeLine(context, frame, cursor.line, text).frame);
+  return replaceInnermostFrame(cursor, placeLine(
+    context, machine.controlHeader, frame, cursor.line, text).frame);
 }
 
 function applyAction<C extends string>(
@@ -164,11 +165,17 @@ function applyAction<C extends string>(
           context.summary === '' ?
             outerFrame : beginStatement(outerFrame, cursor.line, cursor.isAtLineStart),
           createFrame(
-            action.to, cursor.line, anchorLine, action.closer?.replace('$1', () => group)),
+            action.to, cursor.line, anchorLine, createCloser(action.closer, group)),
         ],
         anchorLine,
       };
     }
+    case 'awaitText':
+      return {
+        ...cursor,
+        awaitedFrames: [...cursor.awaitedFrames, createFrame(
+          action.to, cursor.line, cursor.anchorLine, createCloser(action.closer, group))],
+      };
     case 'replace':
       return replaceInnermostFrame(cursor, createFrame(
         action.to, cursor.line, cursor.isAtLineStart ? cursor.line : frame.anchorLine));
@@ -181,7 +188,7 @@ function applyAction<C extends string>(
     case 'label':
       return replaceInnermostFrame(cursor, finishLabel(frame, cursor.line));
     case 'skip':
-      return action.leaves === '' ? cursor : appendToken(cursor, action.leaves);
+      return action.leaves === '' ? cursor : appendToken(machine, cursor, action.leaves);
     default: {
       const unreachable: never = action;
       throw new Error(`Unknown action for ${token}: ${JSON.stringify(unreachable)}`);
@@ -189,7 +196,11 @@ function applyAction<C extends string>(
   }
 }
 
-function appendToken<C extends string>(cursor: ICursor<C>, token: string): ICursor<C> {
+function appendToken<C extends string>(
+  machine: IMachine<C>, cursor: ICursor<C>, token: string): ICursor<C> {
+  if (machine.contexts[getInnermostFrame(cursor).context].holds !== 'code') {
+    return cursor;
+  }
   const frame = beginStatement(getInnermostFrame(cursor), cursor.line, cursor.isAtLineStart);
   return replaceInnermostFrame(cursor, appendToStatement(frame, token, cursor.hasSpace));
 }
@@ -198,12 +209,15 @@ function appendToken<C extends string>(cursor: ICursor<C>, token: string): ICurs
 function closeFrames<C extends string>(
   machine: IMachine<C>, cursor: ICursor<C>, index: number): ICursor<C> {
   const closedFrame = cursor.frames[index];
-  const outerFrame = appendToStatement(
-    cursor.frames[index - 1], machine.contexts[closedFrame.context].summary, true);
+  const { holds, summary } = machine.contexts[closedFrame.context];
+  const frame = cursor.frames[index - 1];
+  const outerFrame = holds === 'markup' ?
+    { ...finishStatement(frame), siblingLine: cursor.line } :
+    appendToStatement(frame, summary, true);
   return {
     ...cursor,
     frames: [...cursor.frames.slice(0, index - 1), outerFrame],
-    anchorLine: closedFrame.anchorLine ?? cursor.line,
+    anchorLine: holds === 'markup' ? cursor.line : closedFrame.anchorLine ?? cursor.line,
   };
 }
 
@@ -233,6 +247,11 @@ function replaceInnermostFrame<C extends string>(
 function finishLine<C extends string>(
   machine: IMachine<C>, cursor: ICursor<C>, text: string): IScanState<C> {
   const context = machine.contexts[getInnermostFrame(cursor).context];
+  if (cursor.awaitedFrames.length > 0) {
+    // The innermost frame is the text that comes first.
+    const frames = [...cursor.frames, ...[...cursor.awaitedFrames].reverse()];
+    return { frames, branches: cursor.branches };
+  }
   if (context.holds === 'code' || !context.endsAtLineBreak || text.endsWith('\\')) {
     return { frames: cursor.frames, branches: cursor.branches };
   }
@@ -242,6 +261,17 @@ function finishLine<C extends string>(
 function readPlainToken(text: string, offset: number): string {
   PLAIN_TOKEN.lastIndex = offset;
   return PLAIN_TOKEN.exec(text)?.[0] ?? text.substring(offset);
+}
+
+function createCloser(source: string | undefined, group: string): RegExp | null {
+  return source === undefined ?
+    null : new RegExp(source.replace('$1', () => group.replace(/[^\w\s]/g, '\\$&')));
+}
+
+function matchAt(pattern: RegExp, text: string, offset: number): RegExpExecArray | null {
+  const stickyPattern = getStickyPattern(pattern);
+  stickyPattern.lastIndex = offset;
+  return stickyPattern.exec(text);
 }
 
 const stickyPatterns = new WeakMap<RegExp, RegExp>();
