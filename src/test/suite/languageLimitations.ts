@@ -25,22 +25,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 0,
   },
   {
-    language: 'javascriptreact',
-    behavior: 'does not indent the children of JSX elements',
-    issueNumber: 57,
-    previousLines: '<div>',
-    line: '<p>a</p>',
-    indent: 0,
-  },
-  {
-    language: 'typescriptreact',
-    behavior: 'does not indent the children of JSX elements',
-    issueNumber: 57,
-    previousLines: '<div>',
-    line: '<p>a</p>',
-    indent: 0,
-  },
-  {
     language: 'php',
     behavior: 'closes switch one level too deep',
     issueNumber: 55,

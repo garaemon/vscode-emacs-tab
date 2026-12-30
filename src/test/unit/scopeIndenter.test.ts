@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { CPP_MACHINE } from '../../indent/languages/c';
-import { JAVASCRIPT_MACHINE } from '../../indent/languages/javascript';
+import { JAVASCRIPT_MACHINE, TYPESCRIPT_MACHINE } from '../../indent/languages/javascript';
 import { IMachine } from '../../indent/machine';
 import { decideIndents } from '../../indent/scopeIndenter';
 import { reindentLines } from './indentLines';
@@ -140,6 +140,81 @@ suite('Indent: JavaScript and TypeScript', () => {
     assert.deepStrictEqual(reindentLines(JAVASCRIPT_MACHINE, lines), [
       '{', '    a = `', '  b {', '  ${c(', '      d)}', 'e`;', '    f();', '}']);
   });
+});
+
+suite('Indent: JSX', () => {
+  defineSampleTests(JAVASCRIPT_MACHINE, [
+    {
+      name: 'indents the children of an element (#57)',
+      code: 'const a = (\n    <div>\n        <p>b</p>\n        <c.D />\n    </div>\n);\ne();',
+    },
+    {
+      name: 'indents nested elements and fragments (#57)',
+      code: 'return <>\n    <a>\n        <b>\n            c\n        </b>\n    </a>\n</>;\nd();',
+    },
+    {
+      name: 'indents attributes in several lines (#57)',
+      code: 'a(\n    <b\n        c="d"\n        {...e}\n        f\n    >\n        g\n    </b>,\n' +
+        '    <h\n        i={1}\n    />\n);',
+    },
+    {
+      name: 'indents attributes after one in the first line (#57)',
+      code: '<a b={1}\n    c={2}\n    d>\n    e\n</a>;\nf();',
+    },
+    {
+      name: 'indents code in braces (#57)',
+      code: '<a b={{\n    c: 1,\n    d: 2,\n}}>\n    {e.map((f) => (\n        <g key={f}>\n            {f}\n' +
+        '        </g>\n    ))}\n    {h && <i>\n        j\n    </i>}\n    k\n</a>;',
+    },
+    {
+      name: 'indents an element in an attribute (#57)',
+      code: '<a b=<c>\n    d\n</c>>\n    e\n</a>;\nf();',
+    },
+    {
+      name: 'indents an element in a conditional expression (#57)',
+      code: 'return a ? (\n    <b />\n) : (\n    <c>\n        d\n    </c>\n);',
+    },
+    {
+      name: 'ignores quotes, brackets, comments, and keywords in the text of an element (#57)',
+      code: "<a>\n    if it's ( [ http://b `\n    else do\n    c /* d\n    {/* } </a> */}\n    e\n</a>;\nf();",
+    },
+    {
+      name: 'reads comments and strings in a tag (#57)',
+      code: '<a // >\n    b="{\'>"\n    /* > */\n    c=\'"\'\n>\n    d\n</a>;\ne();',
+    },
+    {
+      name: 'reads type arguments in a tag (#57)',
+      code: '<A<B<c>> d={1}>\n    e\n</A>;\nf();',
+    },
+    {
+      name: 'does not take a type parameter for a tag',
+      code: 'const a = <T,>(b: T) => b;\nconst c = <T extends D>(e: T) => {\n    f();\n};\n' +
+        'const g = <T = string,>(h: T) => h;\ntype I = <T>(j: T) => void;\nk();',
+    },
+    {
+      name: 'does not take a comparison for a tag',
+      code: 'if (a <b && c> d) {\n    e();\n}\nf = g <h;\ni();',
+    },
+    {
+      name: 'leaves an unclosed element with the block around it',
+      code: 'function a() {\n    return (\n        <b>\n            <c>\n}\nd();',
+    },
+  ]);
+
+  test('does not touch an attribute that is a string in several lines', () => {
+    const lines = ['<a', 'b="c', '  d">', 'e', '</a>;'];
+    assert.deepStrictEqual(reindentLines(JAVASCRIPT_MACHINE, lines), [
+      '<a', '    b="c', '  d">', '    e', '</a>;']);
+  });
+});
+
+suite('Indent: TypeScript', () => {
+  defineSampleTests(TYPESCRIPT_MACHINE, [
+    {
+      name: 'does not take a type assertion for a tag',
+      code: 'const a = <B>c;\nd(<E>f, <G>{\n    h: 1,\n});\ni();',
+    },
+  ]);
 });
 
 suite('Indent: C and C++', () => {

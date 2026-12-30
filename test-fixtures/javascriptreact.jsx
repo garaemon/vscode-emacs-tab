@@ -30,6 +30,43 @@ export const App = () => {
   });
 };
 
+export function CounterList({ names, isLoading, onSelect }) {
+  if (isLoading) {
+    return <p>
+      Loading...
+    </p>;
+  }
+  return (
+    <>
+      <h1 className="title">It's a list (of counters</h1>
+      <ul
+        className="list"
+        style={{
+          color: 'red',
+        }}
+        onClick={() => {
+          onSelect(null);
+        }}
+      >
+        {/* A comment </ul> */}
+        {names.map((name) => (
+          <li key={name}>
+            Hello, <b>{name}</b>
+            if you see this: http://example.com
+            <Counter
+              initialCount={1}
+              icon={<img src="a.png" />}
+            />
+          </li>
+        ))}
+        {names.length > 0 ? (
+          <li>End</li>
+        ) : null}
+      </ul>
+    </>
+  );
+}
+
 // Statements in several lines.
 function countDown(limit) {
   switch (limit) {

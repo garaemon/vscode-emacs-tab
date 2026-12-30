@@ -30,6 +30,51 @@ export const NAMES: readonly string[] = [
   'Bob',
 ];
 
+interface IListProps<T> {
+  readonly names: readonly T[];
+  readonly isLoading: boolean;
+  readonly onSelect: (name: T | null) => void;
+}
+
+const identity = <T,>(value: T): T => value;
+
+export function GreetingList({ names, isLoading, onSelect }: IListProps<string>) {
+  if (isLoading) {
+    return <p>
+      Loading...
+    </p>;
+  }
+  return (
+    <>
+      <h1 className="title">It's a list (of greetings</h1>
+      <ul
+        className="list"
+        style={{
+          color: 'red',
+        }}
+        onClick={() => {
+          onSelect(null);
+        }}
+      >
+        {/* A comment </ul> */}
+        {names.map((name) => (
+          <li key={name}>
+            Hello, <b>{name}</b>
+            if you see this: http://example.com
+            <Select<string>
+              name={identity(name)}
+              icon={<img src="a.png" />}
+            />
+          </li>
+        ))}
+        {names.length > 0 ? (
+          <li>End</li>
+        ) : null}
+      </ul>
+    </>
+  );
+}
+
 // Statements in several lines.
 function countDown(limit: number): number {
   switch (limit) {

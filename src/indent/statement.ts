@@ -115,6 +115,11 @@ export interface IPlacedLine<C extends string> {
 export function placeLine<C extends string>(
   context: ICodeContext<C>, frame: IFrame<C>, line: number, nextText: string): IPlacedLine<C> {
   const { statement } = frame;
+  if (context.holds === 'element') {
+    // Words such as "else" are text here, not keywords.
+    const finishedFrame = finishStatement(frame);
+    return { frame: finishedFrame, place: placeSibling(context, finishedFrame) };
+  }
   if (statement.text === '') {
     return placeNewStatement(context, frame, nextText);
   }
@@ -178,9 +183,10 @@ function placeNewStatement<C extends string>(
       };
     }
   }
-  return {
-    frame,
-    place: frame.siblingLine === null ?
-      placeFirstStatement(context, frame) : { baseLine: frame.siblingLine, levels: 0 },
-  };
+  return { frame, place: placeSibling(context, frame) };
+}
+
+function placeSibling<C extends string>(context: ICodeContext<C>, frame: IFrame<C>): IPlace {
+  return frame.siblingLine === null ?
+    placeFirstStatement(context, frame) : { baseLine: frame.siblingLine, levels: 0 };
 }

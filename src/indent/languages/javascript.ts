@@ -1,10 +1,15 @@
 import { IContinuation, IMachine, IRule } from '../machine';
 import { createBlockCommentContext, createQuotedContext, ESCAPE } from './common';
 
-export type JavaScriptContext =
+type ScriptContext =
   | 'file' | 'block' | 'object' | 'switchBody' | 'caseLabel' | 'caseBody' | 'parentheses'
-  | 'brackets' | 'typeArguments' | 'templateHole' | 'singleQuoted' | 'doubleQuoted' | 'template'
+  | 'brackets' | 'typeArguments' | 'hole' | 'singleQuoted' | 'doubleQuoted' | 'template'
   | 'blockComment';
+
+/** The tags and the children of JSX. An element starts in tag, and ">" turns it into children. */
+type JsxContext = 'tag' | 'children' | 'attributeString';
+
+export type JavaScriptContext = ScriptContext | JsxContext;
 
 const LEADING_OPERATOR = String.raw`[?:=%&|^,]|\.(?!\.)|\*(?!\w*\s*\()|\+(?!\+)|-(?!-)|\/(?![/*])|` +
   String.raw`(?:instanceof|in|extends|implements)\b`;
@@ -27,19 +32,19 @@ const LIST_CONTINUATION: IContinuation = {
 const EXPRESSION_CONTINUATION: IContinuation = { ...LIST_CONTINUATION, levelsAfter: 0 };
 
 const EXPRESSION_START =
-  /(?:^|[=(,:;!&|?+~<>%^*/-]|(?<![.\w$])(?:return|typeof|case|in|of|new|delete|void|throw|yield|await))$/;
+  /(?:^|[=(,:;!&|?+~<>%^*/-]|(?<![.\w$])(?:return|typeof|case|in|of|new|delete|void|throw|yield|await|default))$/;
 /** The code before the braces of an object, a pattern, an enum, or a list of names. */
 const OBJECT_START =
   /(?:[=(,:?&|!<~+-]|(?<![.\w$])(?:return|yield|throw|in|of|typeof|await|import|export|default|const|let|var|import type|export type|enum [\w$]+))$/;
 const DECLARATION =
   /^(?:(?:export|default|declare|abstract|async) )*(?:class|interface|function|namespace|module)\b|^(?!(?:return|const|let|var)\b)[^=?]*$/;
 
-const comma: IRule<JavaScriptContext> =
+const comma: IRule<ScriptContext> =
   { name: ',', match: /,/, action: { kind: 'endStatement' } };
-const openObject: IRule<JavaScriptContext> =
+const openObject: IRule<ScriptContext> =
   { name: '{', match: /\{/, after: /^$/, action: { kind: 'push', to: 'object', anchor: 'line' } };
 
-const sharedRules: readonly IRule<JavaScriptContext>[] = [
+const sharedRules: readonly IRule<ScriptContext>[] = [
   { name: '//', match: /\/\/.*/, action: { kind: 'skip', leaves: '' } },
   { name: '/*', match: /\/\*/, action: { kind: 'push', to: 'blockComment', anchor: 'line' } },
   {
@@ -90,7 +95,7 @@ const sharedRules: readonly IRule<JavaScriptContext>[] = [
     match: /\}/,
     action: {
       kind: 'close',
-      closes: ['block', 'object', 'switchBody', 'templateHole'],
+      closes: ['block', 'object', 'switchBody', 'hole'],
       through: ['parentheses', 'brackets', 'typeArguments', 'caseLabel', 'caseBody'],
     },
   },
@@ -110,9 +115,9 @@ const sharedRules: readonly IRule<JavaScriptContext>[] = [
 const caseRule = { name: 'case', match: /case\b|default\s*:/, when: 'statementStart' } as const;
 
 /**
- * JavaScript and TypeScript. The tags of JSX are read as operators, so they do not open a frame.
+ * TypeScript without JSX. "<A>b" is a type assertion here.
  */
-export const JAVASCRIPT_MACHINE: IMachine<JavaScriptContext> = {
+export const TYPESCRIPT_MACHINE: IMachine<ScriptContext> = {
   start: 'file',
   sharedRules,
   contexts: {
@@ -182,7 +187,7 @@ export const JAVASCRIPT_MACHINE: IMachine<JavaScriptContext> = {
         },
       ],
     },
-    templateHole: {
+    hole: {
       holds: 'code',
       summary: '',
       levels: 1,
@@ -197,10 +202,94 @@ export const JAVASCRIPT_MACHINE: IMachine<JavaScriptContext> = {
       endsAtLineBreak: false,
       rules: [
         ESCAPE,
-        { name: '${', match: /\$\{/, action: { kind: 'push', to: 'templateHole', anchor: 'line' } },
+        { name: '${', match: /\$\{/, action: { kind: 'push', to: 'hole', anchor: 'line' } },
         { name: '`', match: /`/, action: { kind: 'close', closes: ['template'], through: [] } },
       ],
     },
     blockComment: createBlockCommentContext('blockComment'),
+  },
+};
+
+const openTag: IRule<JavaScriptContext> = {
+  name: '<a',
+  // The lookahead rules out the type parameters of a function: "<A,", "<A extends B", "<A = B", and
+  // "<A>(b: A) =>".
+  match: /<(?=[\w$>])(?!(?:const\s+)?[\w$]+\s*(?:,|=|extends\b|>\(.*\)\s*(?:=>|:)))/,
+  after: EXPRESSION_START,
+  action: { kind: 'push', to: 'tag', anchor: 'line' },
+};
+// JSX does not allow a brace in the text, so an element around it is not finished yet.
+const leaveUnclosedElement: IRule<JavaScriptContext> = {
+  name: '}',
+  match: /\}/,
+  action: {
+    kind: 'close',
+    closes: ['block', 'object', 'switchBody', 'hole'],
+    through: [
+      'tag', 'children', 'parentheses', 'brackets', 'typeArguments', 'caseLabel', 'caseBody'],
+  },
+};
+const openHole: IRule<JavaScriptContext> =
+  { name: '{', match: /\{/, action: { kind: 'push', to: 'hole', anchor: 'line' } };
+
+/**
+ * JavaScript, and TypeScript with JSX.
+ */
+export const JAVASCRIPT_MACHINE: IMachine<JavaScriptContext> = {
+  start: TYPESCRIPT_MACHINE.start,
+  sharedRules: [openTag, ...sharedRules],
+  contexts: {
+    ...TYPESCRIPT_MACHINE.contexts,
+    tag: {
+      holds: 'element',
+      summary: '""',
+      levels: 1,
+      continuation: BLOCK_CONTINUATION,
+      rules: [
+        { name: '//', match: /\/\/.*/, action: { kind: 'skip', leaves: '' } },
+        { name: '/*', match: /\/\*/, action: { kind: 'push', to: 'blockComment', anchor: 'line' } },
+        { name: '/>', match: /\/>/, action: { kind: 'close', closes: ['tag'], through: [] } },
+        { name: '>', match: />/, action: { kind: 'replace', to: 'children' } },
+        {
+          name: 'quote',
+          match: /(["'])/,
+          action: { kind: 'push', to: 'attributeString', anchor: 'line', closer: '$1' },
+        },
+        openHole,
+        {
+          name: '=<a',
+          match: /(?<==\s*)<(?=[\w$>])/,
+          action: { kind: 'push', to: 'tag', anchor: 'line' },
+        },
+        {
+          name: '<type>',
+          match: /<(?:[^<>]|=>|<(?:[^<>]|=>|<[^<>]*>)*>)*>/,
+          action: { kind: 'skip', leaves: '<>' },
+        },
+        {
+          name: '< at the end of a line',
+          match: /<(?=\s*$)/,
+          action: { kind: 'push', to: 'typeArguments', anchor: 'line' },
+        },
+        leaveUnclosedElement,
+      ],
+    },
+    children: {
+      holds: 'element',
+      summary: '""',
+      levels: 1,
+      continuation: BLOCK_CONTINUATION,
+      rules: [
+        {
+          name: '</a>',
+          match: /<\/[^<>{}]*>?/,
+          action: { kind: 'close', closes: ['children'], through: [] },
+        },
+        { name: '<a', match: /<(?=[\w$>])/, action: { kind: 'push', to: 'tag', anchor: 'line' } },
+        openHole,
+        leaveUnclosedElement,
+      ],
+    },
+    attributeString: { holds: 'string', summary: '""', endsAtLineBreak: false, rules: [] },
   },
 };

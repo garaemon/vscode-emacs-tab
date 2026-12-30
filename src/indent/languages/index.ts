@@ -1,11 +1,12 @@
 import { IMachine } from '../machine';
 import { CPP_MACHINE } from './c';
-import { JAVASCRIPT_MACHINE } from './javascript';
+import { JAVASCRIPT_MACHINE, TYPESCRIPT_MACHINE } from './javascript';
 
 /** The transition tables by name. Languages with the same syntax share one. */
 export const MACHINES: ReadonlyMap<string, IMachine<string>> = new Map<string, IMachine<string>>([
   ['cpp', CPP_MACHINE],
   ['javascript', JAVASCRIPT_MACHINE],
+  ['typescript', TYPESCRIPT_MACHINE],
 ]);
 
 const MACHINE_NAME_FOR_LANGUAGE: ReadonlyMap<string, string> = new Map([
@@ -16,7 +17,7 @@ const MACHINE_NAME_FOR_LANGUAGE: ReadonlyMap<string, string> = new Map([
   ['objective-cpp', 'cpp'],
   ['javascript', 'javascript'],
   ['javascriptreact', 'javascript'],
-  ['typescript', 'javascript'],
+  ['typescript', 'typescript'],
   ['typescriptreact', 'javascript'],
 ]);
 

@@ -1,4 +1,4 @@
-import { IMachine } from './machine';
+import { hasStatements, IMachine } from './machine';
 import {
   advanceLine, createScanState, findClosedFrameIndex, findRule, getInnermostFrame, isComment,
   IScanState,
@@ -40,6 +40,7 @@ function decideIndent<C extends string>(
   const context = machine.contexts[frame.context];
   switch (context.holds) {
     case 'code':
+    case 'element':
       return { kind: 'indent', columns: 0, ...placeCode(machine, state, lines[line], line) };
     case 'string':
       return { kind: 'keep' };
@@ -59,8 +60,8 @@ function placeCode<C extends string>(
   const frame = getInnermostFrame(state);
   const context = machine.contexts[frame.context];
   const text = lineText.trimStart();
-  if (context.holds !== 'code') {
-    throw new Error(`${frame.context} does not hold code.`);
+  if (!hasStatements(context)) {
+    throw new Error(`${frame.context} has no statements.`);
   }
   const matched = text === '' ? null : findRule(machine, state, text, 0, true);
   const action = matched?.rule.action;
