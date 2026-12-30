@@ -190,11 +190,15 @@ suite('Reindent current line', () => {
 });
 
 suite('Reindent selection (#3, #19)', () => {
+  // The code of PHP starts after this tag.
+  const getPrologue = (language: string) => language === 'php' ? '<?php\n' : '';
+
   test('reindents each line', async () => {
     for (const language of ['c', 'cpp', 'java', 'javascript', 'php']) {
       assert.strictEqual(
-        await reindent(language, '|if (a) {\nfoo();\n\n        bar();\n    }|'),
-        'if (a) {\n    foo();\n\n    bar();\n}', language);
+        await reindent(
+          language, getPrologue(language) + '|if (a) {\nfoo();\n\n        bar();\n    }|'),
+        getPrologue(language) + 'if (a) {\n    foo();\n\n    bar();\n}', language);
     }
   });
 
@@ -233,9 +237,17 @@ suite('Reindent selection (#3, #19)', () => {
     ];
     for (const [language, text] of strings) {
       assert.strictEqual(
-        await reindent(language, `|{\na = ${text}\nb;\n}|`),
-        `{\n    a = ${text}\n    b;\n}`, language);
+        await reindent(language, `${getPrologue(language)}|{\na = ${text}\nb;\n}|`),
+        `${getPrologue(language)}{\n    a = ${text}\n    b;\n}`, language);
     }
+  });
+
+  test('reindents the HTML and the code of PHP', async () => {
+    assert.strictEqual(
+      await reindent(
+        'php', '|<ul>\n<?php\nforeach ($a as $b) {\n?>\n<li>\n<?= $b ?>\n</li>\n<?php\n}\n?>\n</ul>|'),
+      '<ul>\n    <?php\n    foreach ($a as $b) {\n        ?>\n        <li>\n            <?= $b ?>\n' +
+      '        </li>\n        <?php\n    }\n    ?>\n</ul>');
   });
 
   test('does not change the lines in a here document (#52)', async () => {
@@ -252,8 +264,8 @@ suite('Reindent selection (#3, #19)', () => {
   test('indents only the next statement of if without braces', async () => {
     for (const language of ['cpp', 'java', 'javascript', 'php']) {
       assert.strictEqual(
-        await reindent(language, '|{\nif (a)\nfoo();\nbar();\n}|'),
-        '{\n    if (a)\n        foo();\n    bar();\n}', language);
+        await reindent(language, getPrologue(language) + '|{\nif (a)\nfoo();\nbar();\n}|'),
+        getPrologue(language) + '{\n    if (a)\n        foo();\n    bar();\n}', language);
     }
   });
 

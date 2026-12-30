@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"time"
 )
 
 type Account struct {
@@ -27,6 +28,41 @@ func describe(balance int) string {
 		return "empty"
 	}
 	return "active"
+}
+
+type Kind int
+
+const (
+	Small Kind = iota
+	Large
+)
+
+func classify(balance, limit int,
+	kind Kind) (string, error) {
+	if balance > limit &&
+		kind == Large {
+		return "large", nil
+	}
+	switch kind {
+	case Small,
+		Large:
+		return "known", nil
+	default:
+		// The kind is new.
+		if balance == 0 {
+			break
+		}
+	}
+	message := "unknown" +
+		" kind"
+retry:
+	for {
+		select {
+		case <-time.After(1):
+			break retry
+		}
+	}
+	return "", errors.New(message)
 }
 
 func main() {

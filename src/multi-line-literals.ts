@@ -59,33 +59,12 @@ const JAVA_RULES: readonly LiteralRule[] = [
   SINGLE_LINE_STRINGS,
 ];
 
-const GROOVY_RULES: readonly LiteralRule[] = [
-  createStringRule(/"""/, '"""', true),
-  createStringRule(/'''/, "'''", true),
-  SINGLE_LINE_STRINGS,
-];
-
 const PERL_RULES: readonly LiteralRule[] = [
   createHereDocumentRule(/<<(~?)(["']?)([A-Za-z_]\w*)\2/),
   SINGLE_LINE_STRINGS,
 ];
 
 const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = new Map([
-  ['csharp', [
-    createStringRule(/"""/, '"""', false),
-    {
-      type: 'literal',
-      kind: 'string',
-      opening: /(?:@\$?|\$@)"/,
-      // A doubled quote is an escaped quote.
-      findEnd: (text, offset) => findPatternEnd(text, offset, /(?:[^"]|"")*"/y),
-    },
-    SINGLE_LINE_STRINGS,
-  ]],
-  ['dart', GROOVY_RULES],
-  ['go', [createStringRule(/`/, '`', false), SINGLE_LINE_STRINGS]],
-  ['groovy', GROOVY_RULES],
-  ['java', JAVA_RULES],
   ['julia', JAVA_RULES],
   ['kotlin', JAVA_RULES],
   ['lua', [
@@ -117,25 +96,7 @@ const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = n
   ]],
   ['r', [createStringRule(/"/, '"', true), createStringRule(/'/, "'", true)]],
   ['ruby', [createHereDocumentRule(/<<([~-]?)(["'`]?)([A-Z_]\w*)\2/), SINGLE_LINE_STRINGS]],
-  ['rust', [
-    {
-      type: 'literal',
-      kind: 'string',
-      opening: /\br(#*)"/,
-      findEnd: (text, offset, opening) => findDelimiterEnd(text, offset, `"${opening[1]}`, false),
-    },
-    createStringRule(/"/, '"', true),
-    // Skip only characters, because "'" also starts a lifetime.
-    { type: 'code', opening: /'(?:\\.|[^'\\\n])'/ },
-  ]],
   ['scala', JAVA_RULES],
-  ['shellscript', [
-    { type: 'code', opening: /\\./ },
-    createHereDocumentRule(/(?<!<)<<(-?)[ \t]*(["']?)([A-Za-z_]\w*)\2/),
-    createStringRule(/"/, '"', true),
-    createStringRule(/'/, "'", false),
-  ]],
-  ['swift', JAVA_RULES],
 ]);
 
 /**

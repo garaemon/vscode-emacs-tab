@@ -9,7 +9,7 @@ function fold(languageId: string, text: string): readonly string[] {
 
 suite('Fold multi-line literals', () => {
   test('moves the code after a string to its first line', () => {
-    assert.deepStrictEqual(fold('go', 'foo(`\na\n`, b)\nc'), ['foo("", b)', '', '', 'c']);
+    assert.deepStrictEqual(fold('lua', 'foo([[\na\n]], b)\nc'), ['foo("", b)', '', '', 'c']);
   });
 
   test('folds a comment', () => {
@@ -18,29 +18,24 @@ suite('Fold multi-line literals', () => {
 
   test('keeps a comment whose lines start with "*"', () => {
     const lines = ['/**', ' * a', ' */', 'b;'];
-    assert.deepStrictEqual(fold('java', lines.join('\n')), lines);
+    assert.deepStrictEqual(fold('kotlin', lines.join('\n')), lines);
   });
 
   test('ignores delimiters in other literals', () => {
-    for (const line of ['"`"', "'`'", '// `', '/* ` */', '"/*"']) {
-      const lines = [line, 'a', '`b`', '/* c */'];
-      assert.deepStrictEqual(fold('go', lines.join('\n')), lines, line);
+    for (const line of ['"[["', "'[['", '// [[', '/* [[ */', '"/*"']) {
+      const lines = [line, 'a', '[[b]]', '/* c */'];
+      assert.deepStrictEqual(fold('lua', lines.join('\n')), lines, line);
     }
   });
 
   test('ignores a string without the end', () => {
-    assert.deepStrictEqual(fold('go', 'a = `\nb'), ['a = `', 'b']);
-  });
-
-  test('does not take a lifetime in rust for a string', () => {
-    const lines = ["fn f<'a>(x: &'a str) {", '"b"'];
-    assert.deepStrictEqual(fold('rust', lines.join('\n')), lines);
+    assert.deepStrictEqual(fold('lua', 'a = [[\nb'), ['a = [[', 'b']);
   });
 
   test('folds here documents', () => {
     const { codeLines, literalLines } = foldMultiLineLiterals(
-      ['a <<A <<-"B" | c', "it's", 'A', '\tB', 'd $# "e"'], 'shellscript', { lineComment: '#' });
-    assert.deepStrictEqual(codeLines, ['a <<A <<-"B" | c', '', '', '', 'd $# "e"']);
+      ['a <<A . <<~"B" . c', "it's", 'A', '\tB', 'd $# "e"'], 'perl', { lineComment: '#' });
+    assert.deepStrictEqual(codeLines, ['a <<A . <<~"B" . c', '', '', '', 'd $# "e"']);
     assert.deepStrictEqual([...literalLines.keys()], [1, 2, 3]);
   });
 

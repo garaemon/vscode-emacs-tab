@@ -45,8 +45,6 @@ export interface ILanguageConfiguration {
   brackets?: IBracketRuleConfig[];
   folding?: { offSide?: boolean };
   comments?: ICommentConfig;
-  /** The first and the last line of a clause of "case". VSCode has no such rule. */
-  caseClause?: { start: string; end: string };
 }
 
 class BracketRule {
@@ -174,17 +172,6 @@ class IndentationRule {
   }
 }
 
-// Such as "-h | --help)". A function definition and a subshell have an opening parenthesis.
-const SHELL_CASE_PATTERN = '^\\s*\\(?[^\\s()#][^()]*\\)';
-
-// The same rule as the one of C++ in VSCode. Some languages do not have it.
-const BRACELESS_CONTROL_CONFIGURATION: ILanguageConfiguration = {
-  onEnterRules: [{
-    previousLineText: '^\\s*(((else ?)?if|for(each)?|while)\\s*\\(.*\\)\\s*|else\\s*)$',
-    action: { indent: 'outdent' },
-  }],
-};
-
 // The configuration for a language that has none, such as one whose extension is installed only on the
 // remote. Assume that the indent can be a part of the syntax, because nothing is known about it.
 const FALLBACK_CONFIGURATION: ILanguageConfiguration = {
@@ -206,14 +193,7 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
         '^\\s*(?:def|class|for|if|elif|else|while|try|with|finally|except|async).*?:\\s*$',
     },
   },
-  ...Object.fromEntries(
-    ['csharp', 'dart', 'java'].map((id) => [id, BRACELESS_CONTROL_CONFIGURATION])),
-  groovy: {
-    ...BRACELESS_CONTROL_CONFIGURATION,
-    indentationRules: createClosureRule('->'),
-  },
-  swift: { indentationRules: createClosureRule('\\bin') },
-  // PHP files usually contain HTML too, but the rules of PHP only cover PHP itself. HTML can also be
+  // These rules are for the lines of HTML. The state machine indents the code. HTML can also be
   // the body of a PHP block, such as "<?php if ($a): ?>".
   // The lookbehind avoids treating generics in PHPDoc, such as array<string>, as a tag.
   php: {
@@ -224,14 +204,6 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
       decreaseIndentPattern: '^\\s*(<\\/(?!html)[-_\\.A-Za-z0-9]+\\b[^>]*>|-->|' +
         '<\\?php\\s+(?:\\}|(?:else|elseif|endif|endfor|endforeach|endwhile|endswitch)\\b))',
     },
-  },
-  shellscript: {
-    indentationRules: {
-      increaseIndentPattern:
-        `^(?!\\s*#)(?:.*;|)\\s*(?:then|do|else)\\s*(?:#.*)?$|^\\s*case\\s.*\\sin\\s*$|${SHELL_CASE_PATTERN}\\s*$`,
-      decreaseIndentPattern: '^\\s*(?:fi|done|esac|else|elif)\\b',
-    },
-    caseClause: { start: SHELL_CASE_PATTERN, end: ';[;&]&?\\s*$' },
   },
 };
 
@@ -304,9 +276,9 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
     const [decision] = decideIndents(machine, readLines(editor.document), line, line);
     vscode.window.showInformationMessage(convertIndentDecisionToString(decision));
   } else if (machine && editor.selection.isEmpty) {
-    await reindentLineWithMachine(editor, machine);
+    await reindentLineWithMachine(editor, machine, langConfig);
   } else if (machine) {
-    await replaceIndents(editor, estimateIndentsWithMachine(editor, machine));
+    await replaceIndents(editor, estimateIndentsWithMachine(editor, machine, langConfig));
   } else if (debug) {
     const [previousLine, currentLine] = getPreviousAndCurrentLine(
       (line) => editor.document.lineAt(line).text, editor.selection.active.line);
@@ -354,6 +326,8 @@ function convertIndentDecisionToString(decision: IndentDecision): string {
   switch (decision.kind) {
     case 'keep':
       return 'Keep the indent in the string';
+    case 'unknown':
+      return 'Use the rules for the lines around the code';
     case 'follow':
       return `Follow line ${decision.line + 1}`;
     case 'indent': {
@@ -385,17 +359,6 @@ function getPreviousAndCurrentLine(readLine: LineReader, line: number): string[]
 }
 
 /**
- * Create a rule for the languages whose closures have the parameters after the bracket, such as
- * "{ a in" in Swift. VSCode has no indentation rules for them, so the rule covers brackets too.
- */
-function createClosureRule(parameterEnd: string): IIndentationRuleConfig {
-  return {
-    increaseIndentPattern: `[{([]\\s*$|\\{[^{}]*${parameterEnd}\\s*$`,
-    decreaseIndentPattern: '^\\s*[})\\]]',
-  };
-}
-
-/**
  * Create a pattern which matches if either of the patterns matches.
  */
 function mergePattern(a?: RegExpConfig, b?: RegExpConfig): RegExpConfig | undefined {
@@ -419,7 +382,6 @@ function mergeLanguageConfiguration(
     onEnterRules: (a.onEnterRules || []).concat(b.onEnterRules || []),
     folding: a.folding || b.folding,
     comments: a.comments || b.comments,
-    caseClause: a.caseClause || b.caseClause,
   };
   if (a.indentationRules && b.indentationRules) {
     mergedConfiguration.indentationRules = {
@@ -658,17 +620,10 @@ function isBlockCommentStart(text: string): boolean {
 function findBaseLineNumber(
   readLine: LineReader, previousLine: number, currentText: string,
   languageConfiguration: ILanguageConfiguration): number {
-  const caseClauseLine = findCaseClauseLineNumber(readLine, previousLine, languageConfiguration);
-  if (caseClauseLine !== null) {
-    return caseClauseLine;
-  }
   const previousText = readLine(previousLine).trim();
   const isStatementEnd =
     !/^(?:\{|\/\/|\/\*|\*)|[-+*/%&|^=<>?:,.\\([{]$/.test(previousText);
-  // The parenthesis in a pattern of "case" closes nothing.
-  const casePattern = createRegExp(languageConfiguration.caseClause?.start ?? '(?!)');
-  const openingLine = findOpeningLineNumber(
-    (line) => casePattern ? readLine(line).replace(casePattern, '') : readLine(line), previousLine);
+  const openingLine = findOpeningLineNumber(readLine, previousLine);
   if (!isStatementEnd || isBracelessControlLine(previousText, languageConfiguration)) {
     return openingLine;
   }
@@ -685,30 +640,6 @@ function findBaseLineNumber(
     }
     statementLine = findIfLineNumber(readLine, controlLine);
   }
-}
-
-/**
- * Find the first line of the clause of "case" that the line ends. Return null if it does not end a
- * clause.
- */
-function findCaseClauseLineNumber(
-  readLine: LineReader, line: number, { caseClause }: ILanguageConfiguration): number | null {
-  if (!caseClause || !createRegExp(caseClause.end)?.test(readLine(line))) {
-    return null;
-  }
-  const start = createRegExp(caseClause.start);
-  if (start?.test(readLine(line))) {
-    return line;
-  }
-  const endIndent = getIndent(readLine(line));
-  for (let startLine = line - 1; startLine >= 0; --startLine) {
-    const text = readLine(startLine);
-    // The clauses of a nested "case" are not shallower than the end of the outer clause.
-    if (start?.test(text) && getIndent(text).length < endIndent.length) {
-      return startLine;
-    }
-  }
-  return null;
 }
 
 /**
@@ -866,10 +797,15 @@ async function applyIndentAtCursor(
 }
 
 async function reindentLineWithMachine(
-  editor: vscode.TextEditor, machine: IMachine<string>): Promise<void> {
+  editor: vscode.TextEditor, machine: IMachine<string>,
+  languageConfiguration: ILanguageConfiguration): Promise<void> {
   const { line } = editor.selection.active;
   const lines = readLines(editor.document);
   const [decision] = decideIndents(machine, lines, line, line);
+  if (decision.kind === 'unknown') {
+    await reindentCurrentLine(editor, languageConfiguration);
+    return;
+  }
   const getLineIndent = (baseLine: number) => getIndent(lines[baseLine]);
   await applyIndentAtCursor(editor, decision.kind === 'indent' ?
     convertDecisionToIndent(editor, decision, getLineIndent, getLineIndent(line)) :
@@ -880,7 +816,8 @@ async function reindentLineWithMachine(
  * Estimate the indents of the selected lines. A line uses the new indents of the lines above.
  */
 function estimateIndentsWithMachine(
-  editor: vscode.TextEditor, machine: IMachine<string>): Map<number, string> {
+  editor: vscode.TextEditor, machine: IMachine<string>,
+  languageConfiguration: ILanguageConfiguration): Map<number, string> {
   const nextIndents = new Map<number, string>();
   const selectedLines = listSelectedLines(editor);
   if (selectedLines.length === 0) {
@@ -892,6 +829,8 @@ function estimateIndentsWithMachine(
     machine, lines, firstLine, selectedLines[selectedLines.length - 1]);
   const getNextIndent = (line: number) => nextIndents.get(line) ?? getIndent(lines[line]);
   const tabSize = getTabSize(editor);
+  const readLine = createReindentedLineReader(
+    foldLiterals(editor.document, languageConfiguration).codeLines, nextIndents);
   for (const line of selectedLines) {
     const decision = decisions[line - firstLine];
     if (decision.kind === 'indent') {
@@ -901,6 +840,8 @@ function estimateIndentsWithMachine(
       const levelDifference = countIndent(getNextIndent(decision.line), tabSize) -
         countIndent(getIndent(lines[decision.line]), tabSize);
       nextIndents.set(line, shiftIndent(editor, getIndent(lines[line]), levelDifference));
+    } else if (decision.kind === 'unknown') {
+      nextIndents.set(line, estimateIndent(editor, readLine, line, languageConfiguration));
     }
   }
   return nextIndents;
@@ -980,10 +921,7 @@ function estimateIndentOfLines(
   languageConfiguration: ILanguageConfiguration): Map<number, string> {
   const { codeLines, literalLines } = foldLiterals(editor.document, languageConfiguration);
   const nextIndents = new Map<number, string>();
-  const readLine = (line: number) => {
-    const nextIndent = nextIndents.get(line);
-    return nextIndent === undefined ? codeLines[line] : nextIndent + codeLines[line].trimStart();
-  };
+  const readLine = createReindentedLineReader(codeLines, nextIndents);
   for (const line of lines) {
     const literal = literalLines.get(line);
     if (!literal) {
@@ -999,6 +937,15 @@ function estimateIndentOfLines(
     }
   }
   return nextIndents;
+}
+
+/** Create a reader that returns each line with its new indent, once the map has one. */
+function createReindentedLineReader(
+  lines: readonly string[], nextIndents: ReadonlyMap<number, string>): LineReader {
+  return (line) => {
+    const nextIndent = nextIndents.get(line);
+    return nextIndent === undefined ? lines[line] : nextIndent + lines[line].trimStart();
+  };
 }
 
 function shiftIndent(editor: vscode.TextEditor, indent: string, levelDifference: number): string {

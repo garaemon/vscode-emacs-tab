@@ -67,7 +67,7 @@ function createDiagram(machine: IMachine<string>): string[] {
 function groupByTarget(rules: readonly IRule<string>[]): Map<string, string[]> {
   const labelsOfTargets = new Map<string, string[]>();
   for (const { name, action } of rules) {
-    if (action.kind === 'push' || action.kind === 'replace') {
+    if (action.kind === 'push' || action.kind === 'replace' || action.kind === 'awaitText') {
       labelsOfTargets.set(action.to, [...labelsOfTargets.get(action.to) ?? [], name]);
     }
   }
@@ -84,7 +84,8 @@ function listExits(machine: IMachine<string>, name: string): string[] {
     action.kind === 'replace' ||
     action.kind === 'close' && (action.closes.includes(name) || action.through.includes(name));
   const closers = allRules.flatMap(({ action }) =>
-    action.kind === 'push' && action.to === name && action.closer ? action.closer : []);
+    (action.kind === 'push' || action.kind === 'awaitText') && action.to === name ?
+      action.closer ?? [] : []);
   const tokens = rules.filter(({ action }) => leaves(action)).map((rule) => rule.name);
   const exits = [...tokens, ...closers].map((token) => `\`\` ${token.replace(/\|/g, '\\|')} \`\``);
   return !hasStatements(context) && context.endsAtLineBreak ? [...exits, 'line break'] : exits;
