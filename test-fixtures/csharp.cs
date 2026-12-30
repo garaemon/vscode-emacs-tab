@@ -44,6 +44,38 @@ namespace Inventory
             return total;
         }
 
+        static string Describe(Item item, string separator,
+            int limit)
+        {
+            #region Names
+            switch (item.Name)
+            {
+                case "apple":
+                    return "fruit";
+                case "leek":
+                    {
+                        return "vegetable";
+                    }
+                default:
+                    break;
+            }
+            #endregion
+#if DEBUG
+            Console.WriteLine(@"C:\");
+#endif
+            var size = item.Count switch
+            {
+                0 => "empty",
+                _ => $"{item.Count}{{ {(limit > 1 ? "many" : "one")}",
+            };
+            return string.Join(separator, new[] { size, "a" }
+                .Where(name => name.Length > 1)
+                .Select(name =>
+                {
+                    return name.Trim();
+                }));
+        }
+
         public static void Main(string[] args)
         {
             var items = new List<Item>

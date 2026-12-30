@@ -83,4 +83,27 @@ run() {
         break
     done
 }
+
+# Print the names that are not in the list.
+filter_names() {
+    local count=$((1 << 2))
+    if [ "${#FILES[@]}" -gt "${count}" ] &&
+        [ -n "$1" ]; then
+        echo "many: $(basename "$1")"
+    fi
+    printf '%s\n' "$1" |
+        grep -v "a"
+    grep -v \
+        -e "b" "$1"
+    find . -name '*.md' | while read -r name; do
+        case "${name}" in *.md) continue ;; esac
+        echo if "${name%%#*}"
+    done
+    (
+        cd "$1" || exit 1
+        ls
+    )
+}
+
 run "$@"
+filter_names "."

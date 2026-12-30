@@ -13,7 +13,8 @@ function countLeadingSpaces(line: string): number {
 export function reindentLines(machine: IMachine<string>, lines: readonly string[]): string[] {
   const nextLines = [...lines];
   decideIndents(machine, lines, 0, lines.length - 1).forEach((decision, line) => {
-    if (lines[line].trim() === '' || decision.kind === 'keep') {
+    if (lines[line].trim() === '' || decision.kind === 'keep' ||
+      decision.kind === 'unknown') {
       return;
     }
     const width = decision.kind === 'follow' ?

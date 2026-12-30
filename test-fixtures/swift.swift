@@ -28,6 +28,35 @@ func describe(_ shape: Shape) -> String {
     }
 }
 
+enum Kind {
+    case round, square
+    case other(String)
+}
+
+func name(_ kind: Kind, size: Int?,
+    count: Int) -> String {
+    switch kind {
+    case .round:
+        guard let size = size else {
+            return "round"
+        }
+        return "round \(size > 1 ? "}" : "(")"
+    case .square where count > 1:
+        break
+    case .other(let name):
+        return name
+    @unknown default:
+        break
+    }
+    if let size = size,
+        size > 1 {
+        return "large"
+    }
+    return [1, 2]
+        .map { String($0) }
+        .joined()
+}
+
 let shapes: [Shape] = [
     Circle(radius: 1),
     Circle(radius: 10),

@@ -3,7 +3,7 @@
 The tests consist of two parts:
 
 - The unit tests check the [state machines](state-machines/README.md) in
-  Node.js. They take a few seconds.
+  Node.js. They take about 20 seconds.
 - The other tests run the `emacs-tab.reindentCurrentLine` command in a real
   VS Code, and compare the text before and after. This document calls running
   the command "pressing Tab".
@@ -198,8 +198,9 @@ Four checks cover the languages with a [state machine](state-machines/README.md)
 | Random input | Broken properties, such as a result that depends on the lines below | `properties.test.ts` |
 | Comparison with tree-sitter | Brackets, strings, and comments that the machine reads wrongly | `syntaxTree.test.ts` |
 
-The comparison reads the source files, this repository, and some packages in
-`node_modules/`. It checks two facts at the start of every line:
+The comparison covers the languages whose grammar is in
+`@vscode/tree-sitter-wasm`. It reads the source files, this repository, and some
+packages in `node_modules/`. It checks two facts at the start of every line:
 
 - Which brackets are open.
 - Whether the line starts in a string or a comment.

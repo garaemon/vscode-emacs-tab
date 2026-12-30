@@ -22,8 +22,8 @@ export interface IStatement {
 
 export interface IFrame<C extends string> {
   readonly context: C;
-  /** The text that closes the frame, or null if the rules of the context close it. */
-  readonly closer: string | null;
+  /** The pattern that closes the frame, or null if the rules of the context close it. */
+  readonly closer: RegExp | null;
   /** The line that contains the opening token. */
   readonly openingLine: number;
   /** The line whose indent is the base of the frame. The frame of the whole file has none. */
@@ -48,14 +48,12 @@ const EMPTY_STATEMENT: IStatement = {
   text: '', line: 0, startsLine: false, continuationLine: null, controls: [],
 };
 
-const CONTROL_HEADER =
-  /(?<![.\w$])(?:(?:if|while|with|switch)(?: (?:constexpr|consteval))?|(?:\w*(?:for_?each\w*|FOREACH))|for(?: (?:await|each))?) ?\(\)$|(?<![.\w$])(?:else|do)$/;
 const DO_WHILE = /^do\b.* while ?\(\)$/;
-const IF_WITHOUT_ELSE = /(?<![.\w$])if\b(?!.*(?<![.\w$])else$|.*(?<![.\w$])else (?!if\b))/;
+const IF_WITHOUT_ELSE = /(?<![.\w$])(?:else)?if\b(?!.*(?<![.\w$])else$|.*(?<![.\w$])else (?!if\b))/;
 
 export function createFrame<C extends string>(
   context: C, openingLine: number, anchorLine: number | null,
-  closer: string | null = null): IFrame<C> {
+  closer: RegExp | null = null): IFrame<C> {
   return {
     context, closer, openingLine, anchorLine, statement: EMPTY_STATEMENT, finishedControls: [],
     siblingLine: null, labelLine: null,
@@ -113,7 +111,8 @@ export interface IPlacedLine<C extends string> {
  * @param nextText the code of the line without the indent. It is empty for a comment.
  */
 export function placeLine<C extends string>(
-  context: ICodeContext<C>, frame: IFrame<C>, line: number, nextText: string): IPlacedLine<C> {
+  context: ICodeContext<C>, controlHeader: RegExp | null, frame: IFrame<C>, line: number,
+  nextText: string): IPlacedLine<C> {
   const { statement } = frame;
   if (context.holds === 'element') {
     // Words such as "else" are text here, not keywords.
@@ -125,8 +124,12 @@ export function placeLine<C extends string>(
   }
   const { continuation } = context;
   const startsWithOperator = continuation.before.test(nextText);
-  if (startsWithOperator || continuation.after.test(statement.text)) {
-    const levels = startsWithOperator ? continuation.levelsBefore : continuation.levelsAfter;
+  // The bracket opens the body of a header that ends with a list of types, or of a lambda.
+  const opensBody = nextText.startsWith('{') && /(?:,|=>|->)$/.test(statement.text);
+  if (startsWithOperator || !opensBody && continuation.after.test(statement.text)) {
+    const levelsBefore =
+      continuation.oneLevelBefore?.test(nextText) ? 1 : continuation.levelsBefore;
+    const levels = startsWithOperator ? levelsBefore : continuation.levelsAfter;
     return {
       frame: { ...frame, statement: { ...statement, continuationLine: line } },
       place: placeContinuation(context, frame, levels),
@@ -135,7 +138,7 @@ export function placeLine<C extends string>(
   if (nextText.startsWith('{')) {
     return { frame, place: { baseLine: statement.line, levels: 0 } };
   }
-  if (CONTROL_HEADER.test(statement.text) && !DO_WHILE.test(statement.text)) {
+  if (controlHeader?.test(statement.text) && !DO_WHILE.test(statement.text)) {
     const control: IControl = {
       line: statement.line, acceptsElse: IF_WITHOUT_ELSE.test(statement.text),
     };
@@ -171,7 +174,7 @@ function placeNewStatement<C extends string>(
   if (controls.length > 0) {
     return { frame, place: { baseLine: controls[controls.length - 1].line, levels: 1 } };
   }
-  if (/^else\b/.test(nextText)) {
+  if (/^else(?:if)?\b/.test(nextText)) {
     const ifIndex = frame.finishedControls.map(({ acceptsElse }) => acceptsElse).lastIndexOf(true);
     if (ifIndex >= 0) {
       return {

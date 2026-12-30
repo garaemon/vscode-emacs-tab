@@ -23,6 +23,25 @@ def settings = [
     level: 3,
 ]
 
+String describe(int level, String name,
+    boolean debug) {
+    switch (level) {
+        case 1:
+            return "low ${debug ? "}" : name}"
+        case 2:
+            break
+        default:
+            return name =~ /["'{]/ ? 'quoted' : 'plain'
+    }
+    if (debug &&
+        level > 1) {
+        return 'debug'
+    }
+    return [1, 2]
+        .collect { it * 2 }
+        .join(',')
+}
+
 // Repeat the greeting for each level.
 for (int i = 0; i < settings.level; i++) {
     println new Greeter(name: 'World').greet()

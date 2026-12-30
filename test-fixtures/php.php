@@ -58,6 +58,36 @@ $total = array_reduce($shapes, function ($sum, $shape) {
     return $sum + $shape->area();
 }, 0);
 
+function describe(Shape $shape, string $name,
+    int $count = 0): string
+{
+    switch ($name) {
+        case 'square':
+            if ($count > 1 &&
+                $shape->area() > 1) {
+                return 'large';
+            }
+            break;
+        case 'circle': # It's round.
+        default:
+            break;
+    }
+    $size = match (true) {
+        $count > 1 => 'many',
+        default => 'one',
+    };
+    if ($count > 2):
+        $size = 'more';
+    elseif ($count > 1):
+        $size = 'two';
+    else:
+        $size .= '';
+    endif;
+    return $shape
+        ->rename(implode(',', array_filter([$size, $name])))
+        ->toString();
+}
+
 // Control statements without braces.
 function sum_until(int $limit): int
 {
@@ -112,5 +142,13 @@ function sum_until(int $limit): int
     <?php } else { ?>
         <p>Few</p>
     <?php } ?>
+    <?php
+    foreach ($shapes as $shape) {
+        ?>
+        <hr>
+        <?php
+        echo $shape->area();
+    }
+    ?>
 </body>
 </html>

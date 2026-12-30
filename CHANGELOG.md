@@ -5,7 +5,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 ### Changed
-- Decide the indent with a state machine in C, C++, Objective-C, JavaScript and TypeScript. It reads the file from the start, so it knows which brackets, strings and comments are open
+- Decide the indent with a state machine in C, C++, Objective-C, HLSL, JavaScript, TypeScript, Java, C#, Go, Rust, Dart, Swift, Groovy, PHP and shell scripts. It reads the file from the start, so it knows which brackets, strings and comments are open
 - Find the tags of JSX and TSX with [tree-sitter](https://tree-sitter.github.io/), which is now a part of the extension
 - Tab does not change a line in a multi-line string in these languages
 - Align `public:` with `class`, and do not indent the body of `namespace` in C++ (#59). The lines after an indented one keep its style

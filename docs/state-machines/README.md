@@ -1,8 +1,13 @@
 # State machines
 
-A state machine decides the indent for C, C++, Objective-C, JavaScript, and
-TypeScript, including JSX and TSX. The other languages still use the regular
-expressions of VS Code.
+A state machine decides the indent for these languages:
+
+- C, C++, Objective-C, CUDA, and HLSL
+- JavaScript and TypeScript, including JSX and TSX
+- Java, C#, Go, Rust, Dart, Swift, Groovy, and PHP
+- Shell scripts
+
+The other languages still use the regular expressions of VS Code.
 
 ## Diagrams
 
@@ -14,7 +19,7 @@ that the extension runs. A test fails if a diagram differs from its table.
 - An arrow is a token that opens a state. A closing token goes back to the state
   that was open before, and has no arrow.
 
-### C, C++, and Objective-C
+### C, C++, Objective-C, CUDA, and HLSL
 
 [cpp.md](cpp.md) lists the tokens that leave each state.
 
@@ -133,6 +138,319 @@ stateDiagram-v2
 
 <!-- end diagram: typescript -->
 
+### Java
+
+[java.md](java.md) lists the tokens that leave each state.
+
+<!-- begin diagram: java -->
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "any state with code" as anyCode
+    [*] --> file
+    anyCode --> blockComment: #47;#42;
+    anyCode --> textBlock: #34;#34;#34;
+    anyCode --> singleQuoted: #39;
+    anyCode --> doubleQuoted: #34;
+    anyCode --> switchBody: switch #123;
+    anyCode --> parentheses: #40;
+    anyCode --> brackets: #91;
+    anyCode --> typeArguments: #60; at the end of a line
+    anyCode --> list: #61; #123;
+    anyCode --> block: declaration #123;<br/>#123;
+    list --> list: #123;
+    parentheses --> list: #123;
+    brackets --> list: #123;
+    typeArguments --> list: #123;
+    switchBody --> caseLabel: case
+    caseLabel --> caseBody: end of the label
+    caseBody --> caseLabel: case
+```
+
+<!-- end diagram: java -->
+
+### C#
+
+[csharp.md](csharp.md) lists the tokens that leave each state.
+
+<!-- begin diagram: csharp -->
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "any state with code" as anyCode
+    [*] --> file
+    anyCode --> blockComment: #47;#42;
+    anyCode --> directive: #35;if<br/>#35;else<br/>#35;endif<br/>#35;
+    anyCode --> rawString: #34;#34;#34;
+    anyCode --> interpolatedVerbatimString: #36;#64;#34;
+    anyCode --> verbatimString: #64;#34;
+    anyCode --> interpolatedString: #36;#34;
+    anyCode --> singleQuoted: #39;
+    anyCode --> doubleQuoted: #34;
+    anyCode --> switchBody: switch #123;
+    anyCode --> parentheses: #40;
+    anyCode --> brackets: #91;
+    anyCode --> typeArguments: #60; at the end of a line
+    anyCode --> list: #61; #123;
+    anyCode --> block: declaration #123;<br/>#123;
+    list --> list: #123;
+    parentheses --> list: #123;
+    brackets --> list: #123;
+    typeArguments --> list: #123;
+    switchBody --> caseLabel: case
+    caseLabel --> caseBody: end of the label
+    caseBody --> caseLabel: case
+    hole --> list: #123;
+    interpolatedVerbatimString --> hole: #123;
+    interpolatedString --> hole: #123;
+```
+
+<!-- end diagram: csharp -->
+
+### Go
+
+[go.md](go.md) lists the tokens that leave each state.
+
+<!-- begin diagram: go -->
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "any state with code" as anyCode
+    [*] --> file
+    anyCode --> blockComment: #47;#42;
+    anyCode --> rawString: #96;
+    anyCode --> singleQuoted: #39;
+    anyCode --> doubleQuoted: #34;
+    anyCode --> switchBody: switch #123;
+    anyCode --> parentheses: #40;
+    anyCode --> brackets: #91;
+    anyCode --> typeArguments: #60; at the end of a line
+    anyCode --> block: declaration #123;<br/>#123;
+    list --> list: #123;
+    parentheses --> list: #123;
+    brackets --> list: #123;
+    typeArguments --> list: #123;
+    switchBody --> caseLabel: case
+    caseLabel --> caseBody: end of the label
+    caseBody --> caseLabel: case
+```
+
+<!-- end diagram: go -->
+
+### Rust
+
+[rust.md](rust.md) lists the tokens that leave each state.
+
+<!-- begin diagram: rust -->
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "any state with code" as anyCode
+    [*] --> file
+    anyCode --> blockComment: #47;#42;
+    anyCode --> rawString: r#35;#34;
+    anyCode --> string: #34;
+    anyCode --> parentheses: #40;
+    anyCode --> brackets: #91;
+    anyCode --> typeArguments: #60; at the end of a line
+    anyCode --> block: #123;
+    list --> list: #123;
+    parentheses --> list: #123;
+    brackets --> list: #123;
+    typeArguments --> list: #123;
+    blockComment --> blockComment: #47;#42;
+```
+
+<!-- end diagram: rust -->
+
+### Dart
+
+[dart.md](dart.md) lists the tokens that leave each state.
+
+<!-- begin diagram: dart -->
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "any state with code" as anyCode
+    [*] --> file
+    anyCode --> blockComment: #47;#42;
+    anyCode --> rawString: r#39;
+    anyCode --> multiLineString: #39;#39;#39;
+    anyCode --> string: #39;
+    anyCode --> switchBody: switch #123;
+    anyCode --> parentheses: #40;
+    anyCode --> brackets: #91;
+    anyCode --> typeArguments: #60; at the end of a line
+    anyCode --> list: #61; #123;
+    anyCode --> block: declaration #123;<br/>#123;
+    list --> list: #123;
+    parentheses --> list: #123;
+    brackets --> list: #123;
+    typeArguments --> list: #123;
+    switchBody --> caseLabel: case
+    caseLabel --> caseBody: end of the label
+    caseBody --> caseLabel: case
+    hole --> list: #123;
+    string --> hole: #36;#123;
+    multiLineString --> hole: #36;#123;
+```
+
+<!-- end diagram: dart -->
+
+### Swift
+
+[swift.md](swift.md) lists the tokens that leave each state.
+
+<!-- begin diagram: swift -->
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "any state with code" as anyCode
+    [*] --> file
+    anyCode --> blockComment: #47;#42;
+    anyCode --> rawString: #35;#34;
+    anyCode --> multiLineString: #34;#34;#34;
+    anyCode --> string: #34;
+    anyCode --> switchBody: switch #123;
+    anyCode --> parentheses: #40;
+    anyCode --> brackets: #91;
+    anyCode --> typeArguments: #60; at the end of a line
+    anyCode --> block: declaration #123;<br/>#123;
+    list --> list: #123;
+    parentheses --> list: #123;
+    brackets --> list: #123;
+    typeArguments --> list: #123;
+    switchBody --> caseLabel: case
+    caseLabel --> caseBody: end of the label
+    caseBody --> caseLabel: case
+    string --> parentheses: #92;#40;
+    multiLineString --> parentheses: #92;#40;
+```
+
+<!-- end diagram: swift -->
+
+### Groovy
+
+[groovy.md](groovy.md) lists the tokens that leave each state.
+
+<!-- begin diagram: groovy -->
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "any state with code" as anyCode
+    [*] --> file
+    anyCode --> blockComment: #47;#42;
+    anyCode --> multiLineString: #39;#39;#39;
+    anyCode --> singleQuoted: #39;
+    anyCode --> string: #34;
+    anyCode --> switchBody: switch #123;
+    anyCode --> parentheses: #40;
+    anyCode --> brackets: #91;
+    anyCode --> typeArguments: #60; at the end of a line
+    anyCode --> list: #61; #123;
+    anyCode --> block: declaration #123;<br/>#123;
+    list --> list: #123;
+    parentheses --> list: #123;
+    brackets --> list: #123;
+    typeArguments --> list: #123;
+    switchBody --> caseLabel: case
+    caseLabel --> caseBody: end of the label
+    caseBody --> caseLabel: case
+    hole --> list: #123;
+    string --> hole: #36;#123;
+    multiLineString --> hole: #36;#123;
+```
+
+<!-- end diagram: groovy -->
+
+### PHP
+
+[php.md](php.md) lists the tokens that leave each state.
+The machine reads the HTML around the code, but does not indent it. The
+extension uses the rules of VS Code for the lines of HTML.
+
+<!-- begin diagram: php -->
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "any state with code" as anyCode
+    [*] --> document
+    anyCode --> html: #63;#62;
+    anyCode --> blockComment: #47;#42;
+    anyCode --> hereDocument: #60;#60;#60;
+    anyCode --> singleQuotedLines: #39;
+    anyCode --> doubleQuotedLines: #34;
+    anyCode --> alternativeBlock: if #40;#41;#58;
+    anyCode --> switchBody: switch #123;
+    anyCode --> parentheses: #40;
+    anyCode --> brackets: #91;
+    anyCode --> typeArguments: #60; at the end of a line
+    anyCode --> list: #61; #123;
+    anyCode --> block: declaration #123;<br/>#123;
+    list --> list: #123;
+    parentheses --> list: #123;
+    brackets --> list: #123;
+    typeArguments --> list: #123;
+    switchBody --> caseLabel: case
+    caseLabel --> caseBody: end of the label
+    caseBody --> caseLabel: case
+    document --> file: #60;#63;php
+```
+
+<!-- end diagram: php -->
+
+### Shell scripts
+
+[shell.md](shell.md) lists the tokens that leave each state.
+
+<!-- begin diagram: shell -->
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "any state with code" as anyCode
+    [*] --> file
+    anyCode --> escapedQuoted: #36;#39;
+    anyCode --> singleQuoted: #39;
+    anyCode --> doubleQuoted: #34;
+    anyCode --> arithmetic: #36;#40;#40;<br/>#40;#40;
+    anyCode --> parentheses: #36;#40;<br/>#40;
+    anyCode --> backquotes: #96;
+    anyCode --> parameter: #36;#123;
+    anyCode --> hereDocument: #60;#60;#45;<br/>#60;#60;
+    anyCode --> header: if#44; while#44; for<br/>if#44; while#44; for after an operator
+    anyCode --> caseHeader: case<br/>case after an operator
+    anyCode --> braces: #123;<br/>#123; after an operator<br/>function #123;
+    header --> body: then#44; do
+    body --> header: elif
+    body --> body: else
+    caseHeader --> caseItems: in
+    caseItems --> caseClause: pattern#41;
+    arithmetic --> arithmeticGroup: #40;
+    arithmeticGroup --> arithmeticGroup: #40;
+    parameter --> escapedQuoted: #36;#39;
+    parameter --> singleQuoted: #39;
+    parameter --> doubleQuoted: #34;
+    parameter --> arithmetic: #36;#40;#40;
+    parameter --> parentheses: #36;#40;
+    parameter --> backquotes: #96;
+    parameter --> parameter: #36;#123;
+    doubleQuoted --> arithmetic: #36;#40;#40;
+    doubleQuoted --> parentheses: #36;#40;
+    doubleQuoted --> backquotes: #96;
+    doubleQuoted --> parameter: #36;#123;
+```
+
+<!-- end diagram: shell -->
+
 ## How Tab works
 
 ```mermaid
@@ -190,9 +508,13 @@ flowchart LR
 
 ## Add a language
 
-1. Create a table, or reuse one, in `src/indent/languages/index.ts`.
+1. Create a table in `src/indent/languages/`, or reuse one. `bracketLanguage.ts`
+   has the parts that the languages with `{}` around blocks share. Register the
+   table in `index.ts`.
 2. Give a new table a section with a place for its diagram under
    [Diagrams](#diagrams), and run `npm run docs:state-machines`.
 3. Add the grammar of the language to `src/test/unit/syntaxTree.test.ts`, if
    `@vscode/tree-sitter-wasm` has one.
-4. Extend the file of the language in `test-fixtures/`.
+4. If the syntax is not like C, describe it in `src/test/unit/codeGenerator.ts`
+   for the random input.
+5. Extend the file of the language in `test-fixtures/`.

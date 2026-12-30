@@ -45,6 +45,36 @@ Future<void> main() async {
   });
 }
 
+enum Level {
+  low,
+  high,
+}
+
+String describe(Level level, {
+  int count = 0,
+  String name = '',
+}) {
+  switch (level) {
+    case Level.low:
+      if (count > 1) {
+        return 'low';
+      }
+      break;
+    default:
+      break;
+  }
+  final buffer = StringBuffer()
+    ..write('${count > 1 ? '}' : name}')
+    ..write(r'\');
+  final label = switch (level) {
+    Level.low => 'low',
+    Level.high => 'high',
+  };
+  return [buffer, label]
+      .map((value) => '$value')
+      .join();
+}
+
 // Control statements without braces.
 int sumUntil(int limit) {
   var total = 0;
