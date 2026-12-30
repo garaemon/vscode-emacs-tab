@@ -10,6 +10,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Align `public:` with `class`, and do not indent the body of `namespace` in C++ (#59). The lines after an indented one keep its style
 
 ### Fixed
+- The children and the attributes of elements in JSX and TSX (#57)
 - The body of `case` in these languages (#55)
 - Statements in several lines in these languages, such as method chains, unions and conditions (#53)
 
