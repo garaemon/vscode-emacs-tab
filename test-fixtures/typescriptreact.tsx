@@ -29,3 +29,33 @@ export const NAMES: readonly string[] = [
   'Alice',
   'Bob',
 ];
+
+// Statements in several lines.
+function countDown(limit: number): number {
+  switch (limit) {
+    case 1:
+    case 2: {
+      limit += 1;
+      break;
+    }
+    default:
+      if (limit > 1 &&
+        limit < 9)
+        limit -= 1;
+      break;
+  }
+  const sum = limit +
+    1;
+  return sum;
+}
+
+type Level =
+  | 'low'
+  | 'high';
+
+const level: Level = countDown([1, 2]
+  .map((value) => value * 2)
+  .length) > 1 ?
+  'high' :
+  'low';
+console.log(level);

@@ -180,6 +180,10 @@ suite('Reindent current line', () => {
       '{\n    const a = `\nx {\n`;\n    |b();');
   });
 
+  test('keeps a line in a string, but moves the cursor to its first character', async () => {
+    assert.strictEqual(await reindent('javascript', '{\n    a = `\n|  b`;'), '{\n    a = `\n  |b`;');
+  });
+
   test('does not change the indent repeatedly in other languages', async () => {
     assert.strictEqual(await reindent('cpp', '{\n|foo;', { repeat: 2 }), '{\n    |foo;');
   });

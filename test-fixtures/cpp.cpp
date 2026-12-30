@@ -91,3 +91,36 @@ int sumUntil(int limit) {
     }
     return total;
 }
+
+// Statements in several lines.
+int countDown(int limit) {
+    switch (limit) {
+        case 1:
+        case 2: {
+            limit += 1;
+            break;
+        }
+        default:
+            if (limit > 1 &&
+                limit < 9)
+                limit -= 1;
+            break;
+    }
+    int sum = limit +
+        1;
+    return sum;
+}
+
+namespace shapes {
+
+class Circle : public Point {
+public:
+    explicit Circle(double radius)
+        : radius_(radius) {
+    }
+
+private:
+    double radius_;
+};
+
+}
