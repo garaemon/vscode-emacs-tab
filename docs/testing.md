@@ -45,15 +45,17 @@ places:
 
 Keep these points in mind when you read the numbers:
 
-- The coverage counts only the code that runs in the bundled extension,
-  `dist/extension.js`. A test that imports a function from `src/` and calls it
-  directly does not add to the coverage.
+- Each file must reach 80 % in every column, and so must the total. A lower
+  number fails the command and CI. The end of the output names the files.
+- The unit tests measure the code that decides the indent: `src/indent/`,
+  `src/syntax/`, `src/tree-indent/`, `src/indentDecider.ts`, and
+  `src/indentDecision.ts`. The tests in VS Code do not add to these files.
+- The tests in VS Code measure the other files.
 - The numbers do not include the dependencies.
-- A low number does not fail CI.
 - A covered line is not always a correct line. The tests of the
   [known limitations](#known-limitations) also run code.
 
-[mcr.config.js](../mcr.config.js) holds the settings.
+[mcr.config.js](../mcr.config.js) holds the settings, such as the minimum.
 
 ## Test groups
 

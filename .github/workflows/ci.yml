@@ -20,14 +20,15 @@ jobs:
       - run: npm ci
       - run: xvfb-run -a npm run test:coverage
         if: runner.os == 'Linux'
+      # A coverage below the minimum fails the tests, and the report shows why.
       - name: Show the coverage in the job summary
         run: cat coverage/coverage-details.md >> "$GITHUB_STEP_SUMMARY"
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' && hashFiles('coverage/coverage-details.md') != '' }}
       - uses: actions/upload-artifact@v7
         with:
           name: coverage-details
           path: coverage/coverage-details.md
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' && hashFiles('coverage/coverage-details.md') != '' }}
       - run: npm test
         if: runner.os != 'Linux'
       - run: npm install -g @vscode/vsce
@@ -38,7 +39,7 @@ jobs:
   comment-coverage:
     needs: build
     # The token of a pull request from a fork cannot write comments.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -52,6 +53,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BUILD_RESULT: ${{ needs.build.result }}
         run: |
+          if [ "$BUILD_RESULT" != success ]; then
+            printf '\nThe build failed. If a test failed, the numbers can be too low.\n' >> coverage-details.md
+          fi
           printf '\nMeasured at %s.\n' "$HEAD_SHA" >> coverage-details.md
           gh pr comment "$PULL_REQUEST" --edit-last --create-if-none --body-file coverage-details.md
