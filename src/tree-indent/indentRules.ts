@@ -34,6 +34,8 @@ export interface IIndentRules {
   readonly comments: ReadonlySet<string>;
   /** The nodes whose lines keep their indent, because it is a part of the program. */
   readonly texts: ReadonlySet<string>;
+  /** The tokens that end a comment or a string in several lines, in case the code lacks one. */
+  readonly textClosers: readonly string[];
   /** The elements of JSX. null if the language has none. */
   readonly elements: IElementRules | null;
   /** The tokens that the next line continues, for code with an error. */

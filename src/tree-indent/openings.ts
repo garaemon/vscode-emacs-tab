@@ -69,25 +69,26 @@ function readErrorChild(
       { kind: 'clause', node: child, closer: null },
     ];
   }
-  return rules.elements === null ?
-    readAngleBracket(rules, openings, child) : readTag(rules, openings, child);
+  return readTag(rules, openings, child);
 }
 
 function readTag(
   rules: IIndentRules, openings: readonly IOpening[], child: ISyntaxNode): readonly IOpening[] {
   const innermost = openings[openings.length - 1];
   if (child.type === rules.elements?.openingTag) {
-    return [...openings, { kind: 'children', node: child, closer: '</' }];
-  } else if (child.type === rules.elements?.closingTag) {
-    return closeOpening(openings, '</');
+    return isMisreadClosingTag(child) ? closeOpening(openings, '</') :
+      [...openings, { kind: 'children', node: child, closer: '</' }];
   } else if (child.type === '<' && startsTag(child)) {
     return [...openings, { kind: 'tag', node: child, closer: '>' }];
   } else if (child.type === '>' && innermost?.kind === 'tag') {
     return [...openings.slice(0, -1), { ...innermost, kind: 'children', closer: '</' }];
-  } else if (child.type === '/>' && innermost?.kind === 'tag') {
-    return openings.slice(0, -1);
   }
   return readAngleBracket(rules, openings, child);
+}
+
+/** After an unclosed bracket, the parser reads "</a>" as the opening tag "<a>" with an error. */
+function isMisreadClosingTag(openingTag: ISyntaxNode): boolean {
+  return openingTag.listChildren()[1]?.listChildren()[0]?.type === '/';
 }
 
 /** Read a "<" at the end of a line as a bracket, because an operator is rare there. */

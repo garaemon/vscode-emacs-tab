@@ -48,6 +48,10 @@ suite('Tree indent: JavaScript and TypeScript', () => {
       code: '{\n    ;[a, b] = [b, a]\n    ;[c, d] = [d, c]\n}',
     },
     {
+      name: 'indents a union in type arguments',
+      code: 'a<\n    | B\n    | C\n>();',
+    },
+    {
       name: 'indents the members of a type after an operator',
       code: 'const a = b<\n    C &\n        D & {\n            e: 1;\n        }\n>();',
     },
@@ -157,6 +161,101 @@ suite('Tree indent: TypeScript', () => {
     {
       name: 'does not take a type assertion for a tag',
       code: 'const a = <B>c;\nd(<E>f, <G>{\n    h: 1,\n});\ni();',
+    },
+  ]);
+});
+
+suite('Tree indent: declarations', () => {
+  defineSampleTests(createDecider('typescript'), [
+    {
+      name: 'keeps the depth after a decorator',
+      code: '@A()\nclass B {\n    @C\n    d() {\n        e();\n    }\n}',
+    },
+    {
+      name: 'puts a brace in a line of its own at the depth of the statement',
+      code: 'function a(b,\n    c)\n{\n    if (b)\n    {\n        c();\n    }\n}',
+    },
+    {
+      name: 'puts a comment before else at the depth of the statement',
+      code: 'if (a) {\n    b();\n}\n// c\nelse {\n    d();\n}',
+    },
+  ]);
+
+  test('keeps the shape of a comment without stars', () => {
+    const lines = ['{', '/* a', '     b', '', '   c */', 'd();', '}'];
+    assert.deepStrictEqual(reindentLines(createDecider('typescript'), lines), [
+      '{', '    /* a', '         b', '', '       c */', '    d();', '}']);
+  });
+});
+
+suite('Tree indent: code that ends too early', () => {
+  test('aligns the stars of a comment without its end', () => {
+    const lines = ['{', 'a();', '/**', '* b {', '', '* c'];
+    assert.deepStrictEqual(reindentLines(createDecider('typescript'), lines), [
+      '{', '    a();', '    /**', '     * b {', '', '     * c']);
+  });
+
+  test('aligns a blank line in a comment without its end', () => {
+    assert.deepStrictEqual(createDecider('typescript')(['/**', ' * a', ''], 2, 2), [
+      { kind: 'indent', baseLine: 1, levels: 0, columns: 0 }]);
+  });
+
+  test('does not touch a template without its end', () => {
+    const lines = ['{', 'a = `', '  b {', '    ${c} (', 'd'];
+    assert.deepStrictEqual(reindentLines(createDecider('typescript'), lines), [
+      '{', '    a = `', '  b {', '    ${c} (', 'd']);
+  });
+
+  defineSampleTests(createDecider('typescriptreact'), [
+    { name: 'indents a body after if', code: '{\n    if (a(b))\n        c(' },
+    { name: 'indents a body after else', code: '{\n    if (a)\n        b();\n    else\n        c(' },
+    {
+      name: 'finds the if of else',
+      code: '{\n    if (a)\n        if (b)\n            c();\n        else\n            d();\n    else\n        e(',
+    },
+    {
+      name: 'ends a body without braces after one statement',
+      code: '{\n    if (a)\n        while (b)\n            c();\n    d(',
+    },
+    {
+      name: 'ends a body without braces that is not finished',
+      code: '{\n    if (a)\n        b();\n    else if (c)\n        d();\n    e = {\n        f: [',
+    },
+    { name: 'indents a body after for', code: '{\n    for (;;)\n        a(' },
+    { name: 'indents a body after do', code: '{\n    do\n        a(' },
+    { name: 'indents arguments', code: 'a(b, {\n    c: [\n        d,\n        e' },
+    { name: 'closes a bracket', code: '{\n    a(b, {\n        c\n    });\n    d(' },
+    { name: 'indents type arguments', code: '{\n    a = new B<\n        C,\n        D' },
+    { name: 'indents a union in type arguments', code: '{\n    a = b<\n        | C\n        | D' },
+    {
+      name: 'indents the body of case',
+      code: '{\n    switch (a) {\n        case 1:\n            b();\n        case 2:\n            c(',
+    },
+    { name: 'puts default at the depth of case', code: 'switch (a) {\n    case 1:\n        b();\n    default' },
+    { name: 'indents the lines after an operator', code: '{\n    a = b +\n        c +\n        d(' },
+    { name: 'indents a method chain', code: '{\n    a\n        .b()\n        .c(' },
+    {
+      name: 'aligns the lines of a condition',
+      code: '{\n    if (\n        a &&\n        b ||\n        c(',
+    },
+    {
+      name: 'aligns the lines of an expression in an attribute',
+      code: '{\n    a = <b\n        c={\n            d +\n            e(',
+    },
+    {
+      name: 'indents the lines after an unfinished tag',
+      code: '{\n    a = <b c="d">\n        <e f={g(\n            h',
+    },
+    {
+      name: 'closes an element after an unfinished one',
+      code: 'a = (\n    <b>\n        <c>\n            {d(\n        </c>\n        {e(',
+    },
+    { name: 'indents attributes', code: '{\n    a = <b\n        c={1}\n        d="e"\n        f' },
+    { name: 'closes a tag', code: '{\n    a = <b\n        c={1}\n    >\n        <d />\n        e {f(' },
+    { name: 'indents children', code: '{\n    a = <b>\n        <c>\n            d\n            {e(' },
+    {
+      name: 'indents after an element that ends',
+      code: '{\n    a = <b>\n        <c>\n            d\n        </c>\n        <e\n            f\n        />\n        {g(',
     },
   ]);
 });

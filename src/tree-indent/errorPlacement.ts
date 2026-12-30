@@ -1,7 +1,7 @@
 import { IIndentRules } from './indentRules';
 import { findAnchorLine, findContinuationLine, ICode, IPlacement } from './lineContext';
 import { IOpening, listOpenings } from './openings';
-import { findPreviousChild, findSiblingLine } from './statements';
+import { findControlKeyword, findPreviousChild, findSiblingLine } from './statements';
 import { IPosition, ISyntaxNode } from './syntaxNode';
 
 /**
@@ -13,6 +13,7 @@ export function placeInError(
   const { parent, index } = position;
   const openings = listOpenings(code.rules, parent, index);
   return placeClosingLine(code, openings, line) ??
+    placeElse(code, position, line) ??
     placeAfterOperator(code, position, openings, line) ??
     placeAfterHeader(code, parent, index);
 }
@@ -83,19 +84,28 @@ function holdsExpression(openings: readonly IOpening[]): boolean {
 /** Place the body of a control statement without braces, such as the line after "if (a)". */
 function placeAfterHeader(
   code: ICode, parent: ISyntaxNode, index: number): IPlacement | null {
-  const { controlHeaderEnds, controlKeywords, brackets } = code.rules;
-  const children = parent.listChildren();
-  const lastChild = findPreviousChild(code.rules, parent, index);
-  if (lastChild === null || !controlHeaderEnds.has(lastChild.type)) {
+  const keyword = findControlKeyword(code.rules, parent, index);
+  return keyword === null ? null : {
+    place: { baseLine: findAnchorLine(code, keyword.start), levels: 1 }, continuedNodeId: null,
+  };
+}
+
+/** Place "else" at the last "if" that has no "else" yet. */
+function placeElse(
+  code: ICode, { parent, index }: IPosition, line: number): IPlacement | null {
+  if (!/^else\b/.test(code.lines[line])) {
     return null;
   }
-  const headerStart = lastChild.type === brackets.get('(') ?
-    listOpenings(code.rules, parent, lastChild.index).slice(-1)[0]?.node : lastChild;
-  const keyword = headerStart && (controlKeywords.has(headerStart.type) ?
-    headerStart : children[headerStart.index - 1]);
-  return keyword !== undefined && controlKeywords.has(keyword.type) ? {
-    place: { baseLine: findAnchorLine(code, keyword.start), levels: 1 }, continuedNodeId: null,
-  } : null;
+  let elseCount = 0;
+  for (const { type, start } of parent.listChildren().slice(0, index).reverse()) {
+    if (type === 'if' && elseCount === 0) {
+      return {
+        place: { baseLine: findAnchorLine(code, start), levels: 0 }, continuedNodeId: null,
+      };
+    }
+    elseCount += type === 'else' ? 1 : type === 'if' ? -1 : 0;
+  }
+  return null;
 }
 
 /** Skip the tokens that the parser added, because they are at the start of the next token. */

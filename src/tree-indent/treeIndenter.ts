@@ -17,19 +17,36 @@ export function decideIndentsWithTree(
   lastLine: number): IndentDecision[] {
   const lineNumbers =
     Array.from({ length: lastLine - firstLine + 1 }, (_, index) => firstLine + index);
-  const isBlank = firstLine === lastLine && lines[firstLine].trim() === '';
   // The indent of a line must not affect its decision, so the parser does not see it. The error
   // recovery of tree-sitter counts the spaces that it skips.
   const flatLines = lines.map((line) => line.trimStart());
-  return withTree(parser, flatLines, (root, hasError) => {
-    if (isBlank && hasError) {
-      // An ERROR node often ends before a blank line, so the parser needs a token there.
-      const filledLines = flatLines.map((text, line) => line === firstLine ? PLACEHOLDER : text);
-      return withTree(parser, filledLines, (filledRoot) =>
-        decideWithRoot(rules, filledRoot, filledLines, lines, lineNumbers));
+  return withTree(parser, flatLines, (root, hasError) => hasError ?
+    decideInIncompleteCode(parser, rules, flatLines, lines, lineNumbers) :
+    decideWithRoot(createCode(rules, root, flatLines), lines, lineNumbers));
+}
+
+function decideInIncompleteCode(
+  parser: Parser, rules: IIndentRules, flatLines: readonly string[], lines: readonly string[],
+  lineNumbers: readonly number[]): IndentDecision[] {
+  const [firstLine] = lineNumbers;
+  const isBlank = lineNumbers.length === 1 && flatLines[firstLine] === '';
+  // An ERROR node often ends before a blank line, so the parser needs a token there.
+  const filledLines = isBlank ?
+    flatLines.map((text, line) => line === firstLine ? PLACEHOLDER : text) : flatLines;
+  for (const closer of rules.textClosers) {
+    // The parser reads an unclosed comment as code, unless its end follows the last line.
+    const closedLines = [...filledLines, closer];
+    const decisions = withTree(parser, closedLines, (root) => {
+      const code = createCode(rules, root, closedLines);
+      return findTextAround(code, filledLines.length) === null ?
+        null : decideWithRoot(code, lines, lineNumbers);
+    });
+    if (decisions !== null) {
+      return decisions;
     }
-    return decideWithRoot(rules, root, flatLines, lines, lineNumbers);
-  });
+  }
+  return withTree(parser, filledLines, (root) =>
+    decideWithRoot(createCode(rules, root, filledLines), lines, lineNumbers));
 }
 
 function withTree<T>(
@@ -46,9 +63,8 @@ function withTree<T>(
   }
 }
 
-function decideWithRoot(
-  rules: IIndentRules, root: ISyntaxNode, flatLines: readonly string[],
-  lines: readonly string[], lineNumbers: readonly number[]): IndentDecision[] {
+function createCode(
+  rules: IIndentRules, root: ISyntaxNode, flatLines: readonly string[]): ICode {
   const placements = new Map<number, IPlacement>();
   const code: ICode = {
     rules,
@@ -60,12 +76,17 @@ function decideWithRoot(
       return placement;
     },
   };
+  return code;
+}
+
+function decideWithRoot(
+  code: ICode, lines: readonly string[], lineNumbers: readonly number[]): IndentDecision[] {
   return lineNumbers.map((line) => {
     const text = findTextAround(code, line);
     if (text === null) {
       return { kind: 'indent', columns: 0, ...code.placeLine(line).place };
     }
-    return rules.comments.has(text.type) ?
+    return code.rules.comments.has(text.type) ?
       decideCommentIndent(lines, text.start.row, line) : { kind: 'keep' };
   });
 }

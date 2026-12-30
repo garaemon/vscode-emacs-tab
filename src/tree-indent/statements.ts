@@ -52,6 +52,25 @@ export function findPreviousChild(
 }
 
 /**
+ * Find the keyword of the control statement whose header ends in front of the index, such as "if"
+ * after "if (a)". It is for the tokens in an ERROR node.
+ */
+export function findControlKeyword(
+  rules: IIndentRules, parent: ISyntaxNode, index: number): ISyntaxNode | null {
+  const headerEnd = findPreviousChild(rules, parent, index);
+  if (headerEnd === null || !rules.controlHeaderEnds.has(headerEnd.type)) {
+    return null;
+  }
+  if (rules.controlKeywords.has(headerEnd.type)) {
+    return headerEnd;
+  }
+  const headerStart = headerEnd.type === rules.brackets.get('(') ?
+    findOpening(rules, parent, headerEnd.index)?.node : headerEnd;
+  const keyword = headerStart && findPreviousChild(rules, parent, headerStart.index);
+  return keyword && rules.controlKeywords.has(keyword.type) ? keyword : null;
+}
+
+/**
  * Find the last sibling between the indexes that starts a line. The next statement is as deep as
  * this one. Return null if an error is in between, because the start of a statement is unclear.
  */
@@ -64,7 +83,10 @@ export function findSiblingLine(
     }
     const isCandidate = (sibling.isNamed || parent.type === ERROR_TYPE) && !sibling.isMissing &&
       !code.rules.comments.has(sibling.type);
-    if (isCandidate && isFirstInLine(sibling)) {
+    // The body of "if (a)" is deeper than the next statement.
+    const isBody = parent.type === ERROR_TYPE &&
+      findControlKeyword(code.rules, parent, sibling.index) !== null;
+    if (isCandidate && !isBody && isFirstInLine(sibling)) {
       return sibling.start.row;
     }
   }

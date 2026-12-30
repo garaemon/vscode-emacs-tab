@@ -202,8 +202,11 @@ function placeContinuation(code: ICode, position: IPosition, line: number): IPla
   }
   const isAligned = opening !== null && code.rules.operatorExpressions.has(parent.type) &&
     !code.rules.leadingOperator.test(code.lines[line]);
+  // The first line of a union can start with the operator, too.
+  const isAlike = [statement.start.row, line]
+    .every((operatorLine) => code.rules.leadingOperator.test(code.lines[operatorLine]));
   return createPlacement(
-    findAnchorLine(code, statement.start), isAligned ? 0 : 1, statement.id);
+    findAnchorLine(code, statement.start), isAligned || isAlike ? 0 : 1, statement.id);
 }
 
 /** Find the bracket around an expression, unless it is the brace of a block or an object. */

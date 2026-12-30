@@ -23,6 +23,7 @@ export const JAVASCRIPT_RULES: IIndentRules = {
   operatorExpressions: new Set(['binary_expression', 'ternary_expression']),
   comments: new Set(['comment', 'html_comment']),
   texts: new Set(['string', 'string_fragment', 'template_string', 'regex']),
+  textClosers: ['*/', '`'],
   elements: {
     element: 'jsx_element',
     openingTag: 'jsx_opening_element',
