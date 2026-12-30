@@ -61,7 +61,7 @@ const sharedRules: readonly IRule<ScriptContext>[] = [
   {
     name: '< at the end of a line',
     match: /<(?=\s*$)/,
-    after: /[\w$]$/,
+    after: /[\w$=(,:]$/,
     action: { kind: 'push', to: 'typeArguments', anchor: 'line' },
   },
   {

@@ -130,6 +130,10 @@ suite('Indent: JavaScript and TypeScript', () => {
       code: 'type A = B<\n    C,\n    D\n>;\nlet e;',
     },
     {
+      name: 'indents type parameters of an arrow function',
+      code: 'const a = <\n    B,\n    C\n>(d: B) => {\n    e();\n};\nf();',
+    },
+    {
       name: 'treats default as a name outside switch',
       code: 'const a = {\n    default: 1,\n    case: 2,\n};\nexport default {\n    b,\n};',
     },
