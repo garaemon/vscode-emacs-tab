@@ -3,6 +3,9 @@ All notable changes to the "vscode-emacs-tab" extension will be documented in th
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.4.0] - 2026-12-29
+The first stable release with the changes of the pre-release 0.3.0.
+
 ## [0.3.0] - 2026-12-29
 ### Added
 - Put the preprocessor directives of C and C++ at the first column (#54)

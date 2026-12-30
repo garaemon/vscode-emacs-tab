@@ -148,6 +148,34 @@ Keep every explanation short and easy to scan. This rule also covers replies in 
 
 For the full checklist (word choice, pronouns, paragraphs, lists and tables, audience), load the `technical-writing` skill.
 
+## Diagrams
+
+### Documents
+
+A reader understands a picture faster than a paragraph. Add a diagram when a document explains one of these subjects:
+
+- A visible behavior, such as how a command changes its input.
+- A process with several steps.
+- States, or components that interact.
+
+Follow these rules for each diagram:
+
+- Show the states from left to right, such as the original state, the action, and the result. Label each arrow with the action.
+- Use a short, concrete example, and highlight the part that matters.
+- Draw one diagram per behavior, and put it directly under the heading of that behavior. Keep the exact conditions in the text.
+- Use Mermaid for a flowchart, a sequence, or a state machine. Use an SVG file for a picture that Mermaid cannot draw, such as code before and after a change.
+- Give an SVG file a solid background, so that it is readable in light and dark themes. Describe the picture in its alt text.
+- Render the diagram and look at it before you commit it.
+- Update the diagram in the same pull request as the behavior it shows.
+
+### Pull Request Descriptions
+
+A diagram is recommended, not required, in a pull request description. Add one when it shows the change faster than text.
+
+- Prefer a Mermaid block or a before/after code block, because GitHub renders both without an image file.
+- To show an image from the repository, use an absolute URL that contains the commit hash. A relative path does not work in a description.
+- Skip the diagram for a small or obvious change.
+
 ## Development Workflow
 
 ### Approach
