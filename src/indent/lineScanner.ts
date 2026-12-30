@@ -1,4 +1,4 @@
-import { Action, BranchOperation, IMachine, IRule, listRules } from './machine';
+import { Action, BranchOperation, hasStatements, IMachine, IRule, listRules } from './machine';
 import {
   appendToStatement, beginStatement, createFrame, finishLabel, finishStatement, IFrame, placeLine,
 } from './statement';
@@ -136,7 +136,7 @@ function startStatement<C extends string>(
   const frame = getInnermostFrame(cursor);
   const context = machine.contexts[frame.context];
   const kind = matched?.rule.action.kind;
-  if (context.holds !== 'code' || isComment(machine, matched) ||
+  if (!hasStatements(context) || isComment(machine, matched) ||
     kind === 'close' || kind === 'replace' || kind === 'label') {
     return cursor;
   }
@@ -198,7 +198,7 @@ function applyAction<C extends string>(
 
 function appendToken<C extends string>(
   machine: IMachine<C>, cursor: ICursor<C>, token: string): ICursor<C> {
-  if (machine.contexts[getInnermostFrame(cursor).context].holds !== 'code') {
+  if (!hasStatements(machine.contexts[getInnermostFrame(cursor).context])) {
     return cursor;
   }
   const frame = beginStatement(getInnermostFrame(cursor), cursor.line, cursor.isAtLineStart);
@@ -252,7 +252,7 @@ function finishLine<C extends string>(
     const frames = [...cursor.frames, ...[...cursor.awaitedFrames].reverse()];
     return { frames, branches: cursor.branches };
   }
-  if (context.holds === 'code' || !context.endsAtLineBreak || text.endsWith('\\')) {
+  if (hasStatements(context) || !context.endsAtLineBreak || text.endsWith('\\')) {
     return { frames: cursor.frames, branches: cursor.branches };
   }
   return finishLine(machine, closeFrames(machine, cursor, cursor.frames.length - 1), text);

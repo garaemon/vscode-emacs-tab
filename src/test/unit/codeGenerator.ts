@@ -202,3 +202,28 @@ export function createValidCode(syntax: ISyntax): fc.Arbitrary<string[]> {
   return fc.array(statement, { minLength: 1, maxLength: 4 })
     .map((statements) => [...syntax.prologue, ...printAll(statements, 0)]);
 }
+
+const { element } = fc.letrec<{ element: Print }>((tie) => {
+  const attribute = fc.constantFrom('b="}>"', "c='<d'", 'e={f}', 'g', '{...h}', 'i={(j) => j > 1}');
+  const children = fc.array(fc.oneof({ maxDepth: 4, withCrossShrink: true },
+    fc.constantFrom("it's (", 'if a', 'else // b', '{c}', '{/* < */}', '<d />', '<e f="g">h</e>')
+      .map((text): Print => (depth) => [indentText(depth, text)]),
+    tie('element'),
+    tie('element').map((print): Print => (depth) => [
+      indentText(depth, '{a && ('), ...print(depth + 1), indentText(depth, ')}')]),
+  ), { maxLength: 3 });
+  return {
+    element: fc.tuple(fc.array(attribute, { maxLength: 3 }), fc.boolean(), children)
+      .map(([attributes, isSplit, prints]): Print => (depth) => [
+        ...isSplit ? [
+          indentText(depth, '<a'),
+          ...attributes.map((text) => indentText(depth + 1, text)),
+          indentText(depth, '>'),
+        ] : [indentText(depth, `<${['a', ...attributes].join(' ')}>`)],
+        ...prints.flatMap((print) => print(depth + 1)),
+        indentText(depth, '</a>'),
+      ]),
+  };
+});
+/** An expression with nested elements. */
+export const validJsx = element.map((print) => ['a = (', ...print(1), ');', 'b();']);

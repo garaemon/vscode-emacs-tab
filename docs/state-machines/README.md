@@ -3,7 +3,7 @@
 A state machine decides the indent for these languages:
 
 - C, C++, Objective-C, CUDA, and HLSL
-- JavaScript and TypeScript
+- JavaScript and TypeScript, including JSX and TSX
 - Java, C#, Go, Rust, Dart, Swift, Groovy, and PHP
 - Shell scripts
 
@@ -55,11 +55,59 @@ stateDiagram-v2
 
 <!-- end diagram: cpp -->
 
-### JavaScript and TypeScript
+### JavaScript, JSX, and TSX
 
 [javascript.md](javascript.md) lists the tokens that leave each state.
 
+- `tag` is a tag that is not finished, and `children` is the inside of an
+  element. `<a>` opens `tag`, and its `>` turns the state into `children`.
+- `<` opens a tag only where an expression can start, so `a < b` opens nothing.
+
 <!-- begin diagram: javascript -->
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "any state with code" as anyCode
+    [*] --> file
+    anyCode --> tag: #60;a
+    anyCode --> blockComment: #47;#42;
+    anyCode --> singleQuoted: #39;
+    anyCode --> doubleQuoted: #34;
+    anyCode --> template: #96;
+    anyCode --> parentheses: #40;
+    anyCode --> brackets: #91;
+    anyCode --> typeArguments: #60; at the end of a line
+    anyCode --> switchBody: switch #40;#41; #123;
+    anyCode --> block: #61;#62; #123;<br/>declaration #123;<br/>#123;
+    anyCode --> object: #61; #123;
+    object --> object: #123;
+    switchBody --> caseLabel: case
+    caseLabel --> caseBody: #58;
+    caseBody --> caseLabel: case
+    parentheses --> object: #123;
+    brackets --> object: #123;
+    typeArguments --> object: #123;
+    hole --> object: #123;
+    template --> hole: #36;#123;
+    tag --> blockComment: #47;#42;
+    tag --> children: #62;
+    tag --> attributeString: quote
+    tag --> hole: #123;
+    tag --> tag: #61;#60;a
+    tag --> typeArguments: #60; at the end of a line
+    children --> tag: #60;a
+    children --> hole: #123;
+```
+
+<!-- end diagram: javascript -->
+
+### TypeScript
+
+Files with the extension `.ts` have no JSX, because `<A>b` is a type assertion
+there. [typescript.md](typescript.md) lists the tokens that leave each state.
+
+<!-- begin diagram: typescript -->
 
 ```mermaid
 stateDiagram-v2
@@ -83,11 +131,11 @@ stateDiagram-v2
     parentheses --> object: #123;
     brackets --> object: #123;
     typeArguments --> object: #123;
-    templateHole --> object: #123;
-    template --> templateHole: #36;#123;
+    hole --> object: #123;
+    template --> hole: #36;#123;
 ```
 
-<!-- end diagram: javascript -->
+<!-- end diagram: typescript -->
 
 ### Java
 

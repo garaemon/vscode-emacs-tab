@@ -58,7 +58,12 @@ export interface IRule<C extends string> {
 }
 
 export interface ICodeContext<C extends string> {
-  readonly holds: 'code';
+  /**
+   * - code: the shared rules apply, and a statement can have several lines.
+   * - element: a tag or the children of an element. Only the rules of the context apply, and every
+   *   line is as deep as the one before.
+   */
+  readonly holds: 'code' | 'element';
   /** What the statement around the frame gets in place of the frame, such as "()". */
   readonly summary: string;
   /** The depth of the first statement from the line that opens the frame. */
@@ -98,6 +103,11 @@ export interface ITextContext<C extends string> {
 }
 
 export type Context<C extends string> = ICodeContext<C> | ITextContext<C>;
+
+/** @return true if the lines in the context get an indent of their own. */
+export function hasStatements<C extends string>(context: Context<C>): context is ICodeContext<C> {
+  return context.holds === 'code' || context.holds === 'element';
+}
 
 /**
  * The transition table of a language. C is the union of the names of its contexts.

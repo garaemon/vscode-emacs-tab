@@ -1,4 +1,4 @@
-import { Action, IMachine, IRule } from '../indent/machine';
+import { Action, hasStatements, IMachine, IRule } from '../indent/machine';
 
 /**
  * Describe a transition table in Markdown, with a Mermaid diagram and a list of the rules.
@@ -88,7 +88,7 @@ function listExits(machine: IMachine<string>, name: string): string[] {
       action.closer ?? [] : []);
   const tokens = rules.filter(({ action }) => leaves(action)).map((rule) => rule.name);
   const exits = [...tokens, ...closers].map((token) => `\`\` ${token.replace(/\|/g, '\\|')} \`\``);
-  return context.holds !== 'code' && context.endsAtLineBreak ? [...exits, 'line break'] : exits;
+  return !hasStatements(context) && context.endsAtLineBreak ? [...exits, 'line break'] : exits;
 }
 
 function escapeLabel(label: string): string {

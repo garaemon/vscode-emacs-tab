@@ -49,22 +49,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 4,
   },
   {
-    language: 'javascriptreact',
-    behavior: 'does not indent the children of JSX elements',
-    issueNumber: 57,
-    previousLines: '<div>',
-    line: '<p>a</p>',
-    indent: 0,
-  },
-  {
-    language: 'typescriptreact',
-    behavior: 'does not indent the children of JSX elements',
-    issueNumber: 57,
-    previousLines: '<div>',
-    line: '<p>a</p>',
-    indent: 0,
-  },
-  {
     language: 'python',
     behavior: 'keeps else as deep as the previous statement',
     issueNumber: 60,

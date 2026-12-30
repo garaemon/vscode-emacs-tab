@@ -6,12 +6,12 @@ import { CPP_MACHINE } from '../../indent/languages/c';
 import { CSHARP_MACHINE } from '../../indent/languages/csharp';
 import { GO_MACHINE } from '../../indent/languages/go';
 import { JAVA_MACHINE } from '../../indent/languages/java';
-import { JAVASCRIPT_MACHINE } from '../../indent/languages/javascript';
+import { JAVASCRIPT_MACHINE, TYPESCRIPT_MACHINE } from '../../indent/languages/javascript';
 import { PHP_MACHINE } from '../../indent/languages/php';
 import { RUST_MACHINE } from '../../indent/languages/rust';
 import { SHELL_MACHINE } from '../../indent/languages/shell';
 import { advanceLine, createScanState, IScanState } from '../../indent/lineScanner';
-import { IMachine } from '../../indent/machine';
+import { hasStatements, IMachine } from '../../indent/machine';
 import { createParser, Grammar, ILineContext, listLineContexts } from './syntaxTree';
 
 const REPOSITORY = path.resolve(__dirname, '../../..');
@@ -32,16 +32,22 @@ const CORPORA: readonly ICorpus[] = [
     grammar: 'javascript',
     machine: JAVASCRIPT_MACHINE,
     patterns: [
-      'test-fixtures/*.js',
+      'test-fixtures/*.{js,jsx}',
       'node_modules/{acorn,ajv,comment-json,eslint,esprima,fast-check,glob,mocha,semver}/**/*.js',
     ],
     minFileCount: 300,
   },
   {
     grammar: 'typescript',
-    machine: JAVASCRIPT_MACHINE,
+    machine: TYPESCRIPT_MACHINE,
     patterns: ['test-fixtures/*.ts', 'src/**/*.ts', 'node_modules/{ajv,@types}/**/*.ts'],
     minFileCount: 100,
+  },
+  {
+    grammar: 'tsx',
+    machine: JAVASCRIPT_MACHINE,
+    patterns: ['test-fixtures/*.tsx'],
+    minFileCount: 1,
   },
   {
     grammar: 'cpp',
@@ -69,13 +75,17 @@ const CORPORA: readonly ICorpus[] = [
   { grammar: 'php', machine: PHP_MACHINE, patterns: ['test-fixtures/*.php'], minFileCount: 1 },
 ];
 
+// The summaries of these contexts do not tell what closes them.
+const CLOSER_FOR_CONTEXT: ReadonlyMap<string, string> =
+  new Map([['hole', '}'], ['tag', '>'], ['children', '<']]);
+
 function describeState(machine: IMachine<string>, { frames }: IScanState<string>): ILineContext {
-  const closers = frames.map(({ context }) =>
-    /^(?:templateHole|hole)$/.test(context) ? '}' : /[)\]}]$/.exec(machine.contexts[context].summary)?.[0] ?? '');
+  const closers = frames.map(({ context }) => CLOSER_FOR_CONTEXT.get(context) ??
+    /[)\]}]$/.exec(machine.contexts[context].summary)?.[0] ?? '');
   const { context } = frames[frames.length - 1];
   return {
     closers: closers.reverse().join(''),
-    isInText: machine.contexts[context].holds !== 'code',
+    isInText: !hasStatements(machine.contexts[context]),
   };
 }
 

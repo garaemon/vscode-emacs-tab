@@ -5,7 +5,7 @@ import { DART_MACHINE } from './dart';
 import { GO_MACHINE } from './go';
 import { GROOVY_MACHINE } from './groovy';
 import { JAVA_MACHINE } from './java';
-import { JAVASCRIPT_MACHINE } from './javascript';
+import { JAVASCRIPT_MACHINE, TYPESCRIPT_MACHINE } from './javascript';
 import { PHP_MACHINE } from './php';
 import { RUST_MACHINE } from './rust';
 import { SHELL_MACHINE } from './shell';
@@ -24,6 +24,7 @@ export const MACHINES: ReadonlyMap<string, IMachine<string>> = new Map<string, I
   ['rust', RUST_MACHINE],
   ['shell', SHELL_MACHINE],
   ['swift', SWIFT_MACHINE],
+  ['typescript', TYPESCRIPT_MACHINE],
 ]);
 
 const MACHINE_NAME_FOR_LANGUAGE: ReadonlyMap<string, string> = new Map([
@@ -35,7 +36,7 @@ const MACHINE_NAME_FOR_LANGUAGE: ReadonlyMap<string, string> = new Map([
   ['objective-cpp', 'cpp'],
   ['javascript', 'javascript'],
   ['javascriptreact', 'javascript'],
-  ['typescript', 'javascript'],
+  ['typescript', 'typescript'],
   ['typescriptreact', 'javascript'],
   ['csharp', 'csharp'],
   ['dart', 'dart'],

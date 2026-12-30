@@ -1,4 +1,4 @@
-import { IMachine, IRule, listRules } from '../../indent/machine';
+import { hasStatements, IMachine, IRule, listRules } from '../../indent/machine';
 
 /**
  * Find the mistakes in a transition table that the types allow. An empty list means that every
@@ -56,7 +56,7 @@ function findReachableContexts<C extends string>(machine: IMachine<C>): Readonly
 
 function hasExit<C extends string>(machine: IMachine<C>, name: C): boolean {
   const context = machine.contexts[name];
-  if (context.holds !== 'code' && context.endsAtLineBreak) {
+  if (!hasStatements(context) && context.endsAtLineBreak) {
     return true;
   }
   const hasOwnCloser = listContexts(machine).flatMap((other) => listRules(machine, other))

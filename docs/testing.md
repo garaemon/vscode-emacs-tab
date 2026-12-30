@@ -211,7 +211,7 @@ bug of the machine, add the smallest example to `scopeIndenter.test.ts`.
 ## Known limitations
 
 The extension does not indent every construct by the convention of its language.
-For example, Tab does not indent the children of JSX elements.
+For example, Tab does not indent the children of XML elements.
 `languageLimitations.ts` records each of these lines with the indent that Tab
 gives it now, and with the number of the GitHub issue that tracks it. The source
 files avoid these constructs.
