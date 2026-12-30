@@ -7,9 +7,15 @@ This file provides guidance to Claude Code when working in this repository.
 This repository is a VS Code extension that makes the Tab key indent the
 current line the way Emacs does.
 
-- `src/extension.ts` holds the command and the estimation of the indent.
+- `src/extension.ts` holds the command, and the estimation of the indent for the
+  languages without a state machine.
+- `src/indent/` holds the state machines, which know nothing about VS Code.
+  `languages/` has one transition table per syntax. Read
+  [docs/state-machines/README.md](docs/state-machines/README.md) before you
+  change it.
 - `src/multi-line-literals.ts` finds the strings and comments that have several
-  lines, so that the command does not treat their contents as code.
+  lines, so that the command does not treat their contents as code. Only the
+  languages without a state machine use it.
 - `resources/<extension>/*language-configuration.json` holds copies of the
   language configurations that ship with VS Code. The extension falls back to
   them when no installed extension provides a configuration, such as in a
@@ -44,6 +50,10 @@ npm test
   VS Code and runs `src/test/suite/` in it.
 - On Linux without a display, run `xvfb-run -a npm test`.
 - Set `VSCODE_EXECUTABLE_PATH` to test with an installed VS Code.
+- `npm run compile-tests && npm run test:unit` runs only the fast tests, which do
+  not need VS Code.
+- `npm run docs:state-machines` writes the diagrams in `docs/state-machines/`
+  again. Run it when you change a transition table, because a test compares them.
 - [docs/testing.md](docs/testing.md) explains what the tests check, and how to
   add a language. Update it when you change how the tests work.
 - The diagrams in `docs/testing.md` are examples for the

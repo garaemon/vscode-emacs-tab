@@ -1,8 +1,12 @@
 # Testing
 
-The tests run the `emacs-tab.reindentCurrentLine` command in a real VS Code and
-compare the text before and after. This document calls running the command
-"pressing Tab".
+The tests consist of two parts:
+
+- The unit tests check the [state machines](state-machines/README.md) in
+  Node.js. They take a few seconds.
+- The other tests run the `emacs-tab.reindentCurrentLine` command in a real
+  VS Code, and compare the text before and after. This document calls running
+  the command "pressing Tab".
 
 ## Run the tests
 
@@ -16,6 +20,7 @@ npm test
 - On Linux without a display, run `xvfb-run -a npm test`.
 - Set `VSCODE_EXECUTABLE_PATH` to use an installed VS Code instead of
   downloading one.
+- Run `npm run compile-tests && npm run test:unit` to run only the unit tests.
 
 CI runs the same tests on Ubuntu and Windows for every push.
 
@@ -28,8 +33,9 @@ The tests consist of the following groups:
 | Source files | Does Tab respect well-formed code? | `languages.test.ts` | `test-fixtures/` |
 | Known limitations | Which lines does Tab indent wrongly now? | `languages.test.ts` | `languageLimitations.ts` |
 | Features and bug fixes | Does each feature or fixed issue work? | `extension.test.ts` | In the test |
+| State machines | Are the state machines sound? | `src/test/unit/` | See [below](#state-machines) |
 
-The TypeScript files are in `src/test/suite/`.
+The other TypeScript files are in `src/test/suite/`.
 
 ## Source files
 
@@ -119,7 +125,7 @@ const usage = `
 
 - The selection tests move only the other lines, and compare the whole file.
 - The tests that press Tab on one line skip the lines with this word. Tab still
-  indents a single line inside a string.
+  indents a single line inside a string in the languages without a state machine.
 
 ### Bundled configurations
 
@@ -151,10 +157,30 @@ A failure lists every wrong line:
 line 7: "struct Point {" became "    struct Point {"
 ```
 
+## State machines
+
+Four checks cover the languages with a [state machine](state-machines/README.md):
+
+| Check | What it finds | Code |
+| --- | --- | --- |
+| Table check | States that nothing opens or leaves, and rules that never match | `tableProblems.test.ts` |
+| Samples | Wrong indents of single constructs | `scopeIndenter.test.ts` |
+| Random input | Broken properties, such as a result that depends on the lines below | `properties.test.ts` |
+| Comparison with tree-sitter | Brackets, strings, and comments that the machine reads wrongly | `syntaxTree.test.ts` |
+
+The comparison reads the source files, this repository, and some packages in
+`node_modules/`. It checks two facts at the start of every line:
+
+- Which brackets are open.
+- Whether the line starts in a string or a comment.
+
+It skips a file if tree-sitter finds a syntax error there. If a difference is a
+bug of the machine, add the smallest example to `scopeIndenter.test.ts`.
+
 ## Known limitations
 
 The extension does not indent every construct by the convention of its language.
-For example, Tab does not indent the body of `case` in C.
+For example, Tab does not indent the children of JSX elements.
 `languageLimitations.ts` records each of these lines with the indent that Tab
 gives it now, and with the number of the GitHub issue that tracks it. The source
 files avoid these constructs.
