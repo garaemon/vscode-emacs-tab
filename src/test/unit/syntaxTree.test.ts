@@ -6,7 +6,6 @@ import { CPP_MACHINE } from '../../indent/languages/c';
 import { CSHARP_MACHINE } from '../../indent/languages/csharp';
 import { GO_MACHINE } from '../../indent/languages/go';
 import { JAVA_MACHINE } from '../../indent/languages/java';
-import { JAVASCRIPT_MACHINE, TYPESCRIPT_MACHINE } from '../../indent/languages/javascript';
 import { PHP_MACHINE } from '../../indent/languages/php';
 import { RUST_MACHINE } from '../../indent/languages/rust';
 import { SHELL_MACHINE } from '../../indent/languages/shell';
@@ -28,27 +27,6 @@ interface ICorpus {
 
 // The packages in node_modules/ are real code in many styles, and package-lock.json fixes them.
 const CORPORA: readonly ICorpus[] = [
-  {
-    grammar: 'javascript',
-    machine: JAVASCRIPT_MACHINE,
-    patterns: [
-      'test-fixtures/*.{js,jsx}',
-      'node_modules/{acorn,ajv,comment-json,eslint,esprima,fast-check,glob,mocha,semver}/**/*.js',
-    ],
-    minFileCount: 300,
-  },
-  {
-    grammar: 'typescript',
-    machine: TYPESCRIPT_MACHINE,
-    patterns: ['test-fixtures/*.ts', 'src/**/*.ts', 'node_modules/{ajv,@types}/**/*.ts'],
-    minFileCount: 100,
-  },
-  {
-    grammar: 'tsx',
-    machine: JAVASCRIPT_MACHINE,
-    patterns: ['test-fixtures/*.tsx'],
-    minFileCount: 1,
-  },
   {
     grammar: 'cpp',
     machine: CPP_MACHINE,
@@ -77,7 +55,7 @@ const CORPORA: readonly ICorpus[] = [
 
 // The summaries of these contexts do not tell what closes them.
 const CLOSER_FOR_CONTEXT: ReadonlyMap<string, string> =
-  new Map([['hole', '}'], ['tag', '>'], ['children', '<']]);
+  new Map([['hole', '}']]);
 
 function describeState(machine: IMachine<string>, { frames }: IScanState<string>): ILineContext {
   const closers = frames.map(({ context }) => CLOSER_FOR_CONTEXT.get(context) ??

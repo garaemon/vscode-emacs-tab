@@ -1,0 +1,134 @@
+import { Parser } from 'web-tree-sitter';
+import { decideCommentIndent, IndentDecision } from '../indentDecision';
+import { IIndentRules, ITextDelimiters } from './indentRules';
+import { ICode, IPlacement } from './lineContext';
+import { placeLine } from './placement';
+import { createSyntaxNode, findPosition, isBefore, ISyntaxNode, moveOutward } from './syntaxNode';
+
+/** A word that the parser reads in place of a blank line. */
+const PLACEHOLDER = 'x';
+
+/**
+ * Decide the indent of every line from `firstLine` to `lastLine` with the syntax tree of the whole
+ * code. A decision refers only to the lines above, and does not depend on the indent of any line.
+ */
+export function decideIndentsWithTree(
+  parser: Parser, rules: IIndentRules, lines: readonly string[], firstLine: number,
+  lastLine: number): IndentDecision[] {
+  const lineNumbers =
+    Array.from({ length: lastLine - firstLine + 1 }, (_, index) => firstLine + index);
+  // The indent of a line must not affect its decision, so the parser does not see it. The error
+  // recovery of tree-sitter counts the spaces that it skips.
+  const flatLines = lines.map((line) => line.trimStart());
+  const isBlank = firstLine === lastLine && flatLines[firstLine] === '';
+  return withTree(parser, flatLines, (root, hasError) => {
+    const decisions = hasError ?
+      decideWithUnclosedText(parser, rules, flatLines, lines, lineNumbers) : null;
+    if (decisions !== null) {
+      return decisions;
+    }
+    if (hasError && isBlank) {
+      // An ERROR node often ends before a blank line, so the parser needs a token there.
+      const filledLines = flatLines.map((text, line) => line === firstLine ? PLACEHOLDER : text);
+      return withTree(parser, filledLines, (filledRoot) =>
+        decideWithRoot(createCode(rules, filledRoot, filledLines), lines, lineNumbers));
+    }
+    return decideWithRoot(createCode(rules, root, flatLines), lines, lineNumbers);
+  });
+}
+
+/**
+ * Decide the indents if a comment or a string lacks its end. The parser reads it as code, unless
+ * the end follows the last line. Return null if the code has no such text.
+ */
+function decideWithUnclosedText(
+  parser: Parser, rules: IIndentRules, flatLines: readonly string[], lines: readonly string[],
+  lineNumbers: readonly number[]): IndentDecision[] | null {
+  for (const delimiters of rules.textDelimiters) {
+    const closedLines = [...flatLines, delimiters.closer];
+    const decisions = canBeUnclosed(delimiters, flatLines) ?
+      withTree(parser, closedLines, (root) => {
+        const code = createCode(rules, root, closedLines);
+        return findTextAround(code, flatLines.length) === null ?
+          null : decideWithRoot(code, lines, lineNumbers);
+      }) : null;
+    if (decisions !== null) {
+      return decisions;
+    }
+  }
+  return null;
+}
+
+/** Look at the characters only, because parsing the code again takes longer. */
+function canBeUnclosed({ opener, closer }: ITextDelimiters, lines: readonly string[]): boolean {
+  const code = lines.join('\n');
+  return opener === closer ?
+    code.split(opener).length % 2 === 0 : code.lastIndexOf(opener) > code.lastIndexOf(closer);
+}
+
+function withTree<T>(
+  parser: Parser, lines: readonly string[],
+  read: (root: ISyntaxNode, hasError: boolean) => T): T {
+  const tree = parser.parse(lines.join('\n'));
+  if (tree === null) {
+    throw new Error('The parser has no language.');
+  }
+  try {
+    return read(createSyntaxNode(tree.rootNode), tree.rootNode.hasError);
+  } finally {
+    tree.delete();
+  }
+}
+
+function createCode(
+  rules: IIndentRules, root: ISyntaxNode, flatLines: readonly string[]): ICode {
+  const placements = new Map<number, IPlacement>();
+  const code: ICode = {
+    rules,
+    root,
+    lines: flatLines,
+    continuationSearches: new Map(),
+    placeLine: (line) => {
+      const placement = placements.get(line) ?? placeLine(code, line);
+      placements.set(line, placement);
+      return placement;
+    },
+  };
+  return code;
+}
+
+function decideWithRoot(
+  code: ICode, lines: readonly string[], lineNumbers: readonly number[]): IndentDecision[] {
+  return lineNumbers.map((line) => {
+    const text = findTextAround(code, line);
+    if (text === null) {
+      return { kind: 'indent', columns: 0, ...code.placeLine(line).place };
+    }
+    return code.rules.comments.has(text.type) ?
+      decideCommentIndent(lines, text.start.row, line) : { kind: 'keep' };
+  });
+}
+
+/** Find the string or the comment that holds the line, and starts in a line above. */
+function findTextAround(code: ICode, line: number): ISyntaxNode | null {
+  const { rules, root } = code;
+  const lineStart = { row: line, column: 0 };
+  let position = findPosition(root, lineStart);
+  const isText = ({ type }: ISyntaxNode) => rules.comments.has(type) || rules.texts.has(type);
+  if (position.child && !position.isAtChildStart && position.child.start.row < line &&
+    isText(position.child)) {
+    return position.child;
+  }
+  // The start of the line can be a child, such as "${" in a template.
+  while (!isBefore(position.parent.start, lineStart) || isText(position.parent)) {
+    if (isText(position.parent) && position.parent.start.row < line) {
+      return position.parent;
+    }
+    const outerPosition = moveOutward(position);
+    if (outerPosition === null) {
+      return null;
+    }
+    position = outerPosition;
+  }
+  return null;
+}

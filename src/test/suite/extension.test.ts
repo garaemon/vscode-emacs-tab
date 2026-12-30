@@ -70,7 +70,7 @@ suite('Reindent current line', () => {
       'if ($a) {\r\n    |\r\n}\r\n');
   });
 
-  // The state machine alone takes "<T>(" for a tag here, so this fails if no grammar is loaded.
+  // The regular expressions of VS Code do not indent this, so it fails if no grammar is loaded.
   test('tells a type parameter from a tag with the syntax tree (#57)', async () => {
     const code = 'type A = {\n    b: <T>(\n        c: T\n    ) => void;\n';
     assert.strictEqual(
@@ -157,6 +157,30 @@ suite('Reindent current line', () => {
         '{\n    if (a)\n        b();\n|}');
     }
     assert.strictEqual(await reindent('cpp', 'if (a) b();\n|c();'), 'if (a) b();\n|c();');
+  });
+
+  // No syntax tree or state machine covers this language, so it uses the regular expressions.
+  test('indents the statement after if without a syntax tree', async () => {
+    const language = 'cpp_embedded_latex';
+    assert.strictEqual(await reindent(language, 'if (a(1))\n|b();'), 'if (a(1))\n    |b();');
+    assert.strictEqual(await reindent(language, 'if (a)\n    |{'), 'if (a)\n|{');
+    assert.strictEqual(await reindent(language, 'if (a) b();\n|c();'), 'if (a) b();\n|c();');
+    assert.strictEqual(
+      await reindent(language, 'for (;;)\n    if (a)\n        b();\n        |c();'),
+      'for (;;)\n    if (a)\n        b();\n|c();');
+    assert.strictEqual(
+      await reindent(language, 'for (;;)\n    if (a)\n        b();\n        |else'),
+      'for (;;)\n    if (a)\n        b();\n    |else');
+    assert.strictEqual(
+      await reindent(language, 'if (a)\n    b();\nelse\n    c();\n    |d();'),
+      'if (a)\n    b();\nelse\n    c();\n|d();');
+  });
+
+  test('aligns the stars of a comment without a syntax tree', async () => {
+    assert.strictEqual(await reindent('css', '  /*\n|* a'), '  /*\n   |* a');
+    assert.strictEqual(await reindent('css', '  /*\n   * a\n|* b'), '  /*\n   * a\n   |* b');
+    assert.strictEqual(await reindent('css', 'a {\n    /*\n     * b\n     */\n|c'),
+      'a {\n    /*\n     * b\n     */\n    |c');
   });
 
   test('indents by brackets in a language without a configuration (#70)', async () => {
@@ -302,6 +326,68 @@ suite('Reindent selection (#3, #19)', () => {
 
   test('works if the selection is in a line', async () => {
     assert.strictEqual(await reindent('cpp', '{\n|fo|o();'), '{\n    foo();');
+  });
+});
+
+suite('Show the estimated indent', () => {
+  const messages: string[] = [];
+  const { showInformationMessage } = vscode.window;
+
+  setup(() => {
+    messages.length = 0;
+    Object.assign(vscode.window, {
+      showInformationMessage: async (message: string) => { messages.push(message); },
+    });
+  });
+
+  teardown(() => {
+    Object.assign(vscode.window, { showInformationMessage });
+  });
+
+  /** Run the command with the cursor in the last line, and return its message. */
+  async function showIndent(language: string, content: string): Promise<string | undefined> {
+    const document = await vscode.workspace.openTextDocument({ language, content });
+    const editor = await vscode.window.showTextDocument(document);
+    const { end } = document.lineAt(document.lineCount - 1).range;
+    editor.selection = new vscode.Selection(end, end);
+    await vscode.commands.executeCommand('emacs-tab.debugEstimateIndentLevel');
+    return messages[0];
+  }
+
+  test('names the line that the indent is relative to', async () => {
+    assert.strictEqual(await showIndent('javascript', 'a(\nb'), '1 level from line 1');
+  });
+
+  test('names the first column', async () => {
+    assert.strictEqual(await showIndent('javascript', 'a'), '0 level from the first column');
+  });
+
+  test('names the columns of a comment', async () => {
+    assert.strictEqual(
+      await showIndent('javascript', '/*\n* a'), '0 level and 1 column from line 1');
+  });
+
+  test('describes a line in a string', async () => {
+    assert.strictEqual(await showIndent('javascript', 'a = `\nb'), 'Keep the indent in the string');
+  });
+
+  test('describes a line in a comment', async () => {
+    assert.strictEqual(await showIndent('javascript', '/* a\nb'), 'Follow line 1');
+  });
+
+  test('describes a line of HTML in PHP', async () => {
+    assert.strictEqual(
+      await showIndent('php', '<a>\n</a>'), 'Use the rules for the lines around the code');
+  });
+
+  test('describes a line in a language without a syntax tree', async () => {
+    assert.strictEqual(await showIndent('css', 'a {\nb'), 'Indent');
+  });
+
+  test('tells that no file is open', async () => {
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand('emacs-tab.reindentCurrentLine');
+    assert.deepStrictEqual(messages, ['No editor']);
   });
 });
 

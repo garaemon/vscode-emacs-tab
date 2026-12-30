@@ -1,3 +1,4 @@
+import { IPlace } from '../indentDecision';
 import { ICodeContext } from './machine';
 
 /** A control statement without braces whose body is the next statement, such as "if (a)". */
@@ -35,13 +36,6 @@ export interface IFrame<C extends string> {
   readonly siblingLine: number | null;
   /** The line of the last label, such as "public:". */
   readonly labelLine: number | null;
-}
-
-/** An indent relative to the current indent of another line. */
-export interface IPlace {
-  /** null stands for the first column. */
-  readonly baseLine: number | null;
-  readonly levels: number;
 }
 
 const EMPTY_STATEMENT: IStatement = {
@@ -114,11 +108,6 @@ export function placeLine<C extends string>(
   context: ICodeContext<C>, controlHeader: RegExp | null, frame: IFrame<C>, line: number,
   nextText: string): IPlacedLine<C> {
   const { statement } = frame;
-  if (context.holds === 'element') {
-    // Words such as "else" are text here, not keywords.
-    const finishedFrame = finishStatement(frame);
-    return { frame: finishedFrame, place: placeSibling(context, finishedFrame) };
-  }
   if (statement.text === '') {
     return placeNewStatement(context, frame, nextText);
   }

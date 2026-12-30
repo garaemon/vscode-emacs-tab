@@ -1,0 +1,121 @@
+# Syntax trees
+
+The extension parses JavaScript and TypeScript, including JSX and TSX, with
+[tree-sitter](https://tree-sitter.github.io/). A table of rules then maps the
+nodes of the syntax tree to an indent. The other languages will follow. Until
+then, they use a [state machine](../state-machines/README.md).
+
+## Priority: easy maintenance
+
+Easy maintenance is the most important goal of the indent logic. It comes before
+a small gain in accuracy or in the size of the package.
+
+That is why the extension uses tree-sitter:
+
+- The extension does not have to know the syntax of a language. The community of
+  tree-sitter maintains the grammars, including strings, comments, and new syntax.
+- A language needs only a short list of node names. The state machine needed
+  regular expressions for every token that opens or closes something.
+- All languages share the code that finds the indent, so a fix there helps all of
+  them.
+
+The choice has a price:
+
+- The accuracy is about the same as before, not better.
+- The package is larger, because it contains a grammar for each syntax.
+- An error in the code can change how tree-sitter reads other lines, even lines
+  above the error. The tests with
+  [incomplete code](../testing.md#incomplete-code) limit this effect.
+
+Follow these rules to keep the logic easy to maintain:
+
+- Describe a language only with its table. Do not add a condition for one language
+  to the shared code.
+- Do not add a second way to indent a language, such as a fallback.
+- Leave a rare construct as a
+  [known limitation](../testing.md#known-limitations) if it needs complex code.
+
+## How Tab works
+
+```mermaid
+flowchart LR
+    lines["Lines without<br/>their indents"] -->|tree-sitter| tree[Syntax tree]
+    tree -->|start of the line| node[Innermost node<br/>around the line]
+    node -->|rule for the node| decision["Indent relative to<br/>a line above"]
+    node -->|no rule applies| outer[Node around it]
+    outer --> node
+```
+
+- The indent is relative to another line, not to the first column. The other lines
+  of a file can have another style.
+- The parser does not see the indents, so the current indent of a line never
+  affects the result.
+- The rules use the whole file, because code below the line can complete a
+  statement.
+
+[javascript.md](javascript.md) shows the rules as a diagram, with an example.
+`npm run docs:indent-rules` draws the diagrams from the table that the extension
+runs. A test fails if a diagram differs from its table.
+
+## Incomplete code
+
+Code is rarely complete while the user types. tree-sitter puts the parts that it
+does not understand in `ERROR` nodes:
+
+```mermaid
+flowchart LR
+    code["if (a) {<br/>b("] -->|tree-sitter| error["ERROR: if, (a), {, b, ("]
+    error -->|read the brackets in order| open["{ and ( are open"]
+    open --> decision["The next line is one level<br/>deeper than the line of ("]
+```
+
+- An `ERROR` node keeps its tokens in order, so the open brackets, tags, and labels
+  are known. `openings.ts` lists them.
+- The brackets of a pair can be in different `ERROR` nodes. `errorNodes.ts` puts
+  the nodes together first.
+- A blank line has no token. If the code has an error, the extension parses it again
+  with a word in that line.
+- The parser reads a comment or a template string without its end as code. If the
+  characters in `textDelimiters` show that an end can be missing, the extension parses
+  the code again with the end after the last line.
+- Parsing takes most of the time, so code with an error is parsed again only in these
+  two cases. Each line of a long list reads the same parent node, so `openings.ts` and
+  `errorNodes.ts` keep their results for each node.
+
+## Code
+
+The code is in `src/tree-indent/`, and does not know VS Code:
+
+| File | Purpose |
+| --- | --- |
+| `languages/` | The table of each syntax, and the languages that use it |
+| `indentRules.ts` | The type of a table. Its comments explain the fields |
+| `treeIndenter.ts` | The entry point. It parses the lines, and handles strings and comments |
+| `placement.ts` | The rules for complete code |
+| `errorPlacement.ts`, `errorNodes.ts` | The rules for `ERROR` nodes |
+| `openings.ts`, `statements.ts` | The open brackets and the statements around a node |
+| `lineContext.ts`, `syntaxNode.ts` | The types and the positions that the other files share |
+
+`src/syntax/parsers.ts` loads the grammars. `scripts/copyGrammars.js` copies them
+from `node_modules/` to `dist/`. They are WebAssembly files, so every operating
+system uses the same ones. If a grammar does not load, Tab uses the regular
+expressions of VS Code.
+
+## Change a rule
+
+1. Add a sample to `src/test/unit/treeIndenter.test.ts`.
+2. Look at the tree of the sample in the
+   [playground](https://tree-sitter.github.io/tree-sitter/7-playground.html).
+3. Change the table in `src/tree-indent/languages/`.
+4. Run `npm run docs:indent-rules`.
+5. Run `npm test`.
+
+## Add a language
+
+1. Add the grammar to `scripts/copyGrammars.js`.
+2. Create a table in `src/tree-indent/languages/`, or reuse one. Register it in
+   `index.ts`.
+3. Add the table to `src/tools/indentRuleDocuments.ts`, and run
+   `npm run docs:indent-rules`.
+4. Add real code to `src/test/unit/incompleteCode.test.ts`.
+5. Extend the file of the language in `test-fixtures/`.

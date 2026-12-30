@@ -49,10 +49,12 @@
         "check-types": "tsc -p . --noEmit",
         "lint": "eslint src --ext ts --max-warnings 0",
         "docs:state-machines": "npm run compile-tests && node out/tools/writeStateMachineDocuments.js",
-        "test:unit": "mocha --ui tdd \"out/test/unit/*.test.js\"",
-        "test": "npm run test:unit && node ./out/test/runTest.js",
+        "docs:indent-rules": "npm run compile-tests && npm run copy-grammars && node out/tools/writeIndentRuleDocuments.js",
+        "test:unit": "npm run copy-grammars && mocha --ui tdd \"out/test/unit/*.test.js\"",
+        "test:all": "npm run test:unit && node ./out/test/runTest.js",
+        "test": "npm run test:all",
         "pretest:coverage": "npm run pretest",
-        "test:coverage": "npm run test:unit && mcr node ./out/test/runTest.js"
+        "test:coverage": "mcr npm run test:all"
     },
     "devDependencies": {
         "@types/glob": "^7.2.0",

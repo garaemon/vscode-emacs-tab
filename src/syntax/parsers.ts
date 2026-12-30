@@ -1,39 +1,29 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Language, Parser } from 'web-tree-sitter';
+import { BundledGrammar } from '../tree-indent/languages';
 
-/** The grammars that scripts/copyGrammars.js copies to dist/. */
-type BundledGrammar = 'javascript' | 'tsx';
-
-const GRAMMAR_FOR_LANGUAGE: ReadonlyMap<string, BundledGrammar> = new Map([
-  ['javascript', 'javascript'],
-  ['javascriptreact', 'javascript'],
-  ['typescriptreact', 'tsx'],
-]);
-
-const parsers = new Map<BundledGrammar, Promise<Parser | null>>();
+/** The parsers by the filename of their grammar. */
+const parsers = new Map<string, Promise<Parser | null>>();
 
 /**
- * Find the parser of a language. Return null if the language has none, or if WebAssembly does not
- * work here. The first call for a grammar loads its file.
+ * Find the parser of a grammar. Return null if the grammar does not load, for example because
+ * WebAssembly does not work here. The first call for a grammar reads its file.
  */
-export async function findParser(directory: string, languageId: string): Promise<Parser | null> {
-  const grammar = GRAMMAR_FOR_LANGUAGE.get(languageId);
-  if (grammar === undefined) {
-    return null;
-  }
-  const loadingParser = parsers.get(grammar) ?? loadParser(directory, grammar).catch((error) => {
+export async function findParser(
+  directory: string, grammar: BundledGrammar): Promise<Parser | null> {
+  const filename = path.join(directory, `tree-sitter-${grammar}.wasm`);
+  const loadingParser = parsers.get(filename) ?? loadParser(directory, filename).catch((error) => {
     console.error(`vscode-emacs-tab: failed to load the grammar of ${grammar}.`, error);
     return null;
   });
-  parsers.set(grammar, loadingParser);
+  parsers.set(filename, loadingParser);
   return loadingParser;
 }
 
-async function loadParser(directory: string, grammar: BundledGrammar): Promise<Parser> {
+async function loadParser(directory: string, filename: string): Promise<Parser> {
   await Parser.init({ locateFile: () => path.join(directory, 'web-tree-sitter.wasm') });
   const parser = new Parser();
-  parser.setLanguage(await Language.load(
-    await fs.promises.readFile(path.join(directory, `tree-sitter-${grammar}.wasm`))));
+  parser.setLanguage(await Language.load(await fs.promises.readFile(filename)));
   return parser;
 }

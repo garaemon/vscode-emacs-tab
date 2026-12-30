@@ -131,7 +131,8 @@ export const SHELL_MACHINE: IMachine<ShellContext> = {
       },
       {
         name: 'pattern)',
-        match: /\(?(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[@?*+!]\([^)]*\)|[^()"'\\])+\)/,
+        // A pattern starts at its first character, so that the indent of a line has no effect.
+        match: /(?!\s)\(?(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[@?*+!]\([^)]*\)|[^()"'\\])+\)/,
         after: /^$|clause$/,
         action: { kind: 'push', to: 'caseClause', anchor: 'line' },
       },

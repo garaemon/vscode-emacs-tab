@@ -2,8 +2,9 @@
 
 The tests consist of two parts:
 
-- The unit tests check the [state machines](state-machines/README.md) in
-  Node.js. They take about 20 seconds.
+- The unit tests check the [indent rules](syntax-trees/README.md) and the
+  [state machines](state-machines/README.md) in Node.js. They take about 20
+  seconds.
 - The other tests run the `emacs-tab.reindentCurrentLine` command in a real
   VS Code, and compare the text before and after. This document calls running
   the command "pressing Tab".
@@ -44,15 +45,17 @@ places:
 
 Keep these points in mind when you read the numbers:
 
-- The coverage counts only the code that runs in the bundled extension,
-  `dist/extension.js`. A test that imports a function from `src/` and calls it
-  directly does not add to the coverage.
+- Each file must reach 80 % in every column, and so must the total. A lower
+  number fails the command and CI. The end of the output names the files.
+- The unit tests measure the code that decides the indent: `src/indent/`,
+  `src/syntax/`, `src/tree-indent/`, `src/indentDecider.ts`, and
+  `src/indentDecision.ts`. The tests in VS Code do not add to these files.
+- The tests in VS Code measure the other files.
 - The numbers do not include the dependencies.
-- A low number does not fail CI.
 - A covered line is not always a correct line. The tests of the
   [known limitations](#known-limitations) also run code.
 
-[mcr.config.js](../mcr.config.js) holds the settings.
+[mcr.config.js](../mcr.config.js) holds the settings, such as the minimum.
 
 ## Test groups
 
@@ -63,6 +66,7 @@ The tests consist of the following groups:
 | Source files | Does Tab respect well-formed code? | `languages.test.ts` | `test-fixtures/` |
 | Known limitations | Which lines does Tab indent wrongly now? | `languages.test.ts` | `languageLimitations.ts` |
 | Features and bug fixes | Does each feature or fixed issue work? | `extension.test.ts` | In the test |
+| Indent rules | Do the rules for syntax trees work, also in incomplete code? | `src/test/unit/` | See [below](#indent-rules) |
 | State machines | Are the state machines sound? | `src/test/unit/` | See [below](#state-machines) |
 
 The other TypeScript files are in `src/test/suite/`.
@@ -155,7 +159,8 @@ const usage = `
 
 - The selection tests move only the other lines, and compare the whole file.
 - The tests that press Tab on one line skip the lines with this word. Tab still
-  indents a single line inside a string in the languages without a state machine.
+  indents a single line inside a string in the languages without a syntax tree or a
+  state machine.
 
 ### Bundled configurations
 
@@ -186,6 +191,38 @@ A failure lists every wrong line:
 ```text
 line 7: "struct Point {" became "    struct Point {"
 ```
+
+## Indent rules
+
+These checks cover the languages that use [syntax trees](syntax-trees/README.md):
+
+| Check | What it finds | Code |
+| --- | --- | --- |
+| Samples | Wrong indents of single constructs | `treeIndenter.test.ts` |
+| Incomplete code | Lines that lose their indent because of an error | `incompleteCode.test.ts` |
+| Random input | Broken properties, such as a result that depends on the current indent | `properties.test.ts` |
+
+### Incomplete code
+
+```mermaid
+flowchart LR
+    complete[Complete file] -->|break the code around a line| broken[Incomplete file]
+    broken -->|indent the line| result[Indent]
+    result -->|compare| complete
+```
+
+The test takes about 300 lines of real code for each language, and breaks the file
+around each line. `incompleteCode.ts` lists the ways:
+
+- The file ends after the line, or in the middle of it.
+- The line is not finished, but the code below it is there.
+- The line is blank.
+- A closing bracket is missing, around the line or above it.
+- A line above or below has an error.
+
+The line must get the same indent as in the complete file. A few lines cannot, because
+the missing code decides their indent. `minAccuracy` sets the share of the lines
+that must be right, such as 0.99.
 
 ## State machines
 

@@ -1,0 +1,112 @@
+import * as assert from 'assert';
+import * as fs from 'fs';
+import * as path from 'path';
+import { sync as globSync } from 'glob';
+import { DecideIndents, IndentDecision } from '../../indentDecision';
+import { IIncompleteCode, IScenario, SCENARIOS } from './incompleteCode';
+import { createDecider } from './treeDecider';
+
+const REPOSITORY = path.resolve(__dirname, '../../..');
+const MAX_FILE_LENGTH = 30000;
+/** The number of lines that each scenario tries in a language. */
+const SAMPLE_COUNT = 300;
+
+interface ICorpus {
+  readonly languageId: string;
+  /** Patterns of glob. They are relative to the repository. */
+  readonly patterns: readonly string[];
+}
+
+// The packages in node_modules/ are real code, and package-lock.json fixes them.
+const CORPORA: readonly ICorpus[] = [
+  {
+    languageId: 'javascript',
+    patterns: ['test-fixtures/*.js', 'node_modules/{eslint/lib/rules,semver}/**/*.js'],
+  },
+  { languageId: 'javascriptreact', patterns: ['test-fixtures/*.jsx'] },
+  { languageId: 'typescript', patterns: ['test-fixtures/*.ts', 'src/**/*.ts'] },
+  { languageId: 'typescriptreact', patterns: ['test-fixtures/*.tsx'] },
+];
+
+/** A line of a complete file that has the indent which the rules choose. */
+interface ISample {
+  readonly filename: string;
+  readonly lines: readonly string[];
+  readonly line: number;
+  readonly levelWidth: number;
+}
+
+function countSpaces(text: string): number {
+  return text.length - text.trimStart().length;
+}
+
+/** Compute the width of the indent, or return null if the decision keeps the current one. */
+function computeWidth(
+  decision: IndentDecision, lines: readonly string[], levelWidth: number): number | null {
+  return decision.kind !== 'indent' ? null :
+    (decision.baseLine === null ? 0 : countSpaces(lines[decision.baseLine])) +
+      decision.levels * levelWidth + decision.columns;
+}
+
+function findLevelWidth(lines: readonly string[]): number {
+  return Math.min(...lines.map(countSpaces).filter((width) => width > 1));
+}
+
+function listSamples(decide: DecideIndents, filename: string): ISample[] {
+  const text = fs.readFileSync(filename, 'utf8');
+  const lines = text.split(/\r?\n/);
+  if (text.length > MAX_FILE_LENGTH) {
+    return [];
+  }
+  const levelWidth = findLevelWidth(lines);
+  const decisions = decide(lines, 0, lines.length - 1);
+  return [...lines.keys()]
+    .filter((line) => lines[line].trim() !== '' && !/^\s*(?:\/\/|\/?\*)/.test(lines[line]) &&
+      computeWidth(decisions[line], lines, levelWidth) === countSpaces(lines[line]))
+    .map((line) => ({ filename, lines, line, levelWidth }));
+}
+
+function describeCode({ lines, line }: IIncompleteCode, filename: string): string {
+  return `${path.relative(REPOSITORY, filename)}:\n${lines.slice(Math.max(line - 5, 0), line + 1).join('\n')}`;
+}
+
+/** Check that a line gets the indent that it has in the complete file. */
+function checkScenario(
+  decide: DecideIndents, samples: readonly ISample[],
+  { minAccuracy, breakCode }: IScenario): void {
+  const problems: string[] = [];
+  let checkedCount = 0;
+  for (const { filename, lines, line, levelWidth } of samples) {
+    const code = breakCode(lines, line);
+    if (code !== null) {
+      ++checkedCount;
+      const [decision] = decide(code.lines, code.line, code.line);
+      if (computeWidth(decision, code.lines, levelWidth) !== countSpaces(lines[line])) {
+        problems.push(describeCode(code, filename));
+      }
+    }
+  }
+  const accuracy = 1 - problems.length / checkedCount;
+  assert.ok(checkedCount > 0, 'No line fits the scenario.');
+  assert.ok(accuracy >= minAccuracy, `${accuracy} of ${checkedCount}\n${problems.join('\n\n')}`);
+}
+
+for (const { languageId, patterns } of CORPORA) {
+  suite(`Incomplete code: ${languageId}`, function() {
+    this.timeout(60000);
+    const decide = createDecider(languageId);
+    let samples: readonly ISample[] = [];
+
+    suiteSetup(() => {
+      const allSamples = patterns
+        .flatMap((pattern) => globSync(pattern, { cwd: REPOSITORY, absolute: true, nodir: true }))
+        .flatMap((filename) => listSamples(decide, filename));
+      const step = Math.max(allSamples.length / SAMPLE_COUNT, 1);
+      samples = allSamples.filter((_, index) => Math.floor(index % step) === 0);
+    });
+
+    for (const scenario of SCENARIOS) {
+      test(scenario.name, () => checkScenario(decide, samples, scenario));
+    }
+  });
+}

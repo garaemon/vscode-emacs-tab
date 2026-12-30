@@ -1,0 +1,94 @@
+import { IIndentRules } from './indentRules';
+import { ICode, isFirstInLine } from './lineContext';
+import { findOpening } from './openings';
+import { ERROR_TYPE, findChildBefore, ISyntaxNode } from './syntaxNode';
+
+/** Find the statement, or the element of a list, that contains the node. */
+export function findStatement(code: ICode, node: ISyntaxNode): ISyntaxNode {
+  let statement = node;
+  while (statement.parent && !isStatement(code, statement, statement.parent)) {
+    statement = statement.parent;
+  }
+  return statement;
+}
+
+function isStatement(code: ICode, node: ISyntaxNode, parent: ISyntaxNode): boolean {
+  const { rules } = code;
+  return parent.type === ERROR_TYPE ||
+    rules.statementLists.has(parent.type) ||
+    rules.clauses.has(parent.type) ||
+    isTagOrElement(rules, parent) ||
+    findOpening(rules, parent, node.index) !== null ||
+    isControlBody(code, node);
+}
+
+export function isTagOrElement({ elements }: IIndentRules, { type }: ISyntaxNode): boolean {
+  return elements !== null &&
+    [elements.element, elements.openingTag, elements.selfClosingTag].includes(type);
+}
+
+/** @return true if the node is the body of a control statement, and has no braces. */
+export function isControlBody(code: ICode, node: ISyntaxNode): boolean {
+  const { rules, lines } = code;
+  const { parent, start } = node;
+  if (parent === null || !rules.controls.has(parent.type) || !node.isNamed ||
+    rules.statementParts.has(node.type) || lines[start.row][start.column] === '{') {
+    return false;
+  }
+  if (parent.type === 'else_clause') {
+    // "else if" in one line is one header.
+    return !rules.comments.has(node.type) &&
+      (!rules.controls.has(node.type) || isFirstInLine(node));
+  }
+  return ['body', 'consequence'].includes(node.findFieldName() ?? '');
+}
+
+/** Find the last child in front of the index that is not a comment. */
+export function findPreviousChild(
+  { comments }: IIndentRules, parent: ISyntaxNode, index: number): ISyntaxNode | null {
+  return findChildBefore(
+    parent, index, ({ type, isMissing }) => !comments.has(type) && !isMissing);
+}
+
+/**
+ * Find the keyword of the control statement whose header ends in front of the index, such as "if"
+ * after "if (a)". It is for the tokens in an ERROR node.
+ */
+export function findControlKeyword(
+  rules: IIndentRules, parent: ISyntaxNode, index: number): ISyntaxNode | null {
+  const headerEnd = findPreviousChild(rules, parent, index);
+  if (headerEnd === null || !rules.controlHeaderEnds.has(headerEnd.type)) {
+    return null;
+  }
+  if (rules.controlKeywords.has(headerEnd.type)) {
+    return headerEnd;
+  }
+  const headerStart = headerEnd.type === rules.brackets.get('(') ?
+    findOpening(rules, parent, headerEnd.index)?.node : headerEnd;
+  const keyword = headerStart && findPreviousChild(rules, parent, headerStart.index);
+  return keyword && rules.controlKeywords.has(keyword.type) ? keyword : null;
+}
+
+/**
+ * Find the last sibling between the indexes that starts a line. The next statement is as deep as
+ * this one. Return null if an error is in between, because the start of a statement is unclear.
+ */
+export function findSiblingLine(
+  code: ICode, parent: ISyntaxNode, firstIndex: number, index: number): number | null {
+  const siblings = parent.listChildren();
+  for (let siblingIndex = index - 1; siblingIndex >= firstIndex; --siblingIndex) {
+    const sibling = siblings[siblingIndex];
+    if (sibling.type === ERROR_TYPE) {
+      return null;
+    }
+    const isCandidate = (sibling.isNamed || parent.type === ERROR_TYPE) && !sibling.isMissing &&
+      !code.rules.comments.has(sibling.type);
+    // The body of "if (a)" is deeper than the next statement.
+    const isBody = parent.type === ERROR_TYPE &&
+      findControlKeyword(code.rules, parent, sibling.index) !== null;
+    if (isCandidate && !isBody && isFirstInLine(sibling)) {
+      return sibling.start.row;
+    }
+  }
+  return null;
+}
