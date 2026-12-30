@@ -50,6 +50,38 @@ npm test
   lints the working tree. The hook does not run the test suite.
 - Any ESLint finding, including a warning, fails the hook and CI.
 
+## Diagrams
+
+### Documents
+
+Add a diagram when you document a behavior that a reader can see, such as how
+Tab changes a file, or a process with several steps. A reader understands a
+picture faster than a paragraph. The diagrams in
+[docs/testing.md](docs/testing.md) are the model to follow:
+
+- Show the states from left to right, such as original file, press Tab, and
+  unchanged file. Label each arrow with the action.
+- Use a short code example, and highlight the line that matters.
+- Draw one diagram per behavior, and put it directly under the heading of that
+  behavior. Keep the exact conditions in the text.
+- Write a before/after picture of code as an SVG file in `docs/images/`. Use a
+  Mermaid block for a flowchart or a state machine.
+- Give an SVG file a solid background, so that it is readable in the dark theme
+  of GitHub. Describe the picture in its alt text.
+- Render the diagram and look at it before you commit it.
+- Update the diagram in the same pull request as the behavior it shows.
+
+### Pull Request Descriptions
+
+A diagram is recommended, not required, in a pull request description. Add one
+when it shows the change faster than text, such as a file before and after Tab.
+
+- Prefer a Mermaid block or a before/after code block, because GitHub renders
+  both without an image file.
+- To show an SVG file from `docs/images/`, use an absolute URL that contains the
+  commit hash. A relative path does not work in a description.
+- Skip the diagram for a small or obvious change.
+
 ## Existing Code
 
 - Apply the rules to the code you add or change. Do not rewrite unrelated code
