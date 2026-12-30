@@ -43,6 +43,7 @@ npm test
 - `npm test` type-checks, bundles, and lints the code. It then downloads
   VS Code and runs `src/test/suite/` in it.
 - On Linux without a display, run `xvfb-run -a npm test`.
+- `npm run test:coverage` runs the same tests and reports the code coverage.
 - Set `VSCODE_EXECUTABLE_PATH` to test with an installed VS Code.
 - [docs/testing.md](docs/testing.md) explains what the tests check, and how to
   add a language. Update it when you change how the tests work.

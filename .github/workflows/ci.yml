@@ -13,7 +13,10 @@ jobs:
         with:
           node-version: ^22
       - run: npm ci
-      - run: xvfb-run -a npm test
+      - run: xvfb-run -a npm run test:coverage
+        if: runner.os == 'Linux'
+      - name: Show the coverage in the job summary
+        run: cat coverage/coverage-details.md >> "$GITHUB_STEP_SUMMARY"
         if: runner.os == 'Linux'
       - run: npm test
         if: runner.os != 'Linux'

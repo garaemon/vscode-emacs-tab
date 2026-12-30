@@ -19,6 +19,33 @@ npm test
 
 CI runs the same tests on Ubuntu and Windows for every push.
 
+## Measure the code coverage
+
+Run the tests with coverage:
+
+```sh
+npm run test:coverage
+```
+
+The command runs the same tests as `npm test`, and reports the coverage in these
+places:
+
+- The terminal shows a table with the numbers of each file.
+- `coverage/index.html` shows the source code with the lines that no test runs.
+- In CI, the summary page of the Ubuntu job shows the table for every push.
+
+Keep these points in mind when you read the numbers:
+
+- The coverage counts only the code that runs in the bundled extension,
+  `dist/extension.js`. A test that imports a function from `src/` and calls it
+  directly does not add to the coverage.
+- The numbers do not include the dependencies.
+- A low number does not fail CI.
+- A covered line is not always a correct line. The tests of the
+  [known limitations](#known-limitations) also run code.
+
+[mcr.config.js](../mcr.config.js) holds the settings.
+
 ## Test groups
 
 The tests consist of the following groups:
