@@ -34,10 +34,40 @@ jobs:
       - run: npm install -g @vscode/vsce
       - run: vsce package
 
+  # Compares the speed with the base branch. A slow case does not fail the job,
+  # because the times depend on the computer.
+  speed:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Fetch the merge commit of the pull request and its parents. The first
+          # parent is the base branch.
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ^22
+      - name: Compile the pull request
+        run: npm ci && npm run compile-tests && npm run copy-grammars
+      - name: Compile the base branch
+        run: |
+          git worktree add "$RUNNER_TEMP/base" HEAD^1
+          cd "$RUNNER_TEMP/base"
+          npm ci && npm run compile-tests && npm run copy-grammars
+      - run: node out/tools/compareSpeed.js "$RUNNER_TEMP/base" speed-details.md
+      - run: cat speed-details.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: speed-details
+          path: speed-details.md
+
   # A separate job, so that the code of the pull request never runs with
   # permission to write comments.
-  comment-coverage:
-    needs: build
+  comment-reports:
+    needs: [build, speed]
     # The token of a pull request from a fork cannot write comments.
     if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
@@ -46,8 +76,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: coverage-details
-      - name: Create the coverage comment, or update the one of the last push
+          pattern: '*-details'
+          merge-multiple: true
+      # One comment holds both reports, because --edit-last finds only one.
+      - name: Create the comment, or update the one of the last push
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -55,8 +87,19 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BUILD_RESULT: ${{ needs.build.result }}
         run: |
-          if [ "$BUILD_RESULT" != success ]; then
-            printf '\nThe build failed. If a test failed, the numbers can be too low.\n' >> coverage-details.md
+          if [ -f coverage-details.md ]; then
+            cat coverage-details.md >> comment.md
+          else
+            printf 'The build has no coverage report.\n' >> comment.md
           fi
-          printf '\nMeasured at %s.\n' "$HEAD_SHA" >> coverage-details.md
-          gh pr comment "$PULL_REQUEST" --edit-last --create-if-none --body-file coverage-details.md
+          if [ "$BUILD_RESULT" != success ]; then
+            printf '\nThe build failed. If a test failed, the numbers can be too low.\n' >> comment.md
+          fi
+          printf '\n' >> comment.md
+          if [ -f speed-details.md ]; then
+            cat speed-details.md >> comment.md
+          else
+            printf 'The speed could not be measured.\n' >> comment.md
+          fi
+          printf '\nMeasured at %s.\n' "$HEAD_SHA" >> comment.md
+          gh pr comment "$PULL_REQUEST" --edit-last --create-if-none --body-file comment.md
