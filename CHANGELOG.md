@@ -3,6 +3,10 @@ All notable changes to the "vscode-emacs-tab" extension will be documented in th
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.4.1] - 2026-12-29
+### Changed
+- Update the development dependencies which have known vulnerabilities. The behavior of the extension does not change (#82)
+
 ## [0.4.0] - 2026-12-29
 The first stable release with the changes of the pre-release 0.3.0.
 
