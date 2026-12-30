@@ -15,6 +15,11 @@ interface ICorpus {
   readonly languageId: string;
   /** Patterns of glob. They are relative to the repository. */
   readonly patterns: readonly string[];
+  /**
+   * How much lower the accuracy can be than the one of the scenario, from 0 to 1. One wrong line
+   * weighs more in a small corpus.
+   */
+  readonly tolerance: number;
 }
 
 // The packages in node_modules/ are real code, and package-lock.json fixes them.
@@ -22,10 +27,48 @@ const CORPORA: readonly ICorpus[] = [
   {
     languageId: 'javascript',
     patterns: ['test-fixtures/*.js', 'node_modules/{eslint/lib/rules,semver}/**/*.js'],
+    tolerance: 0,
   },
-  { languageId: 'javascriptreact', patterns: ['test-fixtures/*.jsx'] },
-  { languageId: 'typescript', patterns: ['test-fixtures/*.ts', 'src/**/*.ts'] },
-  { languageId: 'typescriptreact', patterns: ['test-fixtures/*.tsx'] },
+  {
+    languageId: 'javascriptreact',
+    patterns: ['test-fixtures/*.jsx'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'typescript',
+    patterns: ['test-fixtures/*.ts', 'src/**/*.ts'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'typescriptreact',
+    patterns: ['test-fixtures/*.tsx'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'go',
+    patterns: ['test-fixtures/*.go', 'node_modules/flatted/**/*.go'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'java',
+    patterns: ['test-fixtures/*.java'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'php',
+    patterns: ['test-fixtures/*.php', 'node_modules/flatted/**/*.php'],
+    tolerance: 0.01,
+  },
+  {
+    languageId: 'rust',
+    patterns: ['test-fixtures/*.rs', 'node_modules/flatted/**/*.rs'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'shellscript',
+    patterns: ['test-fixtures/*.sh'],
+    tolerance: 0.01,
+  },
 ];
 
 /** A line of a complete file that has the indent which the rules choose. */
@@ -73,7 +116,7 @@ function describeCode({ lines, line }: IIncompleteCode, filename: string): strin
 /** Check that a line gets the indent that it has in the complete file. */
 function checkScenario(
   decide: DecideIndents, samples: readonly ISample[],
-  { minAccuracy, breakCode }: IScenario): void {
+  { minAccuracy, breakCode }: IScenario, tolerance: number): void {
   const problems: string[] = [];
   let checkedCount = 0;
   for (const { filename, lines, line, levelWidth } of samples) {
@@ -88,10 +131,10 @@ function checkScenario(
   }
   const accuracy = 1 - problems.length / checkedCount;
   assert.ok(checkedCount > 0, 'No line fits the scenario.');
-  assert.ok(accuracy >= minAccuracy, `${accuracy} of ${checkedCount}\n${problems.join('\n\n')}`);
+  assert.ok(accuracy >= minAccuracy - tolerance, `${accuracy} of ${checkedCount}\n${problems.join('\n\n')}`);
 }
 
-for (const { languageId, patterns } of CORPORA) {
+for (const { languageId, patterns, tolerance } of CORPORA) {
   suite(`Incomplete code: ${languageId}`, function() {
     this.timeout(60000);
     const decide = createDecider(languageId);
@@ -106,7 +149,7 @@ for (const { languageId, patterns } of CORPORA) {
     });
 
     for (const scenario of SCENARIOS) {
-      test(scenario.name, () => checkScenario(decide, samples, scenario));
+      test(scenario.name, () => checkScenario(decide, samples, scenario, tolerance));
     }
   });
 }

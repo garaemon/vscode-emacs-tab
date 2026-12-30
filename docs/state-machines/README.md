@@ -3,12 +3,11 @@
 A state machine decides the indent for these languages:
 
 - C, C++, Objective-C, CUDA, and HLSL
-- Java, C#, Go, Rust, Dart, Swift, Groovy, and PHP
-- Shell scripts
+- C#, Dart, Swift, and Groovy
 
-JavaScript and TypeScript use [syntax trees](../syntax-trees/README.md) instead.
-The languages above will move there too, and the state machines will go away. The
-other languages still use the regular expressions of VS Code.
+Some other languages use [syntax trees](../syntax-trees/README.md) instead. The languages
+above will move there too, and the state machines will go away. All the
+remaining languages use the regular expressions of VS Code.
 
 ## Diagrams
 
@@ -56,38 +55,6 @@ stateDiagram-v2
 
 <!-- end diagram: cpp -->
 
-### Java
-
-[java.md](java.md) lists the tokens that leave each state.
-
-<!-- begin diagram: java -->
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "any state with code" as anyCode
-    [*] --> file
-    anyCode --> blockComment: #47;#42;
-    anyCode --> textBlock: #34;#34;#34;
-    anyCode --> singleQuoted: #39;
-    anyCode --> doubleQuoted: #34;
-    anyCode --> switchBody: switch #123;
-    anyCode --> parentheses: #40;
-    anyCode --> brackets: #91;
-    anyCode --> typeArguments: #60; at the end of a line
-    anyCode --> list: #61; #123;
-    anyCode --> block: declaration #123;<br/>#123;
-    list --> list: #123;
-    parentheses --> list: #123;
-    brackets --> list: #123;
-    typeArguments --> list: #123;
-    switchBody --> caseLabel: case
-    caseLabel --> caseBody: end of the label
-    caseBody --> caseLabel: case
-```
-
-<!-- end diagram: java -->
-
 ### C#
 
 [csharp.md](csharp.md) lists the tokens that leave each state.
@@ -126,64 +93,6 @@ stateDiagram-v2
 ```
 
 <!-- end diagram: csharp -->
-
-### Go
-
-[go.md](go.md) lists the tokens that leave each state.
-
-<!-- begin diagram: go -->
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "any state with code" as anyCode
-    [*] --> file
-    anyCode --> blockComment: #47;#42;
-    anyCode --> rawString: #96;
-    anyCode --> singleQuoted: #39;
-    anyCode --> doubleQuoted: #34;
-    anyCode --> switchBody: switch #123;
-    anyCode --> parentheses: #40;
-    anyCode --> brackets: #91;
-    anyCode --> typeArguments: #60; at the end of a line
-    anyCode --> block: declaration #123;<br/>#123;
-    list --> list: #123;
-    parentheses --> list: #123;
-    brackets --> list: #123;
-    typeArguments --> list: #123;
-    switchBody --> caseLabel: case
-    caseLabel --> caseBody: end of the label
-    caseBody --> caseLabel: case
-```
-
-<!-- end diagram: go -->
-
-### Rust
-
-[rust.md](rust.md) lists the tokens that leave each state.
-
-<!-- begin diagram: rust -->
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "any state with code" as anyCode
-    [*] --> file
-    anyCode --> blockComment: #47;#42;
-    anyCode --> rawString: r#35;#34;
-    anyCode --> string: #34;
-    anyCode --> parentheses: #40;
-    anyCode --> brackets: #91;
-    anyCode --> typeArguments: #60; at the end of a line
-    anyCode --> block: #123;
-    list --> list: #123;
-    parentheses --> list: #123;
-    brackets --> list: #123;
-    typeArguments --> list: #123;
-    blockComment --> blockComment: #47;#42;
-```
-
-<!-- end diagram: rust -->
 
 ### Dart
 
@@ -287,87 +196,6 @@ stateDiagram-v2
 ```
 
 <!-- end diagram: groovy -->
-
-### PHP
-
-[php.md](php.md) lists the tokens that leave each state.
-The machine reads the HTML around the code, but does not indent it. The
-extension uses the rules of VS Code for the lines of HTML.
-
-<!-- begin diagram: php -->
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "any state with code" as anyCode
-    [*] --> document
-    anyCode --> html: #63;#62;
-    anyCode --> blockComment: #47;#42;
-    anyCode --> hereDocument: #60;#60;#60;
-    anyCode --> singleQuotedLines: #39;
-    anyCode --> doubleQuotedLines: #34;
-    anyCode --> alternativeBlock: if #40;#41;#58;
-    anyCode --> switchBody: switch #123;
-    anyCode --> parentheses: #40;
-    anyCode --> brackets: #91;
-    anyCode --> typeArguments: #60; at the end of a line
-    anyCode --> list: #61; #123;
-    anyCode --> block: declaration #123;<br/>#123;
-    list --> list: #123;
-    parentheses --> list: #123;
-    brackets --> list: #123;
-    typeArguments --> list: #123;
-    switchBody --> caseLabel: case
-    caseLabel --> caseBody: end of the label
-    caseBody --> caseLabel: case
-    document --> file: #60;#63;php
-```
-
-<!-- end diagram: php -->
-
-### Shell scripts
-
-[shell.md](shell.md) lists the tokens that leave each state.
-
-<!-- begin diagram: shell -->
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "any state with code" as anyCode
-    [*] --> file
-    anyCode --> escapedQuoted: #36;#39;
-    anyCode --> singleQuoted: #39;
-    anyCode --> doubleQuoted: #34;
-    anyCode --> arithmetic: #36;#40;#40;<br/>#40;#40;
-    anyCode --> parentheses: #36;#40;<br/>#40;
-    anyCode --> backquotes: #96;
-    anyCode --> parameter: #36;#123;
-    anyCode --> hereDocument: #60;#60;#45;<br/>#60;#60;
-    anyCode --> header: if#44; while#44; for<br/>if#44; while#44; for after an operator
-    anyCode --> caseHeader: case<br/>case after an operator
-    anyCode --> braces: #123;<br/>#123; after an operator<br/>function #123;
-    header --> body: then#44; do
-    body --> header: elif
-    body --> body: else
-    caseHeader --> caseItems: in
-    caseItems --> caseClause: pattern#41;
-    arithmetic --> arithmeticGroup: #40;
-    arithmeticGroup --> arithmeticGroup: #40;
-    parameter --> escapedQuoted: #36;#39;
-    parameter --> singleQuoted: #39;
-    parameter --> doubleQuoted: #34;
-    parameter --> arithmetic: #36;#40;#40;
-    parameter --> parentheses: #36;#40;
-    parameter --> backquotes: #96;
-    parameter --> parameter: #36;#123;
-    doubleQuoted --> arithmetic: #36;#40;#40;
-    doubleQuoted --> parentheses: #36;#40;
-    doubleQuoted --> backquotes: #96;
-    doubleQuoted --> parameter: #36;#123;
-```
-
-<!-- end diagram: shell -->
 
 ## How Tab works
 

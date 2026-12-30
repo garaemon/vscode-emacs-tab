@@ -4,11 +4,6 @@ import * as path from 'path';
 import { sync as globSync } from 'glob';
 import { CPP_MACHINE } from '../../indent/languages/c';
 import { CSHARP_MACHINE } from '../../indent/languages/csharp';
-import { GO_MACHINE } from '../../indent/languages/go';
-import { JAVA_MACHINE } from '../../indent/languages/java';
-import { PHP_MACHINE } from '../../indent/languages/php';
-import { RUST_MACHINE } from '../../indent/languages/rust';
-import { SHELL_MACHINE } from '../../indent/languages/shell';
 import { advanceLine, createScanState, IScanState } from '../../indent/lineScanner';
 import { hasStatements, IMachine } from '../../indent/machine';
 import { createParser, Grammar, ILineContext, listLineContexts } from './syntaxTree';
@@ -34,23 +29,8 @@ const CORPORA: readonly ICorpus[] = [
     minFileCount: 2,
   },
   {
-    grammar: 'rust',
-    machine: RUST_MACHINE,
-    patterns: ['test-fixtures/*.rs', 'node_modules/**/*.rs'],
-    minFileCount: 2,
-  },
-  {
-    grammar: 'bash',
-    machine: SHELL_MACHINE,
-    patterns: ['test-fixtures/*.sh', '.husky/*'],
-    minFileCount: 1,
-  },
-  {
     grammar: 'c-sharp', machine: CSHARP_MACHINE, patterns: ['test-fixtures/*.cs'], minFileCount: 1,
   },
-  { grammar: 'go', machine: GO_MACHINE, patterns: ['test-fixtures/*.go'], minFileCount: 1 },
-  { grammar: 'java', machine: JAVA_MACHINE, patterns: ['test-fixtures/*.java'], minFileCount: 1 },
-  { grammar: 'php', machine: PHP_MACHINE, patterns: ['test-fixtures/*.php'], minFileCount: 1 },
 ];
 
 // The summaries of these contexts do not tell what closes them.
@@ -76,11 +56,9 @@ function findDifferences(
   lines.forEach((text, line) => {
     const actual = JSON.stringify(describeState(machine, state));
     const expected = JSON.stringify(expectedContexts[line]);
-    // The grammars have no consistent nodes for a directive in several lines, and for the HTML
-    // around PHP.
+    // The grammars have no consistent nodes for a directive in several lines.
     const { context } = state.frames[state.frames.length - 1];
-    if (actual !== expected &&
-      !['directive', 'markup'].includes(machine.contexts[context].holds)) {
+    if (actual !== expected && machine.contexts[context].holds !== 'directive') {
       differences.push(`line ${line + 1}: ${actual} instead of ${expected}`);
     }
     state = advanceLine(machine, state, text, line);

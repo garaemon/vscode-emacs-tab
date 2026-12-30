@@ -6,13 +6,13 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const RUNTIME = 'node_modules/web-tree-sitter';
 const GRAMMARS = 'node_modules/@vscode/tree-sitter-wasm';
+const LANGUAGES = ['bash', 'go', 'java', 'javascript', 'php', 'rust', 'tsx', 'typescript'];
 
 const TARGET_FOR_SOURCE = {
   [`${RUNTIME}/web-tree-sitter.wasm`]: 'web-tree-sitter.wasm',
   [`${RUNTIME}/LICENSE`]: 'web-tree-sitter.LICENSE.txt',
-  [`${GRAMMARS}/wasm/tree-sitter-javascript.wasm`]: 'tree-sitter-javascript.wasm',
-  [`${GRAMMARS}/wasm/tree-sitter-tsx.wasm`]: 'tree-sitter-tsx.wasm',
-  [`${GRAMMARS}/wasm/tree-sitter-typescript.wasm`]: 'tree-sitter-typescript.wasm',
+  ...Object.fromEntries(LANGUAGES.map((language) => `tree-sitter-${language}.wasm`)
+    .map((filename) => [`${GRAMMARS}/wasm/${filename}`, filename])),
   [`${GRAMMARS}/LICENSE`]: 'tree-sitter-wasm.LICENSE.txt',
 };
 

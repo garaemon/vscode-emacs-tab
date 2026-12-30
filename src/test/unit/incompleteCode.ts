@@ -45,7 +45,7 @@ function findClosingLine(lines: readonly string[], line: number): number | null 
 /** @return true if the user can open a new line above the line to add a statement. */
 function startsStatement(lines: readonly string[], line: number): boolean {
   return line > 0 && /[{;}]\s*$/.test(lines[line - 1]) &&
-    /^\s*(?!(?:else|catch|finally|while|case|default)\b)\w/.test(lines[line]);
+    /^\s*(?!(?:else(?:if)?|end\w+|catch|finally|while|case|default|esac|fi|done|elif)\b)\w/.test(lines[line]);
 }
 
 function breakOtherLine(

@@ -11,6 +11,8 @@ export interface ITextDelimiters {
 export interface IIndentRules {
   /** The closing token of each opening token. The lines between them are one level deeper. */
   readonly brackets: ReadonlyMap<string, string>;
+  /** The tokens between two parts with brackets, such as "else" between "then" and "fi". */
+  readonly bracketSeparators: ReadonlyMap<string, string>;
   /** The nodes whose "<" and ">" are brackets, not operators. */
   readonly angleBrackets: ReadonlySet<string>;
   /** The nodes that hold statements without brackets around them. */
@@ -19,6 +21,12 @@ export interface IIndentRules {
   readonly clauses: ReadonlyMap<string, string>;
   /** The start of a line with the label of a clause. */
   readonly clauseStart: RegExp;
+  /** How much deeper than the "switch" its clauses are. */
+  readonly clauseLevels: 0 | 1;
+  /** The tokens that end a clause in front of the next label, such as ";;". */
+  readonly clauseEnds: ReadonlySet<string>;
+  /** The start of a line that is as deep as the block around it, such as a label for "goto". */
+  readonly outdentedStart: RegExp | null;
   /** The statements whose body can be a statement without brackets, such as "if (a)". */
   readonly controls: ReadonlySet<string>;
   /** The tokens and nodes that end the header of a control. The body follows. */
@@ -40,6 +48,10 @@ export interface IIndentRules {
   readonly comments: ReadonlySet<string>;
   /** The nodes whose lines keep their indent, because it is a part of the program. */
   readonly texts: ReadonlySet<string>;
+  /** The nodes whose code the parser does not read, such as the arguments of a macro in Rust. */
+  readonly tokenLists: ReadonlySet<string>;
+  /** The nodes with code in another language, such as HTML in PHP. These rules do not apply. */
+  readonly markups: ReadonlySet<string>;
   /** The comments and strings that can have several lines, in case the code lacks an end. */
   readonly textDelimiters: readonly ITextDelimiters[];
   /** The elements of JSX. null if the language has none. */
