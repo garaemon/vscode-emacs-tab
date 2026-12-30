@@ -85,9 +85,6 @@ class IndentationRule {
   private indentNextLinePattern: RegExp | null = null;
 
   public constructor(config: IIndentationRuleConfig) {
-    if (!config) {
-      return;
-    }
     if (config.unIndentedLinePattern) {
       this.unIndentedLinePattern =
         createRegExp(config.unIndentedLinePattern);
@@ -284,8 +281,8 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
   } else if (debug) {
     const [previousLine, currentLine] = getPreviousAndCurrentLine(
       (line) => editor.document.lineAt(line).text, editor.selection.active.line);
-    vscode.window.showInformationMessage(convertIndentActionToString(
-      estimateIndentAction(previousLine, currentLine, langConfig)));
+    vscode.window.showInformationMessage(
+      NAME_FOR_INDENT_ACTION[estimateIndentAction(previousLine, currentLine, langConfig)]);
   } else if (editor.selection.isEmpty) {
     await reindentCurrentLine(editor, langConfig);
   } else {
@@ -305,24 +302,12 @@ export function activate(context: vscode.ExtensionContext) {
       'emacs-tab.debugEstimateIndentLevel', () => runReindentCurrentLineCommand(true)));
 }
 
-/**
- * Convert vscode.IndentAction to string.
- * @param {vscode.IndentAction} action
- * @return {string}
- */
-function convertIndentActionToString(action: vscode.IndentAction): string {
-  if (action === vscode.IndentAction.Indent) {
-    return 'Indent';
-  } else if (action === vscode.IndentAction.IndentOutdent) {
-    return 'IndentOutdent';
-  } else if (action === vscode.IndentAction.Outdent) {
-    return 'Outdent';
-  } else if (action === vscode.IndentAction.None) {
-    return 'Keep';
-  } else {
-    return '';
-  }
-}
+const NAME_FOR_INDENT_ACTION: Readonly<Record<vscode.IndentAction, string>> = {
+  [vscode.IndentAction.Indent]: 'Indent',
+  [vscode.IndentAction.IndentOutdent]: 'IndentOutdent',
+  [vscode.IndentAction.Outdent]: 'Outdent',
+  [vscode.IndentAction.None]: 'Keep',
+};
 
 function convertIndentDecisionToString(decision: IndentDecision): string {
   switch (decision.kind) {

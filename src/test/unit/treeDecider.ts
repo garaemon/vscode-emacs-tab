@@ -1,26 +1,30 @@
-import { Parser } from 'web-tree-sitter';
+import * as path from 'path';
+import { findIndentDecider } from '../../indentDecider';
 import { DecideIndents } from '../../indentDecision';
-import { BundledGrammar, RULES_FOR_LANGUAGE } from '../../tree-indent/languages';
-import { decideIndentsWithTree } from '../../tree-indent/treeIndenter';
-import { createParser } from './syntaxTree';
+import { RULES_FOR_LANGUAGE } from '../../tree-indent/languages';
 
-const parsers = new Map<BundledGrammar, Parser>();
+/** The directory with the grammars that the extension loads. */
+export const GRAMMAR_DIRECTORY = path.resolve(__dirname, '../../../dist');
+
+const deciders = new Map<string, DecideIndents>();
 
 // Mocha defines the tests before it runs them, so only a hook can wait for the grammars.
 suiteSetup(async () => {
-  for (const { grammar } of RULES_FOR_LANGUAGE.values()) {
-    parsers.set(grammar, parsers.get(grammar) ?? await createParser(grammar));
+  for (const languageId of RULES_FOR_LANGUAGE.keys()) {
+    const decideIndents = await findIndentDecider(GRAMMAR_DIRECTORY, languageId);
+    if (decideIndents !== null) {
+      deciders.set(languageId, decideIndents);
+    }
   }
 });
 
 /** Create the decider that the extension uses for the language. Only a running test can call it. */
 export function createDecider(languageId: string): DecideIndents {
   return (lines, firstLine, lastLine) => {
-    const languageRules = RULES_FOR_LANGUAGE.get(languageId);
-    const parser = languageRules && parsers.get(languageRules.grammar);
-    if (languageRules === undefined || parser === undefined) {
-      throw new Error(`There is no parser for ${languageId}.`);
+    const decideIndents = deciders.get(languageId);
+    if (decideIndents === undefined) {
+      throw new Error(`There is no grammar for ${languageId}. Run "npm run copy-grammars".`);
     }
-    return decideIndentsWithTree(parser, languageRules.rules, lines, firstLine, lastLine);
+    return decideIndents(lines, firstLine, lastLine);
   };
 }
