@@ -1,7 +1,9 @@
 import * as assert from 'assert';
+import { performance } from 'perf_hooks';
+import { findParser } from '../../syntax/parsers';
 import { reindentLines } from './indentLines';
 import { COMMON_SAMPLES, defineSampleTests } from './samples';
-import { createDecider } from './treeDecider';
+import { createDecider, GRAMMAR_DIRECTORY } from './treeDecider';
 
 for (const languageId of ['javascript', 'typescript', 'typescriptreact']) {
   suite(`Tree indent: common syntax in ${languageId}`, () => {
@@ -258,4 +260,44 @@ suite('Tree indent: code that ends too early', () => {
       code: '{\n    a = <b>\n        <c>\n            d\n        </c>\n        <e\n            f\n        />\n        {g(',
     },
   ]);
+});
+
+suite('Tree indent: speed', () => {
+  const lineCount = 5000;
+  // The work took over 3 seconds when each line read the whole list, and takes about 0.1 now.
+  const maxMilliseconds = 1500;
+
+  function measureDecisions(lines: readonly string[]): number {
+    const decideIndents = createDecider('typescript');
+    const startTime = performance.now();
+    decideIndents(lines, 0, lines.length - 1);
+    return performance.now() - startTime;
+  }
+
+  test('decides a long list in linear time', () => {
+    const lines = ['const a = [', ...Array<string>(lineCount).fill('{ b: [1] },'), '];'];
+    assert.ok(measureDecisions(lines) < maxMilliseconds);
+  });
+
+  test('decides a long list without its end in linear time', () => {
+    const lines = ['f([', ...Array<string>(lineCount).fill('{ b: 1 },')];
+    assert.ok(measureDecisions(lines) < maxMilliseconds);
+  });
+
+  test('parses code with an error only once', async () => {
+    const parser = await findParser(GRAMMAR_DIRECTORY, 'typescript');
+    assert.ok(parser);
+    const parseCode = parser.parse;
+    let parseCount = 0;
+    parser.parse = (...parameters) => {
+      ++parseCount;
+      return parseCode.apply(parser, parameters);
+    };
+    try {
+      createDecider('typescript')(['/* a */', 'b = `c`;', 'if (d(e {', 'f();'], 3, 3);
+    } finally {
+      parser.parse = parseCode;
+    }
+    assert.strictEqual(parseCount, 1);
+  });
 });

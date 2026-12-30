@@ -75,9 +75,12 @@ flowchart LR
   the nodes together first.
 - A blank line has no token. If the code has an error, the extension parses it again
   with a word in that line.
-- The parser reads a comment or a template string without its end as code. If the code
-  has an error, the extension adds each token of `textClosers` after the last line. If
-  that token ends a comment or a string, the extension uses this tree.
+- The parser reads a comment or a template string without its end as code. If the
+  characters in `textDelimiters` show that an end can be missing, the extension parses
+  the code again with the end after the last line.
+- Parsing takes most of the time, so code with an error is parsed again only in these
+  two cases. Each line of a long list reads the same parent node, so `openings.ts` and
+  `errorNodes.ts` keep their results for each node.
 
 ## Code
 

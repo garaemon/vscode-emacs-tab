@@ -1,7 +1,7 @@
 import { IPlace } from '../indentDecision';
 import { IIndentRules } from './indentRules';
 import { findOpening } from './openings';
-import { findPosition, IPoint, isBefore, ISyntaxNode } from './syntaxNode';
+import { findPosition, IPoint, isBefore, ISyntaxNode, listChildrenInFront } from './syntaxNode';
 
 /** The code that the rules read. */
 export interface ICode {
@@ -11,6 +11,14 @@ export interface ICode {
   readonly lines: readonly string[];
   /** Place another line. It has to be above the line that asks. */
   readonly placeLine: (line: number) => IPlacement;
+  /** The progress of findContinuationLine, by the statement and its first line. */
+  readonly continuationSearches: Map<string, IContinuationSearch>;
+}
+
+/** The lines in front of `nextLine` are done. The last one of the statement is `lastLine`. */
+export interface IContinuationSearch {
+  readonly nextLine: number;
+  readonly lastLine: number | null;
 }
 
 /** Where a line belongs, and the statement that it continues. */
@@ -26,14 +34,20 @@ export interface IPlacement {
  */
 export function findContinuationLine(
   code: ICode, statementId: number, firstLine: number, line: number): number | null {
-  let continuationLine: number | null = null;
-  for (let previousLine = firstLine + 1; previousLine < line; ++previousLine) {
-    if (code.lines[previousLine] !== '' &&
-      code.placeLine(previousLine).continuedNodeId === statementId) {
-      continuationLine = previousLine;
-    }
+  const key = `${statementId}:${firstLine}`;
+  const knownSearch = code.continuationSearches.get(key);
+  let search: IContinuationSearch = knownSearch && knownSearch.nextLine <= line ?
+    knownSearch : { nextLine: firstLine + 1, lastLine: null };
+  while (search.nextLine < line) {
+    // Placing a line starts the same search, so it needs the progress up to that line.
+    code.continuationSearches.set(key, search);
+    const { nextLine, lastLine } = search;
+    const isContinuation = code.lines[nextLine] !== '' &&
+      code.placeLine(nextLine).continuedNodeId === statementId;
+    search = { nextLine: nextLine + 1, lastLine: isContinuation ? nextLine : lastLine };
   }
-  return continuationLine;
+  code.continuationSearches.set(key, search);
+  return search.lastLine;
 }
 
 export function isFirstInLine({ start }: ISyntaxNode): boolean {
@@ -58,8 +72,7 @@ function findClosedPoint(code: ICode, point: IPoint): IPoint | null {
     if (start !== null && start.row < point.row) {
       return start;
     }
-    pendingNodes.push(...node.listChildren().filter((child) =>
-      isBefore(child.start, point) && child.end.row >= point.row));
+    pendingNodes.push(...listChildrenInFront(node, point));
   }
   return null;
 }

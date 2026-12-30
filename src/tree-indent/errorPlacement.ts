@@ -2,7 +2,7 @@ import { IIndentRules } from './indentRules';
 import { findAnchorLine, findContinuationLine, ICode, IPlacement } from './lineContext';
 import { IOpening, listOpenings } from './openings';
 import { findControlKeyword, findPreviousChild, findSiblingLine } from './statements';
-import { IPosition, ISyntaxNode } from './syntaxNode';
+import { findChildBefore, IPosition, ISyntaxNode } from './syntaxNode';
 
 /**
  * Place a line in an ERROR node. The parser found no structure there, so only the tokens in front
@@ -112,10 +112,11 @@ function placeElse(
 function findLastToken(node: ISyntaxNode): ISyntaxNode {
   let token = node;
   for (;;) {
-    const children = token.listChildren().filter(({ isMissing }) => !isMissing);
-    if (children.length === 0) {
+    const lastChild =
+      findChildBefore(token, token.listChildren().length, ({ isMissing }) => !isMissing);
+    if (lastChild === null) {
       return token;
     }
-    token = children[children.length - 1];
+    token = lastChild;
   }
 }

@@ -8,7 +8,7 @@ import {
   findPreviousChild, findSiblingLine, findStatement, isControlBody, isTagOrElement,
 } from './statements';
 import {
-  ERROR_TYPE, findOutermostPosition, IPosition, ISyntaxNode, moveOutward,
+  ERROR_TYPE, findChildFrom, findOutermostPosition, IPosition, ISyntaxNode, moveOutward,
 } from './syntaxNode';
 
 type PlaceAtPosition = (code: ICode, position: IPosition, line: number) => IPlacement | null;
@@ -166,8 +166,7 @@ function placeControlBody(
 function placeStatementPart(
   code: ICode, { parent, index, child }: IPosition, line: number): IPlacement | null {
   const { rules } = code;
-  const nextChild = parent.listChildren().slice(index)
-    .find(({ type }) => !rules.comments.has(type));
+  const nextChild = findChildFrom(parent, index, ({ type }) => !rules.comments.has(type));
   if (nextChild && rules.statementParts.has(nextChild.type)) {
     return createPlacement(findAnchorLine(code, parent.start), 0);
   }
@@ -218,6 +217,6 @@ function findExpressionBracket({ rules }: ICode, { parent, index }: ISyntaxNode)
 
 /** A comment or a blank line after the last child does not continue the node. */
 function hasNextChild({ rules }: ICode, { parent, index }: IPosition): boolean {
-  return parent.listChildren().slice(index)
-    .some(({ type, isMissing }) => !isMissing && !rules.comments.has(type));
+  return findChildFrom(
+    parent, index, ({ type, isMissing }) => !isMissing && !rules.comments.has(type)) !== null;
 }

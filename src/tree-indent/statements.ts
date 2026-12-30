@@ -1,7 +1,7 @@
 import { IIndentRules } from './indentRules';
 import { ICode, isFirstInLine } from './lineContext';
 import { findOpening } from './openings';
-import { ERROR_TYPE, ISyntaxNode } from './syntaxNode';
+import { ERROR_TYPE, findChildBefore, ISyntaxNode } from './syntaxNode';
 
 /** Find the statement, or the element of a list, that contains the node. */
 export function findStatement(code: ICode, node: ISyntaxNode): ISyntaxNode {
@@ -46,9 +46,8 @@ export function isControlBody(code: ICode, node: ISyntaxNode): boolean {
 /** Find the last child in front of the index that is not a comment. */
 export function findPreviousChild(
   { comments }: IIndentRules, parent: ISyntaxNode, index: number): ISyntaxNode | null {
-  const children = parent.listChildren().slice(0, index)
-    .filter(({ type, isMissing }) => !comments.has(type) && !isMissing);
-  return children[children.length - 1] ?? null;
+  return findChildBefore(
+    parent, index, ({ type, isMissing }) => !comments.has(type) && !isMissing);
 }
 
 /**
@@ -76,8 +75,9 @@ export function findControlKeyword(
  */
 export function findSiblingLine(
   code: ICode, parent: ISyntaxNode, firstIndex: number, index: number): number | null {
-  const siblings = parent.listChildren().slice(firstIndex, index).reverse();
-  for (const sibling of siblings) {
+  const siblings = parent.listChildren();
+  for (let siblingIndex = index - 1; siblingIndex >= firstIndex; --siblingIndex) {
+    const sibling = siblings[siblingIndex];
     if (sibling.type === ERROR_TYPE) {
       return null;
     }

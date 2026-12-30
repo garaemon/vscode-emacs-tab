@@ -22,17 +22,25 @@ export function findOpening(
   return openings[openings.length - 1] ?? null;
 }
 
+/**
+ * The openings in front of each child. Each line in a list asks for them, so reading all children
+ * again would take seconds in a list with thousands of lines.
+ */
+const openingsByParent = new WeakMap<ISyntaxNode, (readonly IOpening[])[]>();
+
 /** List the openings among the first children of the node. The outermost one comes first. */
 export function listOpenings(
   rules: IIndentRules, parent: ISyntaxNode, index: number): readonly IOpening[] {
   const readChild = parent.type === ERROR_TYPE ? readErrorChild : readBracket;
-  let openings: readonly IOpening[] = [];
-  parent.listChildren().slice(0, index).forEach((child) => {
-    if (!child.isMissing) {
-      openings = readChild(rules, openings, child);
-    }
-  });
-  return openings;
+  const children = parent.listChildren();
+  const openingsByIndex = openingsByParent.get(parent) ?? [[]];
+  openingsByParent.set(parent, openingsByIndex);
+  while (openingsByIndex.length <= index) {
+    const child = children[openingsByIndex.length - 1];
+    const openings = openingsByIndex[openingsByIndex.length - 1];
+    openingsByIndex.push(child.isMissing ? openings : readChild(rules, openings, child));
+  }
+  return openingsByIndex[index];
 }
 
 /** Leave the innermost opening that the token closes, and the unclosed ones in it. */

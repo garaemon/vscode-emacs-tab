@@ -1,6 +1,6 @@
 import { Parser } from 'web-tree-sitter';
 import { decideCommentIndent, IndentDecision } from '../indentDecision';
-import { IIndentRules } from './indentRules';
+import { IIndentRules, ITextDelimiters } from './indentRules';
 import { ICode, IPlacement } from './lineContext';
 import { placeLine } from './placement';
 import { createSyntaxNode, findPosition, isBefore, ISyntaxNode, moveOutward } from './syntaxNode';
@@ -20,33 +20,50 @@ export function decideIndentsWithTree(
   // The indent of a line must not affect its decision, so the parser does not see it. The error
   // recovery of tree-sitter counts the spaces that it skips.
   const flatLines = lines.map((line) => line.trimStart());
-  return withTree(parser, flatLines, (root, hasError) => hasError ?
-    decideInIncompleteCode(parser, rules, flatLines, lines, lineNumbers) :
-    decideWithRoot(createCode(rules, root, flatLines), lines, lineNumbers));
+  const isBlank = firstLine === lastLine && flatLines[firstLine] === '';
+  return withTree(parser, flatLines, (root, hasError) => {
+    const decisions = hasError ?
+      decideWithUnclosedText(parser, rules, flatLines, lines, lineNumbers) : null;
+    if (decisions !== null) {
+      return decisions;
+    }
+    if (hasError && isBlank) {
+      // An ERROR node often ends before a blank line, so the parser needs a token there.
+      const filledLines = flatLines.map((text, line) => line === firstLine ? PLACEHOLDER : text);
+      return withTree(parser, filledLines, (filledRoot) =>
+        decideWithRoot(createCode(rules, filledRoot, filledLines), lines, lineNumbers));
+    }
+    return decideWithRoot(createCode(rules, root, flatLines), lines, lineNumbers);
+  });
 }
 
-function decideInIncompleteCode(
+/**
+ * Decide the indents if a comment or a string lacks its end. The parser reads it as code, unless
+ * the end follows the last line. Return null if the code has no such text.
+ */
+function decideWithUnclosedText(
   parser: Parser, rules: IIndentRules, flatLines: readonly string[], lines: readonly string[],
-  lineNumbers: readonly number[]): IndentDecision[] {
-  const [firstLine] = lineNumbers;
-  const isBlank = lineNumbers.length === 1 && flatLines[firstLine] === '';
-  // An ERROR node often ends before a blank line, so the parser needs a token there.
-  const filledLines = isBlank ?
-    flatLines.map((text, line) => line === firstLine ? PLACEHOLDER : text) : flatLines;
-  for (const closer of rules.textClosers) {
-    // The parser reads an unclosed comment as code, unless its end follows the last line.
-    const closedLines = [...filledLines, closer];
-    const decisions = withTree(parser, closedLines, (root) => {
-      const code = createCode(rules, root, closedLines);
-      return findTextAround(code, filledLines.length) === null ?
-        null : decideWithRoot(code, lines, lineNumbers);
-    });
+  lineNumbers: readonly number[]): IndentDecision[] | null {
+  for (const delimiters of rules.textDelimiters) {
+    const closedLines = [...flatLines, delimiters.closer];
+    const decisions = canBeUnclosed(delimiters, flatLines) ?
+      withTree(parser, closedLines, (root) => {
+        const code = createCode(rules, root, closedLines);
+        return findTextAround(code, flatLines.length) === null ?
+          null : decideWithRoot(code, lines, lineNumbers);
+      }) : null;
     if (decisions !== null) {
       return decisions;
     }
   }
-  return withTree(parser, filledLines, (root) =>
-    decideWithRoot(createCode(rules, root, filledLines), lines, lineNumbers));
+  return null;
+}
+
+/** Look at the characters only, because parsing the code again takes longer. */
+function canBeUnclosed({ opener, closer }: ITextDelimiters, lines: readonly string[]): boolean {
+  const code = lines.join('\n');
+  return opener === closer ?
+    code.split(opener).length % 2 === 0 : code.lastIndexOf(opener) > code.lastIndexOf(closer);
 }
 
 function withTree<T>(
@@ -70,6 +87,7 @@ function createCode(
     rules,
     root,
     lines: flatLines,
+    continuationSearches: new Map(),
     placeLine: (line) => {
       const placement = placements.get(line) ?? placeLine(code, line);
       placements.set(line, placement);

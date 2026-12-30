@@ -80,8 +80,8 @@ export function findPosition(root: ISyntaxNode, point: IPoint): IPosition {
   let parent = root;
   for (;;) {
     const children = parent.listChildren();
-    const index = findFirstIndex(
-      children, ({ end, isMissing }) => !isMissing && isBefore(point, end));
+    const index = skipMissingNodes(
+      children, findFirstIndex(children, ({ end }) => isBefore(point, end)));
     const child = children[index];
     if (child === undefined || isBefore(point, child.start)) {
       return { parent, index, child: null, isAtChildStart: false };
@@ -115,9 +115,63 @@ export function findOutermostPosition(root: ISyntaxNode, point: IPoint): IPositi
   }
 }
 
-/** The children do not overlap, so the ends have an order. Missing nodes are empty. */
+/** List the children that end in the row of the point or later, and start before the point. */
+export function listChildrenInFront(parent: ISyntaxNode, point: IPoint): readonly ISyntaxNode[] {
+  const children = parent.listChildren();
+  return children.slice(
+    findFirstIndex(children, ({ end }) => end.row >= point.row),
+    findFirstIndex(children, ({ start }) => !isBefore(start, point)));
+}
+
+/** Find the last child in front of the index that matches. */
+export function findChildBefore(
+  parent: ISyntaxNode, index: number,
+  isMatch: (child: ISyntaxNode) => boolean): ISyntaxNode | null {
+  const children = parent.listChildren();
+  for (let childIndex = index - 1; childIndex >= 0; --childIndex) {
+    if (isMatch(children[childIndex])) {
+      return children[childIndex];
+    }
+  }
+  return null;
+}
+
+/** Find the first child from the index on that matches. */
+export function findChildFrom(
+  parent: ISyntaxNode, index: number,
+  isMatch: (child: ISyntaxNode) => boolean): ISyntaxNode | null {
+  const children = parent.listChildren();
+  for (let childIndex = index; childIndex < children.length; ++childIndex) {
+    if (isMatch(children[childIndex])) {
+      return children[childIndex];
+    }
+  }
+  return null;
+}
+
+/**
+ * Find the first node that is after a point. The siblings have an order, so a binary search works.
+ * A list can have thousands of siblings, and each line of it searches them.
+ */
 function findFirstIndex(
   nodes: readonly ISyntaxNode[], isAfter: (node: ISyntaxNode) => boolean): number {
-  const index = nodes.findIndex(isAfter);
-  return index < 0 ? nodes.length : index;
+  let low = 0;
+  let high = nodes.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (isAfter(nodes[middle])) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return low;
+}
+
+function skipMissingNodes(nodes: readonly ISyntaxNode[], firstIndex: number): number {
+  let index = firstIndex;
+  while (nodes[index]?.isMissing) {
+    ++index;
+  }
+  return index;
 }

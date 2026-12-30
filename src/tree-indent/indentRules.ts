@@ -1,3 +1,9 @@
+/** The tokens around a comment or a string. */
+export interface ITextDelimiters {
+  readonly opener: string;
+  readonly closer: string;
+}
+
 /**
  * How the nodes of a grammar indent the lines in them. The names are the types of nodes. The lines
  * in a node without a rule continue the statement around the node, one level deeper.
@@ -34,8 +40,8 @@ export interface IIndentRules {
   readonly comments: ReadonlySet<string>;
   /** The nodes whose lines keep their indent, because it is a part of the program. */
   readonly texts: ReadonlySet<string>;
-  /** The tokens that end a comment or a string in several lines, in case the code lacks one. */
-  readonly textClosers: readonly string[];
+  /** The comments and strings that can have several lines, in case the code lacks an end. */
+  readonly textDelimiters: readonly ITextDelimiters[];
   /** The elements of JSX. null if the language has none. */
   readonly elements: IElementRules | null;
   /** The tokens that the next line continues, for code with an error. */
