@@ -198,7 +198,7 @@ These checks cover the languages that use [syntax trees](syntax-trees/README.md)
 
 | Check | What it finds | Code |
 | --- | --- | --- |
-| Samples | Wrong indents of single constructs | `treeIndenter.test.ts` |
+| Samples | Wrong indents of single constructs | `treeIndenter.test.ts`, `treeLanguages.test.ts` |
 | Incomplete code | Lines that lose their indent because of an error | `incompleteCode.test.ts` |
 | Random input | Broken properties, such as a result that depends on the current indent | `properties.test.ts` |
 
@@ -222,7 +222,7 @@ around each line. `incompleteCode.ts` lists the ways:
 
 The line must get the same indent as in the complete file. A few lines cannot, because
 the missing code decides their indent. `minAccuracy` sets the share of the lines
-that must be right, such as 0.99.
+that must be right, such as 0.99. `tolerance` lowers it for a language with little code.
 
 ## State machines
 
@@ -252,6 +252,9 @@ For example, Tab does not indent the children of XML elements.
 `languageLimitations.ts` records each of these lines with the indent that Tab
 gives it now, and with the number of the GitHub issue that tracks it. The source
 files avoid these constructs.
+
+The unit tests record the constructs that a grammar of tree-sitter misreads, with the
+number of the issue.
 
 The recorded indent is not the desired one. The record has two purposes:
 
