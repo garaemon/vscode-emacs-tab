@@ -123,6 +123,11 @@ function findTextAround(code: ICode, line: number): ISyntaxNode | null {
     isText(position.child)) {
     return position.child;
   }
+  if (position.isAtChildStart && position.index > 0 && position.child &&
+    rules.markups.has(position.child.type) && position.child.listChildren().length === 0) {
+    // HTML is in front of the line, such as "<ul>" in front of "<?php".
+    return position.child;
+  }
   // The start of the line can be a child, such as "${" in a template.
   while (!isBefore(position.parent.start, lineStart) || isText(position.parent)) {
     if (isText(position.parent) && position.parent.start.row < line) {

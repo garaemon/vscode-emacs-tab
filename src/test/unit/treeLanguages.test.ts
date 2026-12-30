@@ -103,6 +103,11 @@ suite('Tree indent: PHP', () => {
     const [decision] = createDecider('php')(['<?php a(); ?>', '<p>'], 1, 1);
     assert.deepStrictEqual(decision, { kind: 'unknown' });
   });
+
+  test('leaves the first tag after HTML to the caller', () => {
+    const [decision] = createDecider('php')(['<ul>', '<?php', 'a();'], 1, 1);
+    assert.deepStrictEqual(decision, { kind: 'unknown' });
+  });
 });
 
 suite('Tree indent: shell scripts', () => {
@@ -130,6 +135,10 @@ suite('Tree indent: shell scripts', () => {
     {
       name: 'reads keywords as words in arguments',
       code: 'echo if\necho case a in\necho {\necho done\na=do\nb',
+    },
+    {
+      name: 'indents the body after a pattern in several lines',
+      code: 'case $a in\n    -b | \\\n        -c)\n        d\n        ;;\nesac',
     },
     {
       name: 'puts a comment before else in the body',
