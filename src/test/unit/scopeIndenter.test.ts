@@ -278,6 +278,11 @@ suite('Indent: shell scripts', () => {
     },
   ]);
 
+  test('ignores the indent of a pattern without its text', () => {
+    const lines = ['case a in', '    )', '    {'];
+    assert.deepStrictEqual(reindentLines(createDecider(SHELL_MACHINE), lines), lines);
+  });
+
   test('reads two here documents', () => {
     const lines = ['a <<B <<-\'C\'', 'if {', 'B', '"', '\tC', 'd'];
     assert.deepStrictEqual(
