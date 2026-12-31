@@ -10,7 +10,7 @@ const FIXTURE_DIRECTORY = path.resolve(__dirname, '../../../test-fixtures');
 // The extension cannot estimate the indent of a line in these languages, so it moves the selected
 // lines together.
 const LANGUAGES_WITH_SIGNIFICANT_INDENT: readonly string[] =
-  ['bibtex', 'plaintext', 'python', 'sql', 'yaml'];
+  ['bibtex', 'plaintext', 'python', 'yaml'];
 
 // VSCode opens a file as plain text if it does not know the extension of the file. It knows BibTeX,
 // but no extension provides a configuration for it (#70).

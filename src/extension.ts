@@ -254,11 +254,13 @@ let lastReindentState: IReindentState | null = null;
 const GRAMMAR_DIRECTORY = path.join(__dirname, '../dist');
 
 /**
- * The languages whose syntax none of the bundled packages can parse. "jade" and "pug" are the same
- * language, and so are "razor" and "aspnetcorerazor". Other extensions use the second names.
+ * The languages without a grammar in the packages that this extension uses. The grammars of F# and
+ * SQL exist, but they would add 16 MB. "jade" and "pug" are the same language, and so are "razor"
+ * and "aspnetcorerazor".
  */
 const UNSUPPORTED_LANGUAGES: ReadonlySet<string> = new Set([
-  'aspnetcorerazor', 'bat', 'coffeescript', 'jade', 'pug', 'razor', 'shaderlab', 'vb',
+  'aspnetcorerazor', 'bat', 'coffeescript', 'fsharp', 'jade', 'pug', 'razor', 'shaderlab', 'sql',
+  'vb',
 ]);
 
 async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {

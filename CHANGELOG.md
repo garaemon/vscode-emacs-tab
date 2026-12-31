@@ -10,7 +10,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Align `public:` with `class`, and do not indent the body of `namespace` in C++ (#59). The lines after an indented one keep its style
 
 ### Removed
-- The support for batch files, CoffeeScript, Pug, Razor, ShaderLab and Visual Basic. Tab does what it does without the extension there, because the extension has no grammar for these languages
+- The support for batch files, CoffeeScript, F#, Pug, Razor, ShaderLab, SQL and Visual Basic. Tab does what it does without the extension there, because the grammars of these languages are missing or too large
 
 ### Fixed
 - The children and the attributes of elements in JSX and TSX (#57)

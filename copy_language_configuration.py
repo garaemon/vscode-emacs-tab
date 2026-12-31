@@ -5,10 +5,11 @@ import os
 import shutil
 import sys
 
-# Tab does not indent these languages, because the extension has no grammar for
-# them.
-UNSUPPORTED_LANGUAGES = frozenset(
-    ['bat', 'coffeescript', 'pug', 'razor', 'shaderlab', 'vb'])
+# Tab does not indent these languages, because their grammars are missing or too
+# large.
+UNSUPPORTED_LANGUAGES = frozenset([
+    'bat', 'coffeescript', 'fsharp', 'pug', 'razor', 'shaderlab', 'sql', 'vb'
+])
 
 
 def main(path_to_extension):

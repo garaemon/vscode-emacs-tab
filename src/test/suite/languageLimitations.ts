@@ -73,14 +73,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 0,
   },
   {
-    language: 'fsharp',
-    behavior: 'does not indent the body of let',
-    issueNumber: 61,
-    previousLines: 'let add a b =',
-    line: 'a + b',
-    indent: 0,
-  },
-  {
     language: 'handlebars',
     behavior: 'does not indent the children of elements',
     issueNumber: 57,

@@ -12,8 +12,9 @@ the leading white spaces.
 4. In indentation based languages such as Python and YAML, press tab repeatedly
 to go through the possible indents.
 
-The command does what Tab does without this extension in these languages, because the extension
-has no grammar for them: batch files, CoffeeScript, Pug, Razor, ShaderLab and Visual Basic.
+The command does what Tab does without this extension in these languages, because their
+grammars are missing or too large: batch files, CoffeeScript, F#, Pug, Razor, ShaderLab, SQL and
+Visual Basic.
 
 In order to change 'tab' key behavior, please write the following lines
 in your `keybindings.json`. Run `Preferences: Open Keyboard Shortcuts (JSON)`

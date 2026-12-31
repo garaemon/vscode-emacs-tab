@@ -101,8 +101,9 @@ suite('Reindent current line', () => {
       await reindent('c', 'int main() {\n|return 0;\n}'), 'int main() {\n    |return 0;\n}');
   });
 
-  test('leaves tab to VS Code in languages without a grammar', async () => {
-    for (const language of ['bat', 'coffeescript', 'jade', 'razor', 'shaderlab', 'vb']) {
+  test('leaves tab to VS Code in languages that the extension does not support', async () => {
+    for (const language of
+      ['bat', 'coffeescript', 'fsharp', 'jade', 'razor', 'shaderlab', 'sql', 'vb']) {
       assert.strictEqual(await reindent(language, '{\na|b'), '{\na   |b', language);
       assert.strictEqual(await reindent(language, '{\n|a\nb|'), '{\n    a\n    b', language);
     }
