@@ -96,6 +96,7 @@ export function findSiblingLine(
       return null;
     }
     const isCandidate = !sibling.isMissing && !code.rules.comments.has(sibling.type) &&
+      !code.rules.hereDocuments.has(sibling.type) &&
       (parent.type === ERROR_TYPE ||
         sibling.isNamed && !code.rules.statementParts.has(sibling.type));
     // The body of "if (a)" is deeper than the next statement.

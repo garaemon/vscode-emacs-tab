@@ -29,6 +29,7 @@ export const JAVA_RULES: IIndentRules = {
   operatorExpressions: new Set(),
   comments: new Set(['line_comment', 'block_comment']),
   texts: new Set(['string_literal', 'multiline_string_fragment']),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,

@@ -26,6 +26,7 @@ export const RUST_RULES: IIndentRules = {
   operatorExpressions: new Set(),
   comments: new Set(['line_comment', 'block_comment']),
   texts: new Set(['string_literal', 'raw_string_literal', 'string_content']),
+  hereDocuments: new Set(),
   tokenLists: new Set(['token_tree']),
   markups: new Set(),
   hiddenTokens: null,

@@ -33,6 +33,7 @@ export const DART_RULES: IIndentRules = {
   operatorExpressions: new Set(),
   comments: new Set(['comment', 'documentation_comment']),
   texts: new Set(['string_literal']),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,

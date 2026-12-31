@@ -486,3 +486,88 @@ suite('Tree indent: R', () => {
     },
   ]);
 });
+
+suite('Tree indent: Ruby', () => {
+  defineSampleTests(createDecider('ruby'), [
+    {
+      name: 'indents classes, methods and blocks',
+      code: 'module A\n    class B < C\n        private\n\n        def d(e)\n            e.each do |f|\n                f\n            end\n        end\n    end\nend',
+    },
+    {
+      name: 'indents each kind of condition',
+      code: 'if a\n    b\nelsif c\n    d\nelse\n    e\nend\nunless f\n    g\nend\nh if i\nuntil j\n    k\nend',
+    },
+    {
+      name: 'puts "when" and "in" at the depth of "case"',
+      code: 'case a\nwhen 1, 2\n    b\nwhen 3 then c\nelse\n    d\nend\ncase e\nin [f]\n    f\nend',
+    },
+    {
+      name: 'puts "rescue" at the depth of the method or the block',
+      code: 'def a\n    b\nrescue C => d\n    e\nelse\n    f\nensure\n    g\n    h\nend\ni do\n    j\nrescue K\n    l\nend\nbegin\n    m\nrescue\n    n\nend',
+    },
+    {
+      name: 'indents a chain and an expression in several lines',
+      code: 'a = b\n    .c\n    .d { |e| e }\nf = g &&\n    h\ni j: 1,\n    k: 2\nl',
+    },
+    {
+      name: 'indents unfinished blocks',
+      code: 'class A\n    def b\n        c.each do |d|\n            if d\n                e(',
+    },
+  ]);
+
+  test('keeps the lines of a here document', () => {
+    const lines = ['def a', '    b <<~C', '  d {', '    C', '    e', 'end'];
+    assert.deepStrictEqual(reindentLines(createDecider('ruby'), lines), lines);
+  });
+});
+
+suite('Tree indent: Perl', () => {
+  defineSampleTests(createDecider('perl'), [
+    {
+      name: 'indents blocks and hashes',
+      code: 'sub a {\n    my %b = (\n        c => 1,\n        d => [\n            2,\n        ],\n    );\n    if ($e) {\n        f();\n    }\n    elsif ($g) {\n        h();\n    } else {\n        i();\n    }\n}',
+    },
+    {
+      name: 'indents a condition after its statement',
+      code: 'return $a\n    unless $b;\n$c = $d\n    || $e;\nf();',
+    },
+    {
+      name: 'puts "catch" at the depth of "try"',
+      code: 'try {\n    a();\n}\ncatch {\n    b();\n};\nc();',
+    },
+    {
+      name: 'indents an unfinished "if" after a statement',
+      code: 'sub a {\n    my $b = 1;\n    if ($b &&\n        $c',
+    },
+  ]);
+
+  test('keeps the lines of a string', () => {
+    const lines = ['sub a {', '    b(<<EOM);', '  <c>{', '$d', 'EOM', '    e(qr/', '  [f]', '/x);', '}'];
+    assert.deepStrictEqual(reindentLines(createDecider('perl'), lines), lines);
+  });
+});
+
+suite('Tree indent: PowerShell', () => {
+  defineSampleTests(createDecider('powershell'), [
+    {
+      name: 'indents functions, parameters and blocks',
+      code: 'function Get-A {\n    [CmdletBinding()]\n    param(\n        [Parameter(Mandatory)]\n        [string]\n        $B,\n        $C = 1\n    )\n    if ($B) {\n        D\n    }\n    elseif ($C) {\n        E\n    } else {\n        F\n    }\n}',
+    },
+    {
+      name: 'indents switch and try',
+      code: 'switch ($a) {\n    1 { B }\n    default {\n        C\n    }\n}\ntry {\n    D\n} catch [E] {\n    F\n}\nfinally {\n    G\n}',
+    },
+    {
+      name: 'indents hash tables, arrays and pipelines',
+      code: '$a = @{\n    B = 1\n    C = @(\n        "d", # e\n        "f"\n    )\n}\nGet-G |\n    Where-Object {\n        $_\n    } |\n    Set-H\nI',
+    },
+    {
+      name: 'reads the parameters after "using"',
+      code: 'using namespace A.B\n\nparam(\n    [string]\n    $C\n)\nD',
+    },
+    {
+      name: 'indents unfinished blocks',
+      code: 'function A {\n    foreach ($b in $c) {\n        D @{\n            E = 1',
+    },
+  ]);
+});

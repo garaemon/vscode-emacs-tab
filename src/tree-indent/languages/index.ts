@@ -10,16 +10,20 @@ import { JAVASCRIPT_RULES } from './javascript';
 import { JSON_RULES } from './json';
 import { LUA_RULES } from './lua';
 import { OBJECTIVE_C_RULES } from './objectiveC';
+import { PERL_RULES } from './perl';
 import { PHP_RULES } from './php';
+import { POWERSHELL_RULES } from './powershell';
 import { R_RULES } from './r';
+import { RUBY_RULES } from './ruby';
 import { RUST_RULES } from './rust';
 import { SHELL_RULES } from './shell';
 import { SWIFT_RULES } from './swift';
 
 /** The grammars that scripts/copyGrammars.js copies to dist/. */
 export type BundledGrammar =
-  | 'bash' | 'c-sharp' | 'cpp' | 'dart' | 'go' | 'groovy' | 'java' | 'javascript' | 'json'
-  | 'lua' | 'objc' | 'php' | 'r' | 'rust' | 'scss' | 'swift' | 'tsx' | 'typescript';
+  | 'bash' | 'c-sharp' | 'cpp' | 'dart' | 'go' | 'groovy' | 'java' | 'javascript' | 'json' | 'lua'
+  | 'objc' | 'perl' | 'php' | 'powershell' | 'r' | 'ruby' | 'rust' | 'scss' | 'swift' | 'tsx'
+  | 'typescript';
 
 export interface ILanguageRules {
   readonly grammar: BundledGrammar;
@@ -47,8 +51,11 @@ export const RULES_FOR_LANGUAGE: ReadonlyMap<string, ILanguageRules> = new Map<s
   ['lua', { grammar: 'lua', rules: LUA_RULES }],
   ['objective-c', { grammar: 'objc', rules: OBJECTIVE_C_RULES }],
   ['objective-cpp', { grammar: 'objc', rules: OBJECTIVE_C_RULES }],
+  ['perl', { grammar: 'perl', rules: PERL_RULES }],
   ['php', { grammar: 'php', rules: PHP_RULES }],
+  ['powershell', { grammar: 'powershell', rules: POWERSHELL_RULES }],
   ['r', { grammar: 'r', rules: R_RULES }],
+  ['ruby', { grammar: 'ruby', rules: RUBY_RULES }],
   ['rust', { grammar: 'rust', rules: RUST_RULES }],
   ['scss', { grammar: 'scss', rules: CSS_RULES }],
   ['shellscript', { grammar: 'bash', rules: SHELL_RULES }],

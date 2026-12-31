@@ -33,6 +33,7 @@ export const SWIFT_RULES: IIndentRules = {
   operatorExpressions: new Set(),
   comments: new Set(['comment', 'multiline_comment']),
   texts: new Set(['line_string_literal', 'multi_line_string_literal', 'raw_string_literal']),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,

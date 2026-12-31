@@ -34,9 +34,9 @@ suite('Fold multi-line literals', () => {
 
   test('folds here documents', () => {
     const { codeLines, literalLines } = foldMultiLineLiterals(
-      ['a <<A . <<~"B" . c', "it's", 'A', '\tB', 'd $# "e"'], 'perl', { lineComment: '#' });
-    assert.deepStrictEqual(codeLines, ['a <<A . <<~"B" . c', '', '', '', 'd $# "e"']);
-    assert.deepStrictEqual([...literalLines.keys()], [1, 2, 3]);
+      ['<?php a(<<<"A"', "it's", ' A . b);', 'c("d");'], 'php', C_COMMENTS);
+    assert.deepStrictEqual(codeLines, ['<?php a(<<<"A" . b);', '', '', 'c("d");']);
+    assert.deepStrictEqual([...literalLines.keys()], [1, 2]);
   });
 
   test('ignores quotes in HTML of php', () => {

@@ -65,13 +65,18 @@ export interface IIndentRules {
   readonly comments: ReadonlySet<string>;
   /** The nodes whose lines keep their indent, because it is a part of the program. */
   readonly texts: ReadonlySet<string>;
+  /**
+   * The nodes in `texts` that start in a line of their own, although the statement with the string
+   * is above. No line is as deep as them.
+   */
+  readonly hereDocuments: ReadonlySet<string>;
   /** The nodes whose code the parser does not read, such as the arguments of a macro in Rust. */
   readonly tokenLists: ReadonlySet<string>;
   /** The nodes with code in another language, such as HTML in PHP. These rules do not apply. */
   readonly markups: ReadonlySet<string>;
   /**
    * Optional tokens that the parser does not see, because the grammar misreads the code after them.
-   * They cannot be the first ones in a line. null if there are none.
+   * They are a whole line, or they are not the first ones in it. null if there are none.
    */
   readonly hiddenTokens: RegExp | null;
   /** null if the language has no preprocessor. */
@@ -123,6 +128,7 @@ export const BRACKET_RULES: IIndentRules = {
   operatorExpressions: new Set(),
   comments: new Set(['comment']),
   texts: new Set(),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,

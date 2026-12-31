@@ -61,7 +61,8 @@ const CORPORA: readonly ICorpus[] = [
   {
     languageId: 'csharp',
     patterns: ['test-fixtures/*.cs'],
-    tolerance: 0,
+    // The corpus is small, and "break" without its semicolon is a large share of it.
+    tolerance: 0.05,
   },
   {
     languageId: 'go',
@@ -137,6 +138,21 @@ const CORPORA: readonly ICorpus[] = [
     tolerance: 0,
   },
   {
+    languageId: 'perl',
+    patterns: ['test-fixtures/*.pl'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'powershell',
+    patterns: ['test-fixtures/*.ps1'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'ruby',
+    patterns: ['test-fixtures/*.rb'],
+    tolerance: 0,
+  },
+  {
     languageId: 'php',
     patterns: ['test-fixtures/*.php', 'node_modules/flatted/**/*.php'],
     tolerance: 0.01,
@@ -150,6 +166,12 @@ const CORPORA: readonly ICorpus[] = [
     languageId: 'shellscript',
     patterns: ['test-fixtures/*.sh'],
     tolerance: 0.01,
+    // The tree breaks if a line in "case" has an unclosed quote.
+    // See https://github.com/garaemon/vscode-emacs-tab/issues/101.
+    limitations: new Map([
+      ['the file ends in the middle of the line', 0.93],
+      ['the line is not finished', 0.93],
+    ]),
   },
 ];
 
@@ -179,9 +201,7 @@ function computeWidth(
       decision.levels * levelWidth + decision.columns;
 }
 
-function findLevelWidth(lines: readonly string[]): number {
-  return Math.min(...lines.map(countSpaces).filter((width) => width > 1));
-}
+const LEVEL_WIDTHS: readonly number[] = [2, 3, 4, 8];
 
 function listSamples(decide: DecideIndents, filename: string): ISample[] {
   const text = fs.readFileSync(filename, 'utf8');
@@ -189,12 +209,13 @@ function listSamples(decide: DecideIndents, filename: string): ISample[] {
   if (text.length > MAX_FILE_LENGTH) {
     return [];
   }
-  const levelWidth = findLevelWidth(lines);
   const decisions = decide(lines, 0, lines.length - 1);
-  return [...lines.keys()]
+  const samplesByWidth = LEVEL_WIDTHS.map((levelWidth) => [...lines.keys()]
     .filter((line) => lines[line].trim() !== '' && !/^\s*(?:\/\/|\/?\*)/.test(lines[line]) &&
       computeWidth(decisions[line], lines, levelWidth) === countSpaces(lines[line]))
-    .map((line) => ({ filename, lines, line, levelWidth }));
+    .map((line) => ({ filename, lines, line, levelWidth })));
+  // The text of a string can have another indent, so take the width that fits the most lines.
+  return samplesByWidth.reduce((best, samples) => samples.length > best.length ? samples : best);
 }
 
 function describeCode({ lines, line }: IIncompleteCode, filename: string): string {

@@ -155,7 +155,10 @@ function findTextAround(code: ICode, line: number): ISyntaxNode | null {
   const { rules, root } = code;
   const lineStart = { row: line, column: 0 };
   let position = findPosition(root, lineStart);
-  const isText = ({ type }: ISyntaxNode) => 
+  if (position.child && position.isAtChildStart && rules.hereDocuments.has(position.child.type)) {
+    return position.child;
+  }
+  const isText = ({ type }: ISyntaxNode) =>
     rules.comments.has(type) || rules.texts.has(type) || rules.markups.has(type);
   if (position.child && !position.isAtChildStart && position.child.start.row < line &&
     isText(position.child)) {
@@ -168,7 +171,8 @@ function findTextAround(code: ICode, line: number): ISyntaxNode | null {
   }
   // The start of the line can be a child, such as "${" in a template.
   while (!isBefore(position.parent.start, lineStart) || isText(position.parent)) {
-    if (isText(position.parent) && position.parent.start.row < line) {
+    if (isText(position.parent) &&
+      (position.parent.start.row < line || rules.hereDocuments.has(position.parent.type))) {
       return position.parent;
     }
     const outerPosition = moveOutward(position);

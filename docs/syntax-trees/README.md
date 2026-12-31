@@ -10,6 +10,7 @@ The extension parses these languages with
 - Shell scripts
 - CSS, SCSS, and Less
 - JSON, Lua, and R
+- Ruby, Perl, and PowerShell
 
 A table of rules then maps the nodes of the syntax tree to an indent.
 
@@ -81,6 +82,9 @@ These documents show the rules as a diagram, with an example:
 - [json.md](json.md)
 - [lua.md](lua.md)
 - [r.md](r.md)
+- [ruby.md](ruby.md)
+- [perl.md](perl.md)
+- [powershell.md](powershell.md)
 
 `npm run docs:indent-rules` draws the diagrams from the table that the extension
 runs. A test fails if a diagram differs from its table.
