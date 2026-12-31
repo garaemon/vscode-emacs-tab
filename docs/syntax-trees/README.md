@@ -4,7 +4,8 @@ The extension parses these languages with
 [tree-sitter](https://tree-sitter.github.io/):
 
 - JavaScript and TypeScript, including JSX and TSX
-- Java, Go, Rust, and PHP
+- C, C++, CUDA, and HLSL
+- Java, C#, Go, Rust, and PHP
 - Shell scripts
 
 A table of rules then maps the nodes of the syntax tree to an indent. The languages
@@ -61,7 +62,9 @@ flowchart LR
 These documents show the rules as a diagram, with an example:
 
 - [javascript.md](javascript.md)
+- [cpp.md](cpp.md)
 - [java.md](java.md)
+- [csharp.md](csharp.md)
 - [go.md](go.md)
 - [rust.md](rust.md)
 - [php.md](php.md)
@@ -95,6 +98,30 @@ flowchart LR
   two cases. Each line of a long list reads the same parent node, so `openings.ts` and
   `errorNodes.ts` keep their results for each node.
 
+## Preprocessor
+
+The grammars of C, C++, and C# expect complete statements between `#if` and `#endif`.
+Real code often has only a part of a statement there, such as a second `if (b) {`.
+So the extension parses one branch at a time:
+
+```mermaid
+flowchart LR
+    code["#if A<br/>if (a) {<br/>#else<br/>if (b) {<br/>#endif<br/>c(); }"]
+    code -->|keep the first branch| first["if (a) {<br/>c(); }"]
+    code -->|keep the second branch| second["if (b) {<br/>c(); }"]
+    first -->|tree-sitter| firstIndent["Indent of if (a) and c()"]
+    second -->|tree-sitter| secondIndent["Indent of if (b)"]
+```
+
+- Tab puts a directive at the first column. Only `#region` in C# is as deep as the code.
+- A selection needs one more parse for each further branch that it contains. A single
+  line needs only its own branch.
+- A line with nothing but a macro, such as `Q_OBJECT`, has no `;` in C and C++. The
+  parser sees a blank line instead, because the macro would break the tree.
+
+`directives.ts` finds the branches and the macros. The `directives` field of a table
+describes how they look.
+
 ## Code
 
 The code is in `src/tree-indent/`, and does not know VS Code:
@@ -104,6 +131,7 @@ The code is in `src/tree-indent/`, and does not know VS Code:
 | `languages/` | The table of each syntax, and the languages that use it |
 | `indentRules.ts` | The type of a table. Its comments explain the fields |
 | `treeIndenter.ts` | The entry point. It parses the lines, and handles strings and comments |
+| `directives.ts` | The branches of `#if`, and the macros |
 | `placement.ts` | The rules for complete code |
 | `errorPlacement.ts`, `errorNodes.ts` | The rules for `ERROR` nodes |
 | `openings.ts`, `statements.ts` | The open brackets and the statements around a node |
