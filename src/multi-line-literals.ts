@@ -67,15 +67,6 @@ const PERL_RULES: readonly LiteralRule[] = [
 const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = new Map([
   ['julia', JAVA_RULES],
   ['kotlin', JAVA_RULES],
-  ['lua', [
-    {
-      type: 'literal',
-      kind: 'string',
-      opening: /\[(=*)\[/,
-      findEnd: (text, offset, opening) => findDelimiterEnd(text, offset, `]${opening[1]}]`, false),
-    },
-    SINGLE_LINE_STRINGS,
-  ]],
   ['perl', PERL_RULES],
   ['php', [
     { type: 'code', opening: /\?>(?:(?!<\?)[^])*/ },
@@ -94,7 +85,6 @@ const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = n
     createStringRule(/@'(?=\n)/, "\n'@", false),
     SINGLE_LINE_STRINGS,
   ]],
-  ['r', [createStringRule(/"/, '"', true), createStringRule(/'/, "'", true)]],
   ['ruby', [createHereDocumentRule(/<<([~-]?)(["'`]?)([A-Z_]\w*)\2/), SINGLE_LINE_STRINGS]],
   ['scala', JAVA_RULES],
 ]);

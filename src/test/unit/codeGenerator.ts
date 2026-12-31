@@ -12,17 +12,10 @@ interface ISyntax {
   readonly bodyEnd: string | null;
   /** Statements with a body, except for "if" and "switch". */
   readonly blocks: readonly IBlock[];
-  readonly ifHeader: readonly [string, string];
-  /** The depth of the second line of the header. */
-  readonly conditionLevels: number;
-  readonly elseLine: string;
-  readonly ifEnd: string;
-  readonly switchStart: string;
-  readonly caseLevels: number;
-  readonly createCaseLine: (index: number) => string;
-  /** The last line of each case, or null if the next case ends the previous one. */
-  readonly caseEnd: string | null;
-  readonly switchEnd: string;
+  /** null if the language has no such statement. */
+  readonly ifStatement: IIfSyntax | null;
+  /** null if the language has no such statement. */
+  readonly switchStatement: ISwitchSyntax | null;
   /** A control statement whose body is the next statement. null if the body needs brackets. */
   readonly bracelessHeader: string | null;
 }
@@ -31,6 +24,40 @@ interface IBlock {
   readonly start: string;
   readonly end: string;
 }
+
+interface IIfSyntax {
+  readonly firstLine: string;
+  readonly secondLine: string;
+  /** The depth of the second line of the header. */
+  readonly conditionLevels: number;
+  readonly elseLine: string;
+  readonly end: string;
+}
+
+interface ISwitchSyntax {
+  readonly start: string;
+  readonly caseLevels: number;
+  readonly createCaseLine: (index: number) => string;
+  /** The last line of each case, or null if the next case ends the previous one. */
+  readonly caseEnd: string | null;
+  readonly end: string;
+}
+
+const C_IF: IIfSyntax = {
+  firstLine: 'if (a &&',
+  secondLine: 'b) {',
+  conditionLevels: 1,
+  elseLine: '} else {',
+  end: '}',
+};
+
+const C_SWITCH: ISwitchSyntax = {
+  start: 'switch (a) {',
+  caseLevels: 1,
+  createCaseLine: (index) => `case ${index}:`,
+  caseEnd: null,
+  end: '}',
+};
 
 const C_SYNTAX: ISyntax = {
   prologue: [],
@@ -44,15 +71,8 @@ const C_SYNTAX: ISyntax = {
     { start: 'for (;;) {', end: '}' },
     { start: 'do {', end: '} while (a);' },
   ],
-  ifHeader: ['if (a &&', 'b) {'],
-  conditionLevels: 1,
-  elseLine: '} else {',
-  ifEnd: '}',
-  switchStart: 'switch (a) {',
-  caseLevels: 1,
-  createCaseLine: (index) => `case ${index}:`,
-  caseEnd: null,
-  switchEnd: '}',
+  ifStatement: C_IF,
+  switchStatement: C_SWITCH,
   bracelessHeader: 'while (a)',
 };
 
@@ -71,9 +91,8 @@ const GO_SYNTAX: ISyntax = {
     { start: 'for i := range c {', end: '}' },
     { start: 'go func() {', end: '}()' },
   ],
-  ifHeader: ['if a &&', 'b {'],
-  switchStart: 'switch a {',
-  caseLevels: 0,
+  ifStatement: { ...C_IF, firstLine: 'if a &&', secondLine: 'b {' },
+  switchStatement: { ...C_SWITCH, start: 'switch a {', caseLevels: 0 },
   bracelessHeader: null,
 };
 
@@ -86,10 +105,10 @@ const RUST_SYNTAX: ISyntax = {
     { start: 'if let Some(a) = b {', end: '}' },
     { start: 'fn a<T>() -> B {', end: '}' },
   ],
-  ifHeader: ['if a(', 'b) {'],
-  switchStart: 'match a {',
-  createCaseLine: (index) => `${index} => {`,
-  caseEnd: '}',
+  ifStatement: { ...C_IF, firstLine: 'if a(' },
+  switchStatement: {
+    ...C_SWITCH, start: 'match a {', createCaseLine: (index) => `${index} => {`, caseEnd: '}',
+  },
   bracelessHeader: null,
 };
 
@@ -101,10 +120,9 @@ const SWIFT_SYNTAX: ISyntax = {
     { start: 'a.forEach { b in', end: '}' },
     { start: 'func a() -> B {', end: '}' },
   ],
-  ifHeader: ['if let a = b,', 'c {'],
+  ifStatement: { ...C_IF, firstLine: 'if let a = b,', secondLine: 'c {' },
   bodyEnd: 'break',
-  switchStart: 'switch a {',
-  caseLevels: 0,
+  switchStatement: { ...C_SWITCH, start: 'switch a {', caseLevels: 0 },
   bracelessHeader: null,
 };
 
@@ -112,7 +130,7 @@ const DART_SYNTAX: ISyntax = {
   ...C_SYNTAX,
   // The grammar reads a statement outside a function as a declaration.
   wrapper: { start: 'void main() {', end: '}' },
-  conditionLevels: 2,
+  ifStatement: { ...C_IF, conditionLevels: 2 },
 };
 
 const SHELL_SYNTAX: ISyntax = {
@@ -129,25 +147,90 @@ const SHELL_SYNTAX: ISyntax = {
     { start: 'a | {', end: '}' },
     { start: '{', end: '} | b' },
   ],
-  ifHeader: ['if a &&', 'b; then'],
-  conditionLevels: 1,
-  elseLine: 'else',
-  ifEnd: 'fi',
-  switchStart: 'case "$a" in',
-  caseLevels: 1,
-  createCaseLine: (index) => `${index} | "a)")`,
-  caseEnd: ';;',
-  switchEnd: 'esac',
+  ifStatement: {
+    firstLine: 'if a &&', secondLine: 'b; then', conditionLevels: 1, elseLine: 'else', end: 'fi',
+  },
+  switchStatement: {
+    start: 'case "$a" in',
+    caseLevels: 1,
+    createCaseLine: (index) => `${index} | "a)")`,
+    caseEnd: ';;',
+    end: 'esac',
+  },
   bracelessHeader: null,
+};
+
+const LUA_SYNTAX: ISyntax = {
+  prologue: [],
+  wrapper: null,
+  simpleStatements:
+    ['a()', 'b = "}{("', "c = '['", '-- } function', '--[[ ( ]] d()', 'e(1, {2})', 'f = [[ do ]]'],
+  bodyEnd: null,
+  blocks: [
+    { start: 'while a do', end: 'end' },
+    { start: 'for a = 1, 2 do', end: 'end' },
+    { start: 'repeat', end: 'until a' },
+    { start: 'local function a()', end: 'end' },
+    { start: 'a(function()', end: 'end)' },
+  ],
+  ifStatement: {
+    firstLine: 'if a and', secondLine: 'b then', conditionLevels: 1, elseLine: 'else', end: 'end',
+  },
+  switchStatement: null,
+  bracelessHeader: null,
+};
+
+const R_SYNTAX: ISyntax = {
+  ...C_SYNTAX,
+  // Outside of braces, "else" cannot start a line.
+  simpleStatements: ['a()', 'b <- "}{("', "c <- '['", '# } {', 'd(1, e[[2]])', 'f %>% g()'],
+  blocks: [
+    { start: 'while (b) {', end: '}' },
+    { start: 'for (a in b) {', end: '}' },
+    { start: 'a <- function(b) {', end: '}' },
+    { start: 'a(b, function(c) {', end: '})' },
+  ],
+  switchStatement: null,
+};
+
+const CSS_SYNTAX: ISyntax = {
+  prologue: [],
+  wrapper: { start: 'a {', end: '}' },
+  simpleStatements: ['b: c;', 'd: "}{(";', '/* } { */', 'e: f(1, 2);', '--g: 1px;'],
+  bodyEnd: null,
+  blocks: [
+    { start: '&:b {', end: '}' },
+    { start: '@media (c: 1px) {', end: '}' },
+    { start: '.d > .e, #f {', end: '}' },
+  ],
+  ifStatement: null,
+  switchStatement: null,
+  bracelessHeader: null,
+};
+
+const JSON_SYNTAX: ISyntax = {
+  ...CSS_SYNTAX,
+  wrapper: { start: '{', end: '}' },
+  simpleStatements: ['"a": 1,', '"b": "}{(",', '"c": [1, {}],', '// } {'],
+  blocks: [{ start: '"a": {', end: '},' }],
 };
 
 /** The languages that are not here have the syntax of C. */
 const SYNTAX_FOR_NAME: ReadonlyMap<string, ISyntax> = new Map([
+  ['css', CSS_SYNTAX],
   ['dart', DART_SYNTAX],
   ['go', GO_SYNTAX],
+  ['json', JSON_SYNTAX],
+  ['jsonc', JSON_SYNTAX],
+  ['jsonl', JSON_SYNTAX],
+  ['less', CSS_SYNTAX],
+  ['lua', LUA_SYNTAX],
   ['php', PHP_SYNTAX],
+  ['r', R_SYNTAX],
   ['rust', RUST_SYNTAX],
+  ['scss', CSS_SYNTAX],
   ['shellscript', SHELL_SYNTAX],
+  ['snippets', JSON_SYNTAX],
   ['swift', SWIFT_SYNTAX],
 ]);
 
@@ -166,32 +249,31 @@ function printAll(statements: readonly Print[], depth: number): string[] {
   return statements.flatMap((print) => print(depth));
 }
 
-function createSwitch(syntax: ISyntax, body: fc.Arbitrary<Print[]>): fc.Arbitrary<Print> {
+function createSwitch(syntax: ISwitchSyntax, body: fc.Arbitrary<Print[]>): fc.Arbitrary<Print> {
   return fc.array(body, { minLength: 1, maxLength: 3 }).map((clauses): Print => (depth) => {
     const caseDepth = depth + syntax.caseLevels;
     // ";;" is as deep as the statements, but a bracket is as deep as the case.
     const endDepth = caseDepth + (syntax.caseEnd === ';;' ? 1 : 0);
     return [
-      indentText(depth, syntax.switchStart),
+      indentText(depth, syntax.start),
       ...clauses.flatMap((clause, index) => [
         indentText(caseDepth, syntax.createCaseLine(index)),
         ...printAll(clause, caseDepth + 1),
         ...syntax.caseEnd === null ? [] : [indentText(endDepth, syntax.caseEnd)],
       ]),
-      indentText(depth, syntax.switchEnd),
+      indentText(depth, syntax.end),
     ];
   });
 }
 
-function createIf(syntax: ISyntax, body: fc.Arbitrary<Print[]>): fc.Arbitrary<Print> {
-  const [firstLine, secondLine] = syntax.ifHeader;
+function createIf(syntax: IIfSyntax, body: fc.Arbitrary<Print[]>): fc.Arbitrary<Print> {
   return fc.tuple(body, body).map(([thenBody, elseBody]): Print => (depth) => [
-    indentText(depth, firstLine),
-    indentText(depth + syntax.conditionLevels, secondLine),
+    indentText(depth, syntax.firstLine),
+    indentText(depth + syntax.conditionLevels, syntax.secondLine),
     ...printAll(thenBody, depth + 1),
     indentText(depth, syntax.elseLine),
     ...printAll(elseBody, depth + 1),
-    indentText(depth, syntax.ifEnd),
+    indentText(depth, syntax.end),
   ]);
 }
 
@@ -220,8 +302,8 @@ export function createValidCode(syntax: ISyntax): fc.Arbitrary<string[]> {
           .map(([{ start, end }, statements]): Print => (depth) => [
             indentText(depth, start), ...printAll(statements, depth + 1), indentText(depth, end),
           ]),
-        createIf(syntax, body),
-        createSwitch(syntax, body),
+        ...syntax.ifStatement === null ? [] : [createIf(syntax.ifStatement, body)],
+        ...syntax.switchStatement === null ? [] : [createSwitch(syntax.switchStatement, body)],
         ...syntax.bracelessHeader === null ?
           [] : [createBraceless(syntax.bracelessHeader, tie('statement'))],
       ),

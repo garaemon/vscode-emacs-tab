@@ -374,3 +374,115 @@ suite('Tree indent: Objective-C', () => {
   ]);
   defineStyleTests(createDecider('objective-c'), C_STYLE_SAMPLES);
 });
+
+suite('Tree indent: CSS, SCSS and Less', () => {
+  defineSampleTests(createDecider('css'), [
+    {
+      name: 'indents blocks, and aligns selectors',
+      code: '.a,\n.b > c {\n    d: e;\n}\n@media (f: 1px) {\n    .g {\n        h: i;\n    }\n}',
+    },
+    {
+      name: 'aligns the steps of an animation',
+      code: '@keyframes a {\n    from,\n    50% {\n        b: c;\n    }\n    to {\n        b: d;\n    }\n}',
+    },
+    {
+      name: 'indents a value in several lines',
+      code: 'a {\n    b: c(\n        1,\n        2\n    );\n    d: e 1s,\n        f 2s;\n    g: h;\n}',
+    },
+    {
+      name: 'indents the code after a property without a value',
+      code: 'a {\n    b\n}\n\n.c {\n    d: e;\n}',
+    },
+  ]);
+  defineSampleTests(createDecider('scss'), [
+    {
+      name: 'indents nested rules',
+      code: '@mixin a($b) {\n    .c {\n        &:hover {\n            @include d;\n        }\n    }\n}',
+    },
+    {
+      name: 'indents @if and @else',
+      code: 'a {\n    @if $b == c {\n        d: e;\n    } @else {\n        d: f;\n    }\n}',
+    },
+    {
+      name: 'aligns the lines of a comment with ///',
+      code: '/// a\n/// @b c\n$d: e;\n\n/// f\n/// g\n@mixin h {\n    i: j;\n}',
+    },
+    {
+      name: 'indents a map',
+      code: '$a: (\n    b: 1,\n    c: (\n        d: 2,\n    ),\n);\n$e: f;',
+    },
+  ]);
+  defineSampleTests(createDecider('less'), [
+    {
+      name: 'indents the code after a variable and a call of a mixin',
+      code: '@a: 1px;\n.b(@c: 2px) {\n    d: @c;\n}\n.e {\n    .b(3px);\n    f: @a;\n    &:hover {\n        g: h;\n    }\n}',
+    },
+    {
+      name: 'indents a mixin with a condition',
+      code: '.a() when (@b = 1) {\n    c: d;\n}\n.e {\n    f: g;\n}',
+    },
+  ]);
+});
+
+suite('Tree indent: JSON', () => {
+  defineSampleTests(createDecider('jsonc'), [
+    {
+      name: 'indents objects and arrays',
+      code: '{\n    "a": [\n        1,\n        {\n            "b": {}\n        }\n    ],\n    "c": 2\n}',
+    },
+    {
+      name: 'reads comments and a comma at the end',
+      code: '{\n    // {\n    "a": [\n        1, /* [ */\n        2,\n    ],\n    "b": 3,\n}',
+    },
+    {
+      name: 'indents the lines after a missing comma',
+      code: '{\n    "a": {\n        "b": 1\n        "c": 2\n    }\n    "d": 3\n}',
+    },
+  ]);
+});
+
+suite('Tree indent: Lua', () => {
+  defineSampleTests(createDecider('lua'), [
+    {
+      name: 'indents each kind of block',
+      code: 'if a then\n    b()\nelseif c then\n    d()\nelse\n    e()\nend\nrepeat\n    f()\nuntil g\ndo\n    h()\nend\ni()',
+    },
+    {
+      name: 'indents functions in tables and in calls',
+      code: 'local a = {\n    b = function(c)\n        return c\n    end,\n    d = 1,\n}\na.b(function()\n    e()\nend)\nf()',
+    },
+    {
+      name: 'indents a statement in several lines',
+      code: 'local a = b\n    and c\n    or d\nlocal e = "f" ..\n    "g"\nh:i()\n    :j()\nk()',
+    },
+    {
+      name: 'indents unfinished blocks',
+      code: 'function a:b(c)\n    for _, d in ipairs(c) do\n        if d then\n            e()\n        else\n            f({',
+    },
+    {
+      name: 'does not read a keyword at the start of a name',
+      code: 'do\n    ending = 1\n    until_then = 2\nend',
+    },
+  ]);
+});
+
+suite('Tree indent: R', () => {
+  defineSampleTests(createDecider('r'), [
+    {
+      name: 'indents functions, blocks and calls',
+      code: 'a <- function(b,\n    c = 1) {\n    if (b) {\n        d()\n    } else {\n        e(\n            c\n        )\n    }\n}\nf',
+    },
+    {
+      name: 'indents a body without braces',
+      code: 'if (a)\n    b()\nfor (c in d)\n    e(c)\nwhile (f)\n    g()\nrepeat\n    h()\ni()',
+    },
+    {
+      name: 'indents a chain of pipes',
+      code: 'a %>%\n    b() %>%\n    c(function(d) {\n        d\n    })\ne |>\n    f()\ng',
+    },
+    {
+      name: 'indents an unfinished chain in a block',
+      code: 'a <- function(b) {\n    b %>%\n        c() %>%\n        d(',
+    },
+  ]);
+});

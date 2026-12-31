@@ -11,7 +11,7 @@ const LANGUAGES = [
 ];
 /** Microsoft's package lacks these grammars. Each of them has its own package. */
 const OTHER_GRAMMARS = 'node_modules/@lumis-sh/wasm-';
-const OTHER_LANGUAGES = ['dart', 'groovy', 'objc', 'swift'];
+const OTHER_LANGUAGES = ['dart', 'groovy', 'json', 'lua', 'objc', 'r', 'scss', 'swift'];
 
 const TARGET_FOR_SOURCE = {
   [`${RUNTIME}/web-tree-sitter.wasm`]: 'web-tree-sitter.wasm',

@@ -8,6 +8,8 @@ The extension parses these languages with
 - Java, C#, Go, Rust, and PHP
 - Dart, Swift, and Groovy
 - Shell scripts
+- CSS, SCSS, and Less
+- JSON, Lua, and R
 
 A table of rules then maps the nodes of the syntax tree to an indent.
 
@@ -28,6 +30,8 @@ That is why the extension uses tree-sitter:
 The choice has a price:
 
 - The accuracy is about the same as before, not better.
+- Less uses the grammar of SCSS, because the packages have no grammar for Less. The parser
+  finds errors in complete Less code, but the brackets in the `ERROR` nodes are enough.
 - The package is larger, because it contains a grammar for each syntax.
 - An error in the code can change how tree-sitter reads other lines, even lines
   above the error. The tests with
@@ -73,6 +77,10 @@ These documents show the rules as a diagram, with an example:
 - [swift.md](swift.md)
 - [groovy.md](groovy.md)
 - [shellscript.md](shellscript.md)
+- [css.md](css.md)
+- [json.md](json.md)
+- [lua.md](lua.md)
+- [r.md](r.md)
 
 `npm run docs:indent-rules` draws the diagrams from the table that the extension
 runs. A test fails if a diagram differs from its table.
@@ -146,9 +154,8 @@ The code is in `src/tree-indent/`, and does not know VS Code:
 | `lineContext.ts`, `syntaxNode.ts` | The types and the positions that the other files share |
 
 `src/syntax/parsers.ts` loads the grammars. `scripts/copyGrammars.js` copies them
-from `node_modules/` to `dist/`. Most of them come from `@vscode/tree-sitter-wasm`. The ones
-for Dart, Swift, Groovy, and Objective-C come from the `@lumis-sh/wasm-*` packages, whose versions
-are fixed in `package.json`. They are WebAssembly files, so every operating
+from `node_modules/` to `dist/`. Most of them come from `@vscode/tree-sitter-wasm`. The other
+ones come from the `@lumis-sh/wasm-*` packages, whose versions are fixed in `package.json`. They are WebAssembly files, so every operating
 system uses the same ones. If a grammar does not load, Tab uses the regular
 expressions of VS Code.
 
@@ -165,7 +172,8 @@ expressions of VS Code.
 ## Add a language
 
 1. Add the grammar to `scripts/copyGrammars.js`.
-2. Create a table in `src/tree-indent/languages/`, or reuse one. Register it in
+2. Create a table in `src/tree-indent/languages/`, or reuse one. Start with
+   `...BRACKET_RULES`, and add only what the language needs. Register the table in
    `index.ts`.
 3. Add samples to `src/test/unit/treeLanguages.test.ts`.
 4. Add the table to `src/tools/indentRuleDocuments.ts`, and run

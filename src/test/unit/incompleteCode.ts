@@ -39,13 +39,13 @@ function findClosingLine(lines: readonly string[], line: number): number | null 
   const indent = countIndent(lines[line]);
   const closingLine = lines.findIndex((text, index) =>
     index > line && text.trim() !== '' && countIndent(text) < indent);
-  return closingLine >= 0 && /^\s*[)\]}]/.test(lines[closingLine]) ? closingLine : null;
+  return closingLine >= 0 && /^\s*(?:[)\]}]|end\b)/.test(lines[closingLine]) ? closingLine : null;
 }
 
 /** @return true if the user can open a new line above the line to add a statement. */
 function startsStatement(lines: readonly string[], line: number): boolean {
-  return line > 0 && /[{;}]\s*$/.test(lines[line - 1]) &&
-    /^\s*(?!(?:else(?:if)?|end\w+|catch|finally|while|case|default|esac|fi|done|elif)\b|\w+ ?\w*:)\w/.test(lines[line]);
+  return line > 0 && /(?:[{;}]|\b(?:then|do|end))\s*$/.test(lines[line - 1]) &&
+    /^\s*(?!(?:else(?:if)?|elseif|end\w*|until|catch|finally|while|case|default|esac|fi|done|elif)\b|\w+ ?\w*:)\w/.test(lines[line]);
 }
 
 function breakOtherLine(
@@ -115,7 +115,7 @@ export const SCENARIOS: readonly IScenario[] = [
     minAccuracy: 0.9,
     breakCode: (lines, line) => {
       const closingLines = [...lines.keys()].slice(0, Math.max(line - ERROR_DISTANCE, 0))
-        .filter((index) => /^\s*\}[;,)]*$/.test(lines[index]));
+        .filter((index) => /^\s*(?:\}|end\b)[;,)]*$/.test(lines[index]));
       const closingLine = closingLines[Math.floor(closingLines.length / 2)];
       return closingLine === undefined ?
         null : { lines: deleteLine(lines, closingLine), line: line - 1 };

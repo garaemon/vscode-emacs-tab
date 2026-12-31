@@ -13,7 +13,7 @@ suite('Indent decider', () => {
   }
 
   test('leaves other languages to the caller', async () => {
-    assert.strictEqual(await findIndentDecider(GRAMMAR_DIRECTORY, 'css'), null);
+    assert.strictEqual(await findIndentDecider(GRAMMAR_DIRECTORY, 'python'), null);
   });
 
   test('leaves a language to the caller if its grammar does not load', async () => {

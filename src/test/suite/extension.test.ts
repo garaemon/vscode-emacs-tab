@@ -382,7 +382,7 @@ suite('Show the estimated indent', () => {
   });
 
   test('describes a line in a language without a syntax tree', async () => {
-    assert.strictEqual(await showIndent('css', 'a {\nb'), 'Indent');
+    assert.strictEqual(await showIndent('python', 'if a:\nb'), 'Indent');
   });
 
   test('tells that no file is open', async () => {

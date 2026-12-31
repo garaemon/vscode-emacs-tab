@@ -201,6 +201,57 @@ const TABLES: readonly ITable[] = [
       'fi',
     ],
   },
+  {
+    languageId: 'css',
+    title: 'CSS, SCSS, and Less',
+    example: [
+      '@media print {',
+      '    .a,',
+      '    .b {',
+      '        color: red;',
+      '        transition: c 1s,',
+      '            d 2s;',
+      '    }',
+      '}',
+    ],
+  },
+  {
+    languageId: 'json',
+    title: 'JSON',
+    example: ['{', '    "a": [', '        1,', '        {', '            "b": 2', '        }', '    ]', '}'],
+  },
+  {
+    languageId: 'lua',
+    title: 'Lua',
+    example: [
+      'local function a()',
+      '    if b and',
+      '        c then',
+      '        d(function()',
+      '            e()',
+      '        end)',
+      '    else',
+      '        f = {',
+      '            1,',
+      '        }',
+      '    end',
+      'end',
+    ],
+  },
+  {
+    languageId: 'r',
+    title: 'R',
+    example: [
+      'a <- function(b) {',
+      '    if (b)',
+      '        c()',
+      '    b %>%',
+      '        d(function(e) {',
+      '            f',
+      '        })',
+      '}',
+    ],
+  },
 ];
 
 /** Create one document for each table of rules. */
