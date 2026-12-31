@@ -9,6 +9,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Tab does not change a line in a multi-line string in these languages
 - Align `public:` with `class`, and do not indent the body of `namespace` in C++ (#59). The lines after an indented one keep its style
 
+### Removed
+- The support for batch files, CoffeeScript, Pug, Razor, ShaderLab and Visual Basic. Tab does what it does without the extension there, because the extension has no grammar for these languages
+
 ### Fixed
 - The children and the attributes of elements in JSX and TSX (#57)
 - The body of `case` in these languages (#55)

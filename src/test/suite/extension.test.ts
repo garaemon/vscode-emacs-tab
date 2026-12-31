@@ -101,19 +101,11 @@ suite('Reindent current line', () => {
       await reindent('c', 'int main() {\n|return 0;\n}'), 'int main() {\n    |return 0;\n}');
   });
 
-  test('supports vb', async () => {
-    const lines = ['Module Foo', '    Sub Main()', '        If a Then', '            b()',
-      '        Else', '            c()', '        End If', '    End Sub', 'End Module'];
-    for (let i = 1; i < lines.length; ++i) {
-      const previousLines = lines.slice(0, i).join('\n');
-      assert.strictEqual(
-        await reindent('vb', `${previousLines}\n|${lines[i].trim()}`),
-        `${previousLines}\n${lines[i].replace(/\S/, '|$&')}`);
+  test('leaves tab to VS Code in languages without a grammar', async () => {
+    for (const language of ['bat', 'coffeescript', 'jade', 'razor', 'shaderlab', 'vb']) {
+      assert.strictEqual(await reindent(language, '{\na|b'), '{\na   |b', language);
+      assert.strictEqual(await reindent(language, '{\n|a\nb|'), '{\n    a\n    b', language);
     }
-  });
-
-  test('closes an empty block in shaderlab', async () => {
-    assert.strictEqual(await reindent('shaderlab', 'Pass {\n    |}'), 'Pass {\n|}');
   });
 
   test('supports javascript and typescript', async () => {
@@ -383,6 +375,10 @@ suite('Show the estimated indent', () => {
 
   test('describes a line in a language without a syntax tree', async () => {
     assert.strictEqual(await showIndent('python', 'if a:\nb'), 'Indent');
+  });
+
+  test('tells that a language is not supported', async () => {
+    assert.strictEqual(await showIndent('vb', 'If a Then\nb()'), 'vb is not supported');
   });
 
   test('tells that no file is open', async () => {

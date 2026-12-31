@@ -5,6 +5,11 @@ import os
 import shutil
 import sys
 
+# Tab does not indent these languages, because the extension has no grammar for
+# them.
+UNSUPPORTED_LANGUAGES = frozenset(
+    ['bat', 'coffeescript', 'pug', 'razor', 'shaderlab', 'vb'])
+
 
 def main(path_to_extension):
     target_directory = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -12,6 +17,9 @@ def main(path_to_extension):
     if not os.path.exists(path_to_extension):
         raise Exception(f'{path_to_extension} does not exist')
     for root, dir, files in os.walk(path_to_extension):
+        if not UNSUPPORTED_LANGUAGES.isdisjoint(
+                pathlib.Path(root).relative_to(path_to_extension).parts):
+            continue
         for f in files:
             # Some extensions add a prefix, such as perl.language-configuration.json.
             if f.endswith('language-configuration.json'):
