@@ -216,7 +216,6 @@ const RESOURCE_FILE_FOR_LANGUAGE: ReadonlyMap<string, string> = new Map([
   ['ignore', 'git-base/languages/ignore.language-configuration.json'],
   ['ini', 'ini/ini.language-configuration.json'],
   ['instructions', 'prompt-basics/language-configuration.json'],
-  ['jade', 'pug/language-configuration.json'],
   ['javascript', 'javascript/javascript-language-configuration.json'],
   ['javascriptreact', 'javascript/javascript-language-configuration.json'],
   ['jsonc', 'json/language-configuration.json'],
@@ -254,6 +253,16 @@ let lastReindentState: IReindentState | null = null;
 
 const GRAMMAR_DIRECTORY = path.join(__dirname, '../dist');
 
+/**
+ * The languages without a grammar in the packages that this extension uses. The grammars of F# and
+ * SQL exist, but they would add 16 MB. "jade" and "pug" are the same language, and so are "razor"
+ * and "aspnetcorerazor".
+ */
+const UNSUPPORTED_LANGUAGES: ReadonlySet<string> = new Set([
+  'aspnetcorerazor', 'bat', 'coffeescript', 'fsharp', 'jade', 'pug', 'razor', 'shaderlab', 'sql',
+  'vb',
+]);
+
 async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   if (!editor) {
@@ -261,6 +270,13 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
     return;
   }
   const documentLanguageId: string = editor.document.languageId;
+  if (UNSUPPORTED_LANGUAGES.has(documentLanguageId)) {
+    await (debug ?
+      vscode.window.showInformationMessage(`${documentLanguageId} is not supported`) :
+      // The key does what it does without this extension.
+      vscode.commands.executeCommand('tab'));
+    return;
+  }
 
   if (!(documentLanguageId in LANGUAGE_CONFIGURATION_CACHE)) {
     LANGUAGE_CONFIGURATION_CACHE[documentLanguageId] =
