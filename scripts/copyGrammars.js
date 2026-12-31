@@ -6,7 +6,9 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const RUNTIME = 'node_modules/web-tree-sitter';
 const GRAMMARS = 'node_modules/@vscode/tree-sitter-wasm';
-const LANGUAGES = ['bash', 'go', 'java', 'javascript', 'php', 'rust', 'tsx', 'typescript'];
+const LANGUAGES = [
+  'bash', 'c-sharp', 'cpp', 'go', 'java', 'javascript', 'php', 'rust', 'tsx', 'typescript',
+];
 
 const TARGET_FOR_SOURCE = {
   [`${RUNTIME}/web-tree-sitter.wasm`]: 'web-tree-sitter.wasm',

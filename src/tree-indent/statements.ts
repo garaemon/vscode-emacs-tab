@@ -12,7 +12,20 @@ export function findStatement(code: ICode, node: ISyntaxNode): ISyntaxNode {
   return statement;
 }
 
-function isStatement(code: ICode, node: ISyntaxNode, parent: ISyntaxNode): boolean {
+/**
+ * Find the node whose line the body of the node is relative to. It is the statement around the
+ * node, or a part of it that starts a line, such as "new A" in the line after "a =".
+ */
+export function findBodyOwner(code: ICode, node: ISyntaxNode): ISyntaxNode {
+  let owner = node;
+  while (!isFirstInLine(owner) && owner.parent && !isStatement(code, owner, owner.parent)) {
+    owner = owner.parent;
+  }
+  return owner;
+}
+
+/** @return true if the node is a statement or an element of a list. */
+export function isStatement(code: ICode, node: ISyntaxNode, parent: ISyntaxNode): boolean {
   const { rules } = code;
   return parent.type === ERROR_TYPE ||
     rules.statementLists.has(parent.type) ||

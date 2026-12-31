@@ -94,3 +94,51 @@ export const COMMON_SAMPLES: readonly ISample[] = [
   },
   { name: 'ignores a closing bracket without an opening one', code: 'a();\n)\n}\nb();' },
 ];
+
+/** The syntax of C and C++, which Objective-C shares. */
+export const C_SAMPLES: readonly ISample[] = [
+  {
+    name: 'aligns access specifiers with the class (#59)',
+    code: 'class A : public B {\npublic:\n    A();\nprivate slots:\n    void c();\n};',
+  },
+  {
+    name: 'does not indent the body of a namespace (#59)',
+    code: 'namespace a {\nnamespace b::c {\nstruct D {\n    int e;\n};\n}\n}\nextern "C" {\nint f();\n}',
+  },
+  {
+    name: 'aligns a label of goto with the function',
+    code: 'int a() {\n    goto end;\nend:\n    return 0;\n}',
+  },
+  {
+    name: 'puts a directive at the first column (#54)',
+    code: '{\n    a();\n#define B \\\nb(\n    c();\n#pragma d\n    e();\n}',
+  },
+  {
+    name: 'counts the brackets of one branch of #if',
+    code: '{\n#ifdef A\n    if (a) {\n#elif B\n    if (b) {\n#else\n    if (c) {\n#endif\n        d();\n    }\n}\ne();',
+  },
+  {
+    name: 'indents the initializers of a constructor',
+    code: 'A::A(int b)\n    : b_(b)\n    , c_(0) {\n    d();\n}',
+  },
+  {
+    name: 'indents an enum and an initializer',
+    code: 'enum class A : int {\n    B,\n    C = 1,\n};\nint d[] = {\n    1\'000,\n    2,\n};\nF f{\n    1,\n    2,\n};',
+  },
+  {
+    name: 'keeps the depth after a template header',
+    code: 'template <typename T>\nclass A {\n    template <typename U>\n    void b() {\n        *c = 1;\n        &d;\n    }\n};',
+  },
+  {
+    name: 'indents a lambda',
+    code: 'auto a = [&](int b) {\n    return b;\n};\nc([] {\n    d();\n});\ne();',
+  },
+];
+
+/** Code in the styles that differ from the rules for C. */
+export const C_STYLE_SAMPLES: readonly ISample[] = [
+  { name: 'follows an indented namespace (#59)', code: 'namespace a {\n    int b;\n    int c;' },
+  { name: 'follows case at the depth of switch', code: 'switch (a) {\ncase 1:\n    b();\ncase 2:' },
+  { name: 'follows an access specifier with one space', code: 'class A {\n public:\n    A();\n private:' },
+  { name: 'follows aligned arguments', code: 'foo(a,\n    b,\n    c' },
+];

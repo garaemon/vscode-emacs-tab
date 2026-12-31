@@ -1,7 +1,75 @@
 import * as assert from 'assert';
 import { reindentLines } from './indentLines';
-import { COMMON_SAMPLES, defineSampleTests, defineStyleTests, ISample } from './samples';
+import {
+  C_SAMPLES, C_STYLE_SAMPLES, COMMON_SAMPLES, defineSampleTests, defineStyleTests, ISample,
+} from './samples';
 import { createDecider } from './treeDecider';
+
+suite('Tree indent: C and C++', () => {
+  defineSampleTests(createDecider('cpp'), [
+    ...COMMON_SAMPLES,
+    ...C_SAMPLES,
+    {
+      name: 'reads a macro without a semicolon',
+      code: 'A_BEGIN\nnamespace a {\nstruct B {\n    C_D(e, f)\n    int g;\n};\n}\nA_END\nint h = I_J |\n    K_L;',
+    },
+    {
+      name: 'indents a block that no statement owns',
+      code: '{\n    a();\n    {\n        b();\n    }\n}\nint c[][2] = {\n    {1, 2},\n    {3, 4},\n};',
+    },
+    {
+      name: 'ignores a directive in a comment and in a string',
+      code: 'int a;\n/*\n#if B\n*/\nauto c = R"(\n#if D\n)";\nvoid e() {\n    f();\n}',
+    },
+    {
+      name: 'indents each branch of a nested #if',
+      code: 'void a() {\n#if B\n#if C\n    if (d) {\n#else\n    if (e) {\n#endif\n        f();\n    }\n#else\n    if (g) {\n        h();\n    }\n#endif\n}',
+    },
+    {
+      name: 'aligns the name of a function with its type',
+      code: 'static int\na(int b)\n{\n    return b;\n}',
+    },
+    {
+      name: 'indents the code after an #if without an end',
+      code: 'void a() {\n#ifdef B\n    c();\n    if (d) {\n        e();',
+    },
+  ]);
+  defineStyleTests(createDecider('cpp'), C_STYLE_SAMPLES);
+
+  test('keeps the shape of a directive in several lines', () => {
+    const decisions = createDecider('c')(['a();', '#define B \\', '  c'], 1, 2);
+    assert.deepStrictEqual(decisions, [
+      { kind: 'indent', baseLine: null, levels: 0, columns: 0 }, { kind: 'follow', line: 1 },
+    ]);
+  });
+});
+
+suite('Tree indent: C#', () => {
+  defineSampleTests(createDecider('csharp'), [
+    ...COMMON_SAMPLES,
+    {
+      name: 'puts the brace of an unfinished block below the header',
+      code: 'class A\n{\n    void B()\n    {\n        if (c)\n        {',
+    },
+    {
+      name: 'puts the bracket of a lambda below the call',
+      code: 'a.B(c =>\n{\n    d();\n});\ne();',
+    },
+    {
+      name: 'reads a switch expression and an object',
+      code: 'a = b switch\n{\n    1 => c,\n    _ => new D\n    {\n        E = 1,\n        F = 2,\n    },\n};',
+    },
+    {
+      name: 'reads the strings that have no escape',
+      code: 'a = @"\\";\nb = @"c"" {";\nd = $"{e["}"]} {{";\nf = $@"\\{g}";\nh();',
+    },
+    {
+      name: 'puts the directives at the first column, except for #region',
+      code: 'class A\n{\n    #region B\n    int c;\n    #endregion\n#if D\n    void E() {\n#else\n    void F() {\n' +
+        '#endif\n        g();\n    }\n}',
+    },
+  ]);
+});
 
 suite('Tree indent: Java', () => {
   defineSampleTests(createDecider('java'), [

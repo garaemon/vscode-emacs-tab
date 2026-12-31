@@ -103,6 +103,18 @@ function readErrorChild(
   return readTag(rules, openings, child);
 }
 
+/** @return true if the brace belongs to a body that does not indent its lines. */
+export function isFlatBody({ flatBodies }: IIndentRules, { node }: IOpening): boolean {
+  if (node.type !== '{' || node.parent === null) {
+    return false;
+  }
+  return node.parent.type === ERROR_TYPE ?
+    // "inline namespace a {" and "extern "C" {" have only a few tokens.
+    node.parent.listChildren().slice(Math.max(node.index - 3, 0), node.index)
+      .some(({ type }) => flatBodies.has(type)) :
+    flatBodies.has(node.parent.parent?.type ?? '');
+}
+
 /** @return true if the node is a clause that has a token such as ";;" at its end. */
 export function isFinishedClause(rules: IIndentRules, { type, listChildren }: ISyntaxNode): boolean {
   const children = listChildren();

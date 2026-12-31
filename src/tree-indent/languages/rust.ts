@@ -18,6 +18,7 @@ export const RUST_RULES: IIndentRules = {
   bodies: new Set([
     'block', 'declaration_list', 'field_declaration_list', 'enum_variant_list', 'match_block',
   ]),
+  flatBodies: new Set(),
   lambdas: new Set(['closure_expression']),
   annotations: new Set(['attribute_item']),
   expressionBraces: new Set(),
@@ -26,6 +27,7 @@ export const RUST_RULES: IIndentRules = {
   texts: new Set(['string_literal', 'raw_string_literal', 'string_content']),
   tokenLists: new Set(['token_tree']),
   markups: new Set(),
+  directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,
   trailingOperators: new Set([...TRAILING_OPERATORS, '=>', '->', 'return', 'in']),

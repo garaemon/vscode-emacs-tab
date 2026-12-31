@@ -1,6 +1,7 @@
 import { Parser } from 'web-tree-sitter';
 import { decideCommentIndent, IndentDecision } from '../indentDecision';
-import { IIndentRules, ITextDelimiters } from './indentRules';
+import { findDirectives, keepOneBranch } from './directives';
+import { IDirectiveRules, IIndentRules, ITextDelimiters } from './indentRules';
 import { ICode, IPlacement } from './lineContext';
 import { placeLine } from './placement';
 import { createSyntaxNode, findPosition, isBefore, ISyntaxNode, moveOutward } from './syntaxNode';
@@ -20,7 +21,42 @@ export function decideIndentsWithTree(
   // The indent of a line must not affect its decision, so the parser does not see it. The error
   // recovery of tree-sitter counts the spaces that it skips.
   const flatLines = lines.map((line) => line.trimStart());
-  const isBlank = firstLine === lastLine && flatLines[firstLine] === '';
+  return rules.directives === null ? decideCodeIndents(parser, rules, flatLines, lines, lineNumbers) :
+    decideWithDirectives(parser, rules, rules.directives, flatLines, lines, lineNumbers);
+}
+
+/** Decide the indents of the directives, and parse the code once for each branch of "#if". */
+function decideWithDirectives(
+  parser: Parser, rules: IIndentRules, directiveRules: IDirectiveRules,
+  flatLines: readonly string[], lines: readonly string[],
+  lineNumbers: readonly number[]): IndentDecision[] {
+  const directives = findDirectives(directiveRules, flatLines);
+  const decisions = new Map<number, IndentDecision>();
+  for (const line of lineNumbers) {
+    const startLine = directives.startForLine.get(line);
+    if (startLine !== undefined) {
+      decisions.set(line, startLine === line ?
+        { kind: 'indent', baseLine: null, levels: 0, columns: 0 } :
+        { kind: 'follow', line: startLine });
+    }
+  }
+  let pendingLines = lineNumbers.filter((line) => !decisions.has(line));
+  while (pendingLines.length > 0) {
+    const keptLines = keepOneBranch(directives, flatLines, pendingLines);
+    const placedLines = pendingLines.filter((line) => keptLines[line] !== null);
+    const code = keptLines.map((text) => text ?? '');
+    decideCodeIndents(parser, rules, code, lines, placedLines)
+      .forEach((decision, index) => decisions.set(placedLines[index], decision));
+    pendingLines = pendingLines.filter((line) => !decisions.has(line));
+  }
+  return lineNumbers.flatMap((line) => decisions.get(line) ?? []);
+}
+
+function decideCodeIndents(
+  parser: Parser, rules: IIndentRules, flatLines: readonly string[], lines: readonly string[],
+  lineNumbers: readonly number[]): IndentDecision[] {
+  const [firstLine] = lineNumbers;
+  const isBlank = lineNumbers.length === 1 && flatLines[firstLine] === '';
   return withTree(parser, flatLines, (root, hasError) => {
     const decisions = hasError ?
       decideWithUnclosedText(parser, rules, flatLines, lines, lineNumbers) : null;

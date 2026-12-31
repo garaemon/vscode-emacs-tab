@@ -33,21 +33,3 @@ export function createQuotedContext<C extends string>(name: C, quote: '"' | "'")
     ],
   };
 }
-
-/** Create the context of a string that can have several lines. */
-export function createMultiLineStringContext<C extends string>(
-  name: C, closer: RegExp, rules: readonly IRule<C>[]): ITextContext<C> {
-  return {
-    holds: 'string',
-    summary: '""',
-    endsAtLineBreak: false,
-    rules: [
-      ...rules,
-      {
-        name: closer.source.replace(/\\/g, ''),
-        match: closer,
-        action: { kind: 'close', closes: [name], through: [] },
-      },
-    ],
-  };
-}
