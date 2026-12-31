@@ -2,9 +2,8 @@
 
 The tests consist of two parts:
 
-- The unit tests check the [indent rules](syntax-trees/README.md) and the
-  [state machines](state-machines/README.md) in Node.js. They take about 20
-  seconds.
+- The unit tests check the [indent rules](syntax-trees/README.md) in Node.js. They
+  take about 30 seconds.
 - The other tests run the `emacs-tab.reindentCurrentLine` command in a real
   VS Code, and compare the text before and after. This document calls running
   the command "pressing Tab".
@@ -47,8 +46,8 @@ Keep these points in mind when you read the numbers:
 
 - Each file must reach 80 % in every column, and so must the total. A lower
   number fails the command and CI. The end of the output names the files.
-- The unit tests measure the code that decides the indent: `src/indent/`,
-  `src/syntax/`, `src/tree-indent/`, `src/indentDecider.ts`, and
+- The unit tests measure the code that decides the indent: `src/syntax/`,
+  `src/tree-indent/`, `src/indentDecider.ts`, and
   `src/indentDecision.ts`. The tests in VS Code do not add to these files.
 - The tests in VS Code measure the other files.
 - The numbers do not include the dependencies.
@@ -60,7 +59,7 @@ Keep these points in mind when you read the numbers:
 ## Measure the speed
 
 Two checks keep Tab fast. Both use the source files of the languages with a
-syntax tree or a state machine, and repeat each file to get a long one. They
+syntax tree, and repeat each file to get a long one. They
 press Tab on one line, on one line in unfinished code, and on the whole file.
 
 | Check | What it compares | Effect in CI |
@@ -110,7 +109,6 @@ The tests consist of the following groups:
 | Features and bug fixes | Does each feature or fixed issue work? | `extension.test.ts` | In the test |
 | Indent rules | Do the rules for syntax trees work, also in incomplete code? | `src/test/unit/` | See [below](#indent-rules) |
 | Work limits | Does Tab avoid repeated work? | `src/test/unit/` | See [above](#work-limits) |
-| State machines | Are the state machines sound? | `src/test/unit/` | See [below](#state-machines) |
 
 The other TypeScript files are in `src/test/suite/`.
 
@@ -202,8 +200,7 @@ const usage = `
 
 - The selection tests move only the other lines, and compare the whole file.
 - The tests that press Tab on one line skip the lines with this word. Tab still
-  indents a single line inside a string in the languages without a syntax tree or a
-  state machine.
+  indents a single line inside a string in the languages without a syntax tree.
 
 ### Bundled configurations
 
@@ -268,27 +265,6 @@ the missing code decides their indent. `minAccuracy` sets the share of the lines
 that must be right, such as 0.99. `tolerance` lowers it for a language with little code. `limitations`
 lowers it for one scenario with an open issue. Up to two wrong lines never fail a scenario,
 because the indent of a few lines depends on the missing code.
-
-## State machines
-
-Four checks cover the languages with a [state machine](state-machines/README.md):
-
-| Check | What it finds | Code |
-| --- | --- | --- |
-| Table check | States that nothing opens or leaves, and rules that never match | `tableProblems.test.ts` |
-| Samples | Wrong indents of single constructs | `scopeIndenter.test.ts` |
-| Random input | Broken properties, such as a result that depends on the lines below | `properties.test.ts` |
-| Comparison with tree-sitter | Brackets, strings, and comments that the machine reads wrongly | `syntaxTree.test.ts` |
-
-The comparison covers the languages whose grammar is in
-`@vscode/tree-sitter-wasm`. It reads the source files, this repository, and some
-packages in `node_modules/`. It checks two facts at the start of every line:
-
-- Which brackets are open.
-- Whether the line starts in a string or a comment.
-
-It skips a file if tree-sitter finds a syntax error there. If a difference is a
-bug of the machine, add the smallest example to `scopeIndenter.test.ts`.
 
 ## Known limitations
 

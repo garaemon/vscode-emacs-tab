@@ -8,20 +8,16 @@ This repository is a VS Code extension that makes the Tab key indent the
 current line the way Emacs does.
 
 - `src/extension.ts` holds the command, and the estimation of the indent for the
-  languages without a syntax tree or a state machine.
+  languages without a syntax tree.
 - `src/tree-indent/` indents most languages with the syntax tree of
   tree-sitter. `languages/` has one table of rules per syntax. Easy maintenance is
   its most important goal. Read
   [docs/syntax-trees/README.md](docs/syntax-trees/README.md) before you change it.
-- `src/indent/` holds the state machines of the languages that do not use a syntax
-  tree yet. `languages/` has one transition table per syntax. Read
-  [docs/state-machines/README.md](docs/state-machines/README.md) before you
-  change it.
 - `src/syntax/` loads the grammars of tree-sitter. `scripts/copyGrammars.js`
   copies its WebAssembly files to `dist/`.
 - `src/multi-line-literals.ts` finds the strings and comments that have several
   lines, so that the command does not treat their contents as code. Only the
-  languages without a syntax tree or a state machine and the HTML in PHP files use it.
+  languages without a syntax tree and the HTML in PHP files use it.
 - `resources/<extension>/*language-configuration.json` holds copies of the
   language configurations that ship with VS Code. The extension falls back to
   them when no installed extension provides a configuration, such as in a
@@ -62,8 +58,6 @@ npm test
   not need VS Code.
 - `npm run docs:indent-rules` writes the diagrams in `docs/syntax-trees/` again. Run
   it when you change a table of rules, because a test compares them.
-- `npm run docs:state-machines` writes the diagrams in `docs/state-machines/`
-  again. Run it when you change a transition table, because a test compares them.
 - [docs/testing.md](docs/testing.md) explains what the tests check, and how to
   add a language. Update it when you change how the tests work.
 - The diagrams in `docs/testing.md` are examples for the

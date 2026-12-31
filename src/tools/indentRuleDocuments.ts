@@ -2,9 +2,13 @@ import * as path from 'path';
 import { DecideIndents } from '../indentDecision';
 import { RULES_FOR_LANGUAGE } from '../tree-indent/languages';
 import { createIndentRuleDocument } from './indentRuleDocument';
-import { IDocument } from './stateMachineDocuments';
 
 const DIRECTORY = path.resolve(__dirname, '../../docs/syntax-trees');
+
+export interface IDocument {
+  readonly filename: string;
+  readonly content: string;
+}
 
 interface ITable {
   /** The document is named after this language. The other languages of the table use it too. */

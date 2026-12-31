@@ -48,7 +48,6 @@
         "pretest": "npm run compile-tests && npm run compile && npm run lint",
         "check-types": "tsc -p . --noEmit",
         "lint": "eslint src --ext ts --max-warnings 0",
-        "docs:state-machines": "npm run compile-tests && node out/tools/writeStateMachineDocuments.js",
         "docs:indent-rules": "npm run compile-tests && npm run copy-grammars && node out/tools/writeIndentRuleDocuments.js",
         "test:unit": "npm run copy-grammars && mocha --ui tdd \"out/test/unit/*.test.js\"",
         "test:all": "npm run test:unit && node ./out/test/runTest.js",
