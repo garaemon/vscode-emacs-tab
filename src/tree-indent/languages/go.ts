@@ -27,6 +27,7 @@ export const GO_RULES: IIndentRules = {
   operatorExpressions: new Set(),
   comments: new Set(['comment']),
   texts: new Set(['raw_string_literal', 'raw_string_literal_content']),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,

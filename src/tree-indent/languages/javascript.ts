@@ -29,6 +29,7 @@ export const JAVASCRIPT_RULES: IIndentRules = {
   operatorExpressions: new Set(['binary_expression', 'ternary_expression']),
   comments: new Set(['comment', 'html_comment']),
   texts: new Set(['string', 'string_fragment', 'template_string', 'regex']),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,

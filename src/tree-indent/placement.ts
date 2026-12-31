@@ -195,8 +195,9 @@ function findLineOfOpening(code: ICode, parent: ISyntaxNode, opening: IOpening):
   const { bodies, lambdas, statementParts } = code.rules;
   if (/^\w/.test(node.type) && parent.type !== ERROR_TYPE) {
     // The header in front of a word such as "then" can have several lines.
-    return findAnchorLine(
-      code, (statementParts.has(parent.type) && parent.parent || parent).start);
+    const owner = statementParts.has(parent.type) && parent.parent ?
+      findPartOwner(code.rules, parent.parent) : parent;
+    return findAnchorLine(code, owner.start);
   }
   const header = findHeader(code.rules, opening.node);
   if (header !== null) {
@@ -242,9 +243,11 @@ function isNextClause(code: ICode, position: IPosition, line: number): boolean {
 
 function placeInStatementList(
   code: ICode, position: IPosition, line: number): IPlacement | null {
-  const { parent, index } = position;
-  if (!code.rules.statementLists.has(parent.type) && parent.type !== ERROR_TYPE ||
-    isOutdented(code, position, null, line)) {
+  const { parent, index, child } = position;
+  // The grammar for Ruby puts the "end" of "while" in the list of statements.
+  const isCloser = child !== null && [...code.rules.brackets.values()].includes(child.type);
+  const isList = code.rules.statementLists.has(parent.type) && !isCloser;
+  if (!isList && parent.type !== ERROR_TYPE || isOutdented(code, position, null, line)) {
     return null;
   }
   const siblingLine = findSiblingLine(code, parent, 0, index);
@@ -272,7 +275,7 @@ function placeStatementPart(
   // A comment between "then" and "else" belongs to the lines after "then".
   const isInBody = nextChild !== child && findOpening(rules, parent, index) !== null;
   if (nextChild && !isInBody && rules.statementParts.has(nextChild.type)) {
-    return createPlacement(findAnchorLine(code, parent.start), 0);
+    return createPlacement(findAnchorLine(code, findPartOwner(rules, parent).start), 0);
   }
   const isBody = child !== null &&
     // A switch expression in C# holds its braces itself.
@@ -280,6 +283,14 @@ function placeStatementPart(
   return isBody && parent.start.row < line &&
     !isStatement(code, child, parent) && code.lines[line].startsWith('{') ?
     createPlacement(findAnchorLine(code, findBodyOwner(code, parent).start), 0) : null;
+}
+
+/**
+ * Find the statement that a part such as "else" belongs to. The body of a method in Ruby holds
+ * "rescue" after its statements.
+ */
+function findPartOwner({ statementLists }: IIndentRules, parent: ISyntaxNode): ISyntaxNode {
+  return statementLists.has(parent.type) && parent.parent || parent;
 }
 
 function placeAfterAnnotation(code: ICode, { parent, index }: IPosition): IPlacement | null {

@@ -7,11 +7,12 @@ const ROOT = path.join(__dirname, '..');
 const RUNTIME = 'node_modules/web-tree-sitter';
 const GRAMMARS = 'node_modules/@vscode/tree-sitter-wasm';
 const LANGUAGES = [
-  'bash', 'c-sharp', 'cpp', 'go', 'java', 'javascript', 'php', 'rust', 'tsx', 'typescript',
+  'bash', 'c-sharp', 'cpp', 'go', 'java', 'javascript', 'php', 'powershell', 'ruby', 'rust',
+  'tsx', 'typescript',
 ];
 /** Microsoft's package lacks these grammars. Each of them has its own package. */
 const OTHER_GRAMMARS = 'node_modules/@lumis-sh/wasm-';
-const OTHER_LANGUAGES = ['dart', 'groovy', 'json', 'lua', 'objc', 'r', 'scss', 'swift'];
+const OTHER_LANGUAGES = ['dart', 'groovy', 'json', 'lua', 'objc', 'perl', 'r', 'scss', 'swift'];
 
 const TARGET_FOR_SOURCE = {
   [`${RUNTIME}/web-tree-sitter.wasm`]: 'web-tree-sitter.wasm',

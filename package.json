@@ -61,6 +61,7 @@
         "@lumis-sh/wasm-json": "0.26.8",
         "@lumis-sh/wasm-lua": "0.26.6",
         "@lumis-sh/wasm-objc": "0.26.5",
+        "@lumis-sh/wasm-perl": "0.26.13",
         "@lumis-sh/wasm-r": "0.26.6",
         "@lumis-sh/wasm-scss": "0.26.6",
         "@lumis-sh/wasm-swift": "0.26.9",

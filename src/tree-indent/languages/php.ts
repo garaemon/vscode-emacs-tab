@@ -38,6 +38,7 @@ export const PHP_RULES: IIndentRules = {
     'string', 'encapsed_string', 'string_content', 'heredoc', 'heredoc_body', 'nowdoc',
     'nowdoc_body', 'nowdoc_string',
   ]),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(['text', 'text_interpolation', 'php_tag']),
   hiddenTokens: null,

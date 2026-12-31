@@ -24,6 +24,7 @@ export const GROOVY_RULES: IIndentRules = {
   operatorExpressions: new Set(),
   comments: new Set(['comment', 'groovy_doc']),
   texts: new Set(['string', 'string_content']),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
   // After ";", the grammar reads "else" as a name.

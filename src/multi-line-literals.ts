@@ -59,15 +59,9 @@ const JAVA_RULES: readonly LiteralRule[] = [
   SINGLE_LINE_STRINGS,
 ];
 
-const PERL_RULES: readonly LiteralRule[] = [
-  createHereDocumentRule(/<<(~?)(["']?)([A-Za-z_]\w*)\2/),
-  SINGLE_LINE_STRINGS,
-];
-
 const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = new Map([
   ['julia', JAVA_RULES],
   ['kotlin', JAVA_RULES],
-  ['perl', PERL_RULES],
   ['php', [
     { type: 'code', opening: /\?>(?:(?!<\?)[^])*/ },
     // "#[" starts an attribute.
@@ -80,12 +74,6 @@ const STRING_RULES_FOR_LANGUAGE: ReadonlyMap<string, readonly LiteralRule[]> = n
     createStringRule(/"/, '"', true),
     createStringRule(/'/, "'", true),
   ]],
-  ['powershell', [
-    createStringRule(/@"(?=\n)/, '\n"@', false),
-    createStringRule(/@'(?=\n)/, "\n'@", false),
-    SINGLE_LINE_STRINGS,
-  ]],
-  ['ruby', [createHereDocumentRule(/<<([~-]?)(["'`]?)([A-Z_]\w*)\2/), SINGLE_LINE_STRINGS]],
   ['scala', JAVA_RULES],
 ]);
 
@@ -251,20 +239,6 @@ function createStringRule(opening: RegExp, closing: string, hasEscape: boolean):
     kind: 'string',
     opening,
     findEnd: (text, offset) => findDelimiterEnd(text, offset, closing, hasEscape),
-  };
-}
-
-/**
- * @param {RegExp} opening its groups are the flag that allows an indented terminator, the quote,
- *   and the terminator.
- */
-function createHereDocumentRule(opening: RegExp): LiteralRule {
-  return {
-    type: 'hereDocument',
-    opening,
-    parse: ([, indentFlag, , word]) => ({
-      terminator: new RegExp(`^${indentFlag ? '[ \\t]*' : ''}${word}$`, 'gm'),
-    }),
   };
 }
 

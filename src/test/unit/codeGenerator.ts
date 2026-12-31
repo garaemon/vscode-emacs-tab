@@ -193,6 +193,57 @@ const R_SYNTAX: ISyntax = {
   switchStatement: null,
 };
 
+const RUBY_SYNTAX: ISyntax = {
+  prologue: [],
+  wrapper: null,
+  simpleStatements:
+    ['a', 'b = "}{("', "c = '['", '# } if', 'd if e', 'f(1, [2])', 'g { |h| h }', 'i = "#{j("}")}"'],
+  bodyEnd: null,
+  blocks: [
+    { start: 'while a', end: 'end' },
+    { start: 'def a(b)', end: 'end' },
+    { start: 'a.b do |c|', end: 'end' },
+    { start: 'class A < B', end: 'end' },
+    { start: 'a.b { |c|', end: '}' },
+  ],
+  ifStatement: {
+    firstLine: 'if a &&', secondLine: 'b', conditionLevels: 1, elseLine: 'else', end: 'end',
+  },
+  switchStatement: {
+    start: 'case a', caseLevels: 0, createCaseLine: (index) => `when ${index}`, caseEnd: null,
+    end: 'end',
+  },
+  bracelessHeader: null,
+};
+
+const PERL_SYNTAX: ISyntax = {
+  ...C_SYNTAX,
+  simpleStatements:
+    ['a();', '$b = "}{(";', "$c = '[';", '# } {', 'd(1, [2]);', 'e() if $f;', '@g = qw(h i);'],
+  blocks: [
+    { start: 'while ($b) {', end: '}' },
+    { start: 'foreach my $a (@b) {', end: '}' },
+    { start: 'sub a {', end: '}' },
+    { start: 'a(sub {', end: '});' },
+  ],
+  ifStatement: { ...C_IF, firstLine: 'if ($a &&', secondLine: '$b) {' },
+  switchStatement: null,
+  bracelessHeader: null,
+};
+
+const POWERSHELL_SYNTAX: ISyntax = {
+  ...C_SYNTAX,
+  simpleStatements: ['Get-A', '$b = "}{("', "$c = '['", '# } {', 'Set-D -E @(1, 2)', '$f = @{}'],
+  blocks: [
+    { start: 'while ($b) {', end: '}' },
+    { start: 'foreach ($a in $b) {', end: '}' },
+    { start: 'function Get-A {', end: '}' },
+  ],
+  ifStatement: { ...C_IF, firstLine: 'if ($a -and', secondLine: '$b) {' },
+  switchStatement: null,
+  bracelessHeader: null,
+};
+
 const CSS_SYNTAX: ISyntax = {
   prologue: [],
   wrapper: { start: 'a {', end: '}' },
@@ -225,8 +276,11 @@ const SYNTAX_FOR_NAME: ReadonlyMap<string, ISyntax> = new Map([
   ['jsonl', JSON_SYNTAX],
   ['less', CSS_SYNTAX],
   ['lua', LUA_SYNTAX],
+  ['perl', PERL_SYNTAX],
   ['php', PHP_SYNTAX],
+  ['powershell', POWERSHELL_SYNTAX],
   ['r', R_SYNTAX],
+  ['ruby', RUBY_SYNTAX],
   ['rust', RUST_SYNTAX],
   ['scss', CSS_SYNTAX],
   ['shellscript', SHELL_SYNTAX],

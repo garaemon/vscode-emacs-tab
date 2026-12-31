@@ -34,6 +34,7 @@ export const CPP_RULES: IIndentRules = {
   operatorExpressions: new Set(['binary_expression', 'conditional_expression', 'concatenated_string']),
   comments: new Set(['comment']),
   texts: new Set(['raw_string_literal', 'raw_string_content', 'string_literal', 'char_literal']),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,

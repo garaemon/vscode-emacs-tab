@@ -34,6 +34,7 @@ export const CSHARP_RULES: IIndentRules = {
     'string_literal', 'verbatim_string_literal', 'raw_string_literal', 'raw_string_content',
     'interpolated_string_expression', 'string_content',
   ]),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,

@@ -30,6 +30,7 @@ export const SHELL_RULES: IIndentRules = {
     'string', 'raw_string', 'ansi_c_string', 'string_content', 'heredoc_redirect', 'heredoc_body',
     'heredoc_content',
   ]),
+  hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,
