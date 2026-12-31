@@ -1,5 +1,5 @@
 import { IndentDecision } from '../indentDecision';
-import { IIndentRules } from '../tree-indent/indentRules';
+import { IContinuationRules, IIndentRules } from '../tree-indent/indentRules';
 
 /** A row of the document: the nodes that a rule names, and what the rule does. */
 interface IRuleSummary {
@@ -99,9 +99,15 @@ function listRuleSummaries(rules: IIndentRules): IRuleSummary[] {
       nodes: rules.directives === null ? [] : ['a directive, such as "#if"'],
       effect: 'The line is at the first column.',
     },
-    { nodes: ['any other node'], effect: 'The line continues the statement, one level deeper.' },
+    { nodes: ['any other node'], effect: describeContinuation(rules.continuation) },
   ];
   return summaries.filter(({ nodes }) => nodes.length > 0);
+}
+
+function describeContinuation({ levels, oneLevelStart }: IContinuationRules): string {
+  const depth = levels === 1 ? 'one level' : 'two levels';
+  return `The line continues the statement, ${depth} deeper.` + (oneLevelStart === null ? '' :
+    ` A line that starts with ${oneLevelStart.source.replace(/[\\^]/g, '')} is one level deeper.`);
 }
 
 function createRuleDiagram(rules: IIndentRules): string[] {

@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import { reindentLines } from './indentLines';
 import {
-  C_SAMPLES, C_STYLE_SAMPLES, COMMON_SAMPLES, defineSampleTests, defineStyleTests, ISample,
+  C_SAMPLES, C_STYLE_SAMPLES, COMMON_SAMPLES, CPP_SAMPLES, defineSampleTests, defineStyleTests, ISample,
 } from './samples';
 import { createDecider } from './treeDecider';
 
@@ -9,6 +9,7 @@ suite('Tree indent: C and C++', () => {
   defineSampleTests(createDecider('cpp'), [
     ...COMMON_SAMPLES,
     ...C_SAMPLES,
+    ...CPP_SAMPLES,
     {
       name: 'reads a macro without a semicolon',
       code: 'A_BEGIN\nnamespace a {\nstruct B {\n    C_D(e, f)\n    int g;\n};\n}\nA_END\nint h = I_J |\n    K_L;',
@@ -249,4 +250,127 @@ suite('Tree indent: shell scripts', () => {
     const decision = createDecider('shellscript')(lines, 0, 8)[4];
     assert.deepStrictEqual(decision, { kind: 'indent', columns: 0, baseLine: 1, levels: 1 });
   });
+});
+
+suite('Tree indent: Dart', () => {
+  defineSampleTests(createDecider('dart'), [
+    {
+      name: 'indents an unfinished clause',
+      code: 'class A {\n    void b(C c) {\n        switch (d) {\n            case E.f:\n                g(',
+    },
+    {
+      name: 'indents an unfinished class with a header in several lines',
+      code: 'abstract class A<B>\n        implements C<B> {\n    void d(',
+    },
+    {
+      name: 'indents the body of case',
+      code: 'void f() {\n    switch (a) {\n        case 1:\n            b();\n        default:\n            c();\n    }\n}',
+    },
+    {
+      name: 'indents cascades one level and other operators two levels',
+      code: 'a\n    ..b()\n    ..c();\nd = e\n        .f()\n        .g();',
+    },
+    {
+      name: 'indents named parameters',
+      code: 'A b({\n    int c = 1,\n    int d = 2,\n}) {\n    e();\n}',
+    },
+    {
+      name: 'reads the code in a string',
+      code: "a = '${b ? '}' : \"{\"}';\nc = r'\\';\nd();",
+    },
+  ]);
+});
+
+suite('Tree indent: Swift', () => {
+  defineSampleTests(createDecider('swift'), [
+    {
+      name: 'puts the case of an enum in its braces',
+      code: 'enum A {\n    case b\n    case c(D)\n}',
+    },
+    {
+      name: 'indents the case of an unfinished enum',
+      code: 'import A\nenum B {\n    case',
+    },
+    {
+      name: 'ends a statement with an optional type',
+      code: 'class A: B {\n    var c: (() -> Void)?\n    var d: E?\n    deinit {',
+    },
+    {
+      name: 'indents the body of an unfinished guard with several conditions',
+      code: 'func a() {\n    guard let b = c,\n        let d = e else {\n        f(',
+    },
+    {
+      name: 'indents the body of an unfinished protocol',
+      code: 'protocol A {\n    var b: C { get }',
+    },
+    {
+      name: 'puts a label after an empty clause at the depth of switch',
+      code: 'switch a {\ncase .b:\ncase .c:\n    d()\n}',
+    },
+    {
+      name: 'puts case at the depth of switch',
+      code: 'switch a {\ncase .b(let c) where c > 1:\n    d()\n@unknown default:\n    break\n}\ne()',
+    },
+    {
+      name: 'indents the body after a list of conditions',
+      code: 'if let a = b,\n    let c = d {\n    e()\n}\nf()',
+    },
+    {
+      name: 'indents a closure with parameters (#58)',
+      code: 'a.b { c in\n    d(c)\n}\ne { [weak self] in\n    f()\n}\ng()',
+    },
+    {
+      name: 'reads the code in a string',
+      code: 'a = "\\(b["{"]) {"\nc = #"\\"#\nd()',
+    },
+  ]);
+});
+
+suite('Tree indent: Groovy', () => {
+  defineSampleTests(createDecider('groovy'), [
+    {
+      name: 'reads "else" after a semicolon',
+      code: 'for (a in b)\n    if (c)\n        d();\n    else if (e)\n        f();\n    else\n        g();\nh();',
+    },
+    {
+      name: 'indents a chain of closures',
+      code: 'def a() {\n    return [1, 2]\n        .collect { it * 2 }\n        .findAll { it > 1 }\n        .join(1)\n}',
+    },
+    {
+      name: 'indents a closure with parameters (#58)',
+      code: 'a.each { b, c ->\n    d()\n}\ne()',
+    },
+    {
+      name: 'indents the arguments of a call without parentheses',
+      code: 'a b: 1,\n    c: 2\nd()',
+    },
+    {
+      name: 'reads a regular expression',
+      code: 'if (a =~ /[{"]/) {\n    b()\n}\nc()',
+    },
+  ]);
+});
+
+suite('Tree indent: Objective-C', () => {
+  defineSampleTests(createDecider('objective-c'), [
+    ...C_SAMPLES,
+    {
+      name: 'puts methods at the depth of the class',
+      code: '@interface A : B {\n    int c;\n}\n@property int d;\n- (void)e;\n@end\n@implementation A\n' +
+        '- (void)e {\n    [self f];\n}\n+ (int)g\n{\n    return 1;\n}\n@end',
+    },
+    {
+      name: 'puts an unfinished method at the depth of the class',
+      code: '@implementation A\n- (void)b {\n    c();\n}\n- (void',
+    },
+    {
+      name: 'indents a block and a message in several lines',
+      code: '[a b:c\n    d:e];\n[a b:^{\n    c();\n}];\nd(e, ^(int f) {\n    g();\n});',
+    },
+    {
+      name: 'indents literals and control blocks',
+      code: 'a = @{\n    @"b" : @[\n        @1,\n    ],\n};\n@try {\n    c();\n} @catch (D *d) {\n    e();\n}',
+    },
+  ]);
+  defineStyleTests(createDecider('objective-c'), C_STYLE_SAMPLES);
 });

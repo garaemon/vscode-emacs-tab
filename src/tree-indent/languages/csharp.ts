@@ -1,4 +1,4 @@
-import { IIndentRules } from '../indentRules';
+import { IIndentRules, ONE_LEVEL_CONTINUATION } from '../indentRules';
 import { TRAILING_OPERATORS } from './operators';
 
 export const CSHARP_RULES: IIndentRules = {
@@ -17,6 +17,7 @@ export const CSHARP_RULES: IIndentRules = {
   ]),
   controlHeaderEnds: new Set([')', 'else', 'do']),
   controlKeywords: new Set(['if', 'else', 'for', 'foreach', 'while', 'do', 'using', 'lock', 'fixed']),
+  headers: new Map(),
   statementParts: new Set(['else', 'catch_clause', 'finally_clause', 'while']),
   bodies: new Set([
     'block', 'declaration_list', 'enum_member_declaration_list', 'accessor_list', 'switch_body',
@@ -35,6 +36,7 @@ export const CSHARP_RULES: IIndentRules = {
   ]),
   tokenLists: new Set(),
   markups: new Set(),
+  hiddenTokens: null,
   directives: {
     // The sections of a file are as deep as the code in them, unlike the other directives.
     start: /^#(?!\s*(?:end)?region\b)/,
@@ -53,4 +55,5 @@ export const CSHARP_RULES: IIndentRules = {
   leadingOperator: new RegExp(
     String.raw`^(?:[?:=%&|^*<>]|\.(?!\.)|\+(?!\+)|-(?!-)|\/(?![/*])|` +
     String.raw`(?:is|as|where|select|orderby|group|join)\b(?!\s*[=(.]))`),
+  continuation: ONE_LEVEL_CONTINUATION,
 };

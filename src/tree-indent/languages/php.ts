@@ -1,4 +1,4 @@
-import { IIndentRules } from '../indentRules';
+import { IIndentRules, ONE_LEVEL_CONTINUATION } from '../indentRules';
 import { TRAILING_OPERATORS } from './operators';
 
 export const PHP_RULES: IIndentRules = {
@@ -20,6 +20,7 @@ export const PHP_RULES: IIndentRules = {
   ]),
   controlHeaderEnds: new Set([')', 'parenthesized_expression', 'else', 'do']),
   controlKeywords: new Set(['if', 'else', 'elseif', 'for', 'foreach', 'while', 'do']),
+  headers: new Map(),
   statementParts: new Set([
     'else_clause', 'else_if_clause', 'catch_clause', 'finally_clause', 'while', 'endif', 'endfor',
     'endforeach', 'endwhile', 'endswitch',
@@ -39,6 +40,7 @@ export const PHP_RULES: IIndentRules = {
   ]),
   tokenLists: new Set(),
   markups: new Set(['text', 'text_interpolation', 'php_tag']),
+  hiddenTokens: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,
@@ -48,4 +50,5 @@ export const PHP_RULES: IIndentRules = {
   ]),
   leadingOperator:
     /^(?:\?(?!>)|[:=%&|^*]|\.(?!\.)|\+(?!\+)|-(?!-)|\/(?![/*])|(?:instanceof|extends|implements)\b)/,
+  continuation: ONE_LEVEL_CONTINUATION,
 };

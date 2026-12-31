@@ -1,5 +1,5 @@
 import { IIndentRules } from './indentRules';
-import { ERROR_TYPE, ISyntaxNode } from './syntaxNode';
+import { ERROR_TYPE, findChildBefore, ISyntaxNode } from './syntaxNode';
 
 /** A bracket, a tag, or a label whose end is not before a position. */
 export interface IOpening {
@@ -91,7 +91,7 @@ function readErrorChild(
   }
   // The parser reads "else:" in PHP as two tokens, unless "endif" follows.
   const isAfterElse = child.type === ':' && findSibling(child, -1)?.type === 'else';
-  const isLabelToken = isAfterElse || !child.isNamed && isFirstInRow(child) &&
+  const isLabelToken = isAfterElse || !child.isNamed && child.start.column === 0 &&
     !rules.brackets.has(child.type) && rules.clauseStart.test(child.type);
   if (rules.clauses.has(child.type) || isLabelToken) {
     const isInClause = openings[openings.length - 1]?.kind === 'clause';
@@ -113,6 +113,14 @@ export function isFlatBody({ flatBodies }: IIndentRules, { node }: IOpening): bo
     node.parent.listChildren().slice(Math.max(node.index - 3, 0), node.index)
       .some(({ type }) => flatBodies.has(type)) :
     flatBodies.has(node.parent.parent?.type ?? '');
+}
+
+/** Find the first word of the header around a "{" or a "," in an ERROR node, such as "class". */
+export function findHeader(
+  { headers }: IIndentRules, { type: tokenType, parent, index }: ISyntaxNode): ISyntaxNode | null {
+  const word = headers.size === 0 || !/^[{,]$/.test(tokenType) || parent?.type !== ERROR_TYPE ? null :
+    findChildBefore(parent, index, ({ type }) => headers.has(type) || /^[({[};]$/.test(type));
+  return word && headers.has(word.type) ? word : null;
 }
 
 /** @return true if the node is a clause that has a token such as ";;" at its end. */
@@ -158,11 +166,6 @@ function startsTag(child: ISyntaxNode): boolean {
     !previousSibling.type.startsWith('jsx_') && previousSibling.end.row === child.start.row;
   return !hasOperand && nextSibling !== null && nextSibling.start.row === child.end.row &&
     nextSibling.start.column === child.end.column;
-}
-
-function isFirstInRow(child: ISyntaxNode): boolean {
-  const previousSibling = findSibling(child, -1);
-  return previousSibling === null || previousSibling.end.row < child.start.row;
 }
 
 function findSibling({ parent, index }: ISyntaxNode, offset: number): ISyntaxNode | null {

@@ -1,4 +1,4 @@
-import { IIndentRules } from '../indentRules';
+import { IIndentRules, ONE_LEVEL_CONTINUATION } from '../indentRules';
 import { TRAILING_OPERATORS } from './operators';
 
 export const JAVA_RULES: IIndentRules = {
@@ -16,6 +16,7 @@ export const JAVA_RULES: IIndentRules = {
   ]),
   controlHeaderEnds: new Set([')', 'parenthesized_expression', 'else', 'do']),
   controlKeywords: new Set(['if', 'else', 'for', 'while', 'do']),
+  headers: new Map(),
   statementParts: new Set(['else', 'catch_clause', 'finally_clause', 'while']),
   bodies: new Set([
     'block', 'class_body', 'interface_body', 'enum_body', 'annotation_type_body', 'switch_block',
@@ -30,6 +31,7 @@ export const JAVA_RULES: IIndentRules = {
   texts: new Set(['string_literal', 'multiline_string_fragment']),
   tokenLists: new Set(),
   markups: new Set(),
+  hiddenTokens: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '"""', closer: '"""' }],
   elements: null,
@@ -38,4 +40,5 @@ export const JAVA_RULES: IIndentRules = {
   ]),
   leadingOperator:
     /^(?:[?:=%&|^*]|\.(?!\.)|\+(?!\+)|-(?!-)|\/(?![/*])|(?:instanceof|extends|implements|throws)\b)/,
+  continuation: ONE_LEVEL_CONTINUATION,
 };

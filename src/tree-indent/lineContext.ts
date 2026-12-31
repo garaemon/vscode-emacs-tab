@@ -98,3 +98,9 @@ function findStartOfClosedNode(rules: IIndentRules, token: ISyntaxNode): IPoint 
   const opening = token.isNamed ? null : findOpening(rules, parent, token.index);
   return opening?.closer === type ? opening.node.start : null;
 }
+
+/** Count how much deeper a line is than the statement that it continues. */
+export function countContinuationLevels({ rules, lines }: ICode, line: number): number {
+  const { levels, oneLevelStart } = rules.continuation;
+  return oneLevelStart?.test(lines[line]) ? 1 : levels;
+}

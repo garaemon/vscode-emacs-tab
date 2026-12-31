@@ -1,4 +1,4 @@
-import { IIndentRules } from '../indentRules';
+import { IIndentRules, ONE_LEVEL_CONTINUATION } from '../indentRules';
 
 /** The rules for the shells with the syntax of the Bourne shell. */
 export const SHELL_RULES: IIndentRules = {
@@ -17,6 +17,7 @@ export const SHELL_RULES: IIndentRules = {
   controls: new Set(),
   controlHeaderEnds: new Set(),
   controlKeywords: new Set(),
+  headers: new Map(),
   statementParts: new Set(['then', 'elif_clause', 'else_clause', 'do_group']),
   bodies: new Set(['compound_statement']),
   flatBodies: new Set(),
@@ -31,9 +32,11 @@ export const SHELL_RULES: IIndentRules = {
   ]),
   tokenLists: new Set(),
   markups: new Set(),
+  hiddenTokens: null,
   directives: null,
   textDelimiters: [],
   elements: null,
   trailingOperators: new Set(['&&', '||', '|', '|&']),
   leadingOperator: /^(?:&&|\|)/,
+  continuation: ONE_LEVEL_CONTINUATION,
 };

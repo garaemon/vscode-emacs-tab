@@ -6,7 +6,7 @@ import { IMachine } from '../../indent/machine';
 import { decideIndents } from '../../indent/scopeIndenter';
 import { DecideIndents } from '../../indentDecision';
 import {
-  C_SAMPLES, C_STYLE_SAMPLES, COMMON_SAMPLES, defineSampleTests, defineStyleTests,
+  C_SAMPLES, C_STYLE_SAMPLES, COMMON_SAMPLES, CPP_SAMPLES, defineSampleTests, defineStyleTests,
 } from './samples';
 
 function createDecider(machine: IMachine<string>): DecideIndents {
@@ -18,7 +18,7 @@ suite('Indent: common syntax', () => {
 });
 
 suite('Indent: C, for Objective-C', () => {
-  defineSampleTests(createDecider(CPP_MACHINE), C_SAMPLES);
+  defineSampleTests(createDecider(CPP_MACHINE), [...C_SAMPLES, ...CPP_SAMPLES]);
   defineStyleTests(createDecider(CPP_MACHINE), C_STYLE_SAMPLES);
 });
 

@@ -1,6 +1,6 @@
 import { IIndentRules } from './indentRules';
-import { findAnchorLine, findContinuationLine, ICode, IPlacement } from './lineContext';
-import { IOpening, listOpenings, startsWithCloser } from './openings';
+import { countContinuationLevels, findAnchorLine, findContinuationLine, ICode, IPlacement } from './lineContext';
+import { findHeader, IOpening, listOpenings, startsWithCloser } from './openings';
 import { findControlKeyword, findPreviousChild, findSiblingLine } from './statements';
 import { findChildBefore, IPosition, ISyntaxNode } from './syntaxNode';
 
@@ -42,7 +42,8 @@ function placeAfterOperator(
     return null;
   }
   const lastToken = findLastToken(previousChild);
-  const isAfterOperator = endsWithOperator(rules, lastToken, opening);
+  const isAfterOperator =
+    endsWithOperator(rules, lastToken, opening) || isInHeader(rules, previousChild, opening);
   const isBeforeOperator = rules.leadingOperator.test(lines[line]);
   // An operator after a comma starts an element, such as the first "|" of a union.
   if (!isAfterOperator && (!isBeforeOperator || lastToken.type === ',')) {
@@ -63,17 +64,25 @@ function placeAfterOperator(
   const isAligned = isAfterOperator && siblingLine !== null && lastToken.type !== '=>' &&
     holdsExpression(openings);
   return {
-    place: { baseLine: siblingLine ?? previousLine, levels: isAligned ? 0 : 1 },
+    place: { baseLine: siblingLine ?? previousLine, levels: isAligned ? 0 : countContinuationLevels(code, line) },
     continuedNodeId: parent.id,
   };
 }
 
 function endsWithOperator(
   { trailingOperators }: IIndentRules, { type }: ISyntaxNode, opening: IOpening | null): boolean {
-  const isInStatements =
-    opening === null || opening.closer === '}' || opening.kind === 'clause';
   // A colon ends a label among statements.
-  return trailingOperators.has(type) && !(type === ':' && isInStatements);
+  return trailingOperators.has(type) && !(type === ':' && holdsStatements(opening));
+}
+
+/** @return true if the comma separates two conditions, such as "guard let a = b,". */
+function isInHeader(rules: IIndentRules, child: ISyntaxNode, opening: IOpening | null): boolean {
+  // Searching the header of each line in a long list would take seconds.
+  return child.type === ',' && holdsStatements(opening) && findHeader(rules, child) !== null;
+}
+
+function holdsStatements(opening: IOpening | null): boolean {
+  return opening === null || opening.closer === '}' || opening.kind === 'clause';
 }
 
 /** @return true if the innermost bracket holds an expression, not statements or a list. */

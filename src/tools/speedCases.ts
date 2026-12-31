@@ -1,6 +1,5 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { MACHINES, listLanguages } from '../indent/languages';
 import { RULES_FOR_LANGUAGE } from '../tree-indent/languages';
 
 const FIXTURE_DIRECTORY = path.resolve(__dirname, '../../test-fixtures');
@@ -26,8 +25,7 @@ export function nameSpeedCase(languageId: string, operation: Operation): string 
 
 /** List the languages with their own indent rules and a file in test-fixtures/. */
 export function listMeasuredLanguages(): string[] {
-  const languageIds = [...RULES_FOR_LANGUAGE.keys(), ...[...MACHINES.keys()].flatMap(listLanguages)];
-  return languageIds.filter((languageId) => findFixture(languageId) !== null).sort();
+  return [...RULES_FOR_LANGUAGE.keys()].filter((languageId) => findFixture(languageId) !== null).sort();
 }
 
 /** Create one case for each operation. The code repeats a source file `copyCount` times. */

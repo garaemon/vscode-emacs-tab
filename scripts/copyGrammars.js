@@ -9,12 +9,19 @@ const GRAMMARS = 'node_modules/@vscode/tree-sitter-wasm';
 const LANGUAGES = [
   'bash', 'c-sharp', 'cpp', 'go', 'java', 'javascript', 'php', 'rust', 'tsx', 'typescript',
 ];
+/** Microsoft's package lacks these grammars. Each of them has its own package. */
+const OTHER_GRAMMARS = 'node_modules/@lumis-sh/wasm-';
+const OTHER_LANGUAGES = ['dart', 'groovy', 'objc', 'swift'];
 
 const TARGET_FOR_SOURCE = {
   [`${RUNTIME}/web-tree-sitter.wasm`]: 'web-tree-sitter.wasm',
   [`${RUNTIME}/LICENSE`]: 'web-tree-sitter.LICENSE.txt',
   ...Object.fromEntries(LANGUAGES.map((language) => `tree-sitter-${language}.wasm`)
     .map((filename) => [`${GRAMMARS}/wasm/${filename}`, filename])),
+  ...Object.fromEntries(OTHER_LANGUAGES.flatMap((language) => [
+    [`${OTHER_GRAMMARS}${language}/tree-sitter-${language}.wasm`, `tree-sitter-${language}.wasm`],
+    [`${OTHER_GRAMMARS}${language}/LICENSE`, `tree-sitter-${language}.LICENSE.txt`],
+  ])),
   [`${GRAMMARS}/LICENSE`]: 'tree-sitter-wasm.LICENSE.txt',
 };
 

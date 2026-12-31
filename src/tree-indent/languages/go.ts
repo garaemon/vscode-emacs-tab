@@ -1,4 +1,4 @@
-import { IIndentRules } from '../indentRules';
+import { IIndentRules, ONE_LEVEL_CONTINUATION } from '../indentRules';
 import { TRAILING_OPERATORS } from './operators';
 
 export const GO_RULES: IIndentRules = {
@@ -17,6 +17,7 @@ export const GO_RULES: IIndentRules = {
   controls: new Set(),
   controlHeaderEnds: new Set(),
   controlKeywords: new Set(),
+  headers: new Map(),
   statementParts: new Set(['else']),
   bodies: new Set(['block']),
   flatBodies: new Set(),
@@ -28,9 +29,11 @@ export const GO_RULES: IIndentRules = {
   texts: new Set(['raw_string_literal', 'raw_string_literal_content']),
   tokenLists: new Set(),
   markups: new Set(),
+  hiddenTokens: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '`', closer: '`' }],
   elements: null,
   trailingOperators: new Set([...TRAILING_OPERATORS, ':=', '<-']),
   leadingOperator: /^(?!)/,
+  continuation: ONE_LEVEL_CONTINUATION,
 };

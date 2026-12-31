@@ -1,9 +1,10 @@
 import { flattenErrors } from './errorNodes';
 import { placeInError } from './errorPlacement';
+import { IIndentRules } from './indentRules';
 import {
-  findAnchorLine, findContinuationLine, ICode, IPlacement, isFirstInLine,
+  countContinuationLevels, findAnchorLine, findContinuationLine, ICode, IPlacement, isFirstInLine,
 } from './lineContext';
-import { findOpening, IOpening, isFlatBody, isFinishedClause, startsWithCloser } from './openings';
+import { findHeader, findOpening, IOpening, isFlatBody, isFinishedClause, startsWithCloser } from './openings';
 import {
   findBodyOwner, findPreviousChild, findSiblingLine, findStatement, isControlBody, isStatement, isTagOrElement,
 } from './statements';
@@ -15,13 +16,14 @@ type PlaceAtPosition = (code: ICode, position: IPosition, line: number) => IPlac
 
 /** The first function that knows the place wins. */
 const PLACE_FUNCTIONS: readonly PlaceAtPosition[] = [
+  placeAfterMissingCloser,
   placeInTagOrElement,
   (code, position, line) =>
-    position.parent.type === ERROR_TYPE || code.rules.tokenLists.has(position.parent.type) ?
-      placeInError(code, position, line) : null,
+    isInError(code, position, line) ? placeInError(code, position, line) : null,
   placeStatementPart,
   placeInOpening,
-  placeInClause,
+  (code, position, line) =>
+    isNextClause(code, position, line) ? null : placeInClause(code, position),
   placeInStatementList,
   placeControlBody,
   placeAfterAnnotation,
@@ -49,6 +51,13 @@ export function placeLine(code: ICode, line: number): IPlacement {
     position = moveOutward(position);
   }
   return createPlacement(null, 0);
+}
+
+function isInError(
+  { rules, lines }: ICode, { parent, child }: IPosition, line: number): boolean {
+  // The parser can end a statement too early, such as in front of the second method of a chain.
+  const isContinuation = child?.type === ERROR_TYPE && /^\??\.\w/.test(lines[line]);
+  return parent.type === ERROR_TYPE || rules.tokenLists.has(parent.type) || isContinuation;
 }
 
 function createPlacement(
@@ -90,6 +99,24 @@ function findLineOfPreviousElement(
   return null;
 }
 
+/** The parser can add the "}" of an unfinished block in front of the lines in the block. */
+function placeAfterMissingCloser(
+  code: ICode, { parent, index }: IPosition, line: number): IPlacement | null {
+  const closers = [...code.rules.brackets.values()];
+  let node = findPreviousChild(code.rules, parent, index);
+  while (node !== null) {
+    const lastChild: ISyntaxNode | null =
+      findChildBefore(node, node.listChildren().length, () => true);
+    if (lastChild?.isMissing && closers.includes(lastChild.type)) {
+      const position =
+        { parent: node, index: lastChild.index, child: null, isAtChildStart: false };
+      return placeInOpening(code, position, line);
+    }
+    node = lastChild;
+  }
+  return null;
+}
+
 function placeInOpening(code: ICode, position: IPosition, line: number): IPlacement | null {
   const { parent, index } = position;
   const opening = findOpening(code.rules, parent, index);
@@ -104,50 +131,76 @@ function placeInOpening(code: ICode, position: IPosition, line: number): IPlacem
   if (clausePlacement !== null) {
     return clausePlacement;
   }
-  const isEdge = isClosed || isOutdented(code, position, line);
+  const isEdge = isClosed || isOutdented(code, position, opening, line);
   const siblingLine =
     // The name of the tag is not an attribute.
     findSiblingLine(code, parent, opening.node.index + (opening.kind === 'tag' ? 2 : 1), index);
   if (!isEdge && siblingLine !== null) {
     return createPlacement(siblingLine, 0);
   }
-  const labelLine = isClosed || !isEdge ? null :
+  const isClosingLine = startsWithCloser(code.rules, opening, text);
+  const labelLine = isClosingLine || !isEdge ? null :
     findOutdentedSiblingLine(code, parent, opening.node.index + 1, index);
   return labelLine === null ? createPlacement(
     findLineOfOpening(code, parent, opening),
     isEdge || isFlatBody(code.rules, opening) ? 0 : 1) : createPlacement(labelLine, 0);
 }
 
-/** Find the last label in front of the index, because some styles indent "public:". */
+/** Find the last label in front of the index, because some styles indent "public:" or "case". */
 function findOutdentedSiblingLine(
   { rules, lines }: ICode, parent: ISyntaxNode, firstIndex: number, index: number): number | null {
   const sibling = findChildBefore(parent, index, (child) => isFirstInLine(child) &&
-    (rules.outdentedStart?.test(lines[child.start.row]) ?? false));
+    (rules.outdentedStart?.test(lines[child.start.row]) || rules.clauses.has(child.type)));
   return sibling === null || sibling.index < firstIndex ? null : sibling.start.row;
 }
 
 /** @return true if the line is as deep as the block around it, such as a label for "goto". */
 function isOutdented(
-  { rules, lines }: ICode, { parent, index }: IPosition, line: number): boolean {
-  if (rules.outdentedStart?.test(lines[line])) {
-    return true;
-  }
+  code: ICode, position: IPosition, opening: IOpening | null, line: number): boolean {
+  return (code.rules.outdentedStart?.test(code.lines[line]) ?? false) ||
+    startsClause(code, position, opening, line);
+}
+
+/** @return true if the line starts the next clause, and clauses are as deep as "switch". */
+function startsClause(
+  { rules, lines }: ICode, { parent, index }: IPosition, opening: IOpening | null,
+  line: number): boolean {
   // A comment belongs to the clause after it.
   const nextChild = findChildFrom(parent, index, ({ type }) => !rules.comments.has(type));
-  return rules.clauseLevels === 0 && (rules.clauseStart.test(lines[line]) ||
-    lines[line] !== '' && nextChild !== null && rules.clauses.has(nextChild.type));
+  const header = opening && findHeader(rules, opening.node);
+  if (rules.clauseLevels === 1 || header !== null && rules.headers.get(header.type) === 'code' ||
+    nextChild !== null && startsDeclaration(rules, nextChild)) {
+    return false;
+  }
+  return rules.clauseStart.test(lines[line]) ||
+    lines[line] !== '' && nextChild !== null && rules.clauses.has(nextChild.type);
+}
+
+/**
+ * @return true if the node starts with a keyword and is not a clause, such as "case" in an enum in
+ * Swift. The parser reads the label after an empty clause as a name.
+ */
+function startsDeclaration({ clauses }: IIndentRules, node: ISyntaxNode): boolean {
+  const firstChild = node.listChildren()[0];
+  return node.type !== ERROR_TYPE && !clauses.has(node.type) &&
+    firstChild !== undefined && !firstChild.isNamed;
 }
 
 /**
  * Find the line that the lines in a bracket are relative to. The header of a declaration can have
  * several lines. The body belongs to the first one.
  */
-function findLineOfOpening(code: ICode, parent: ISyntaxNode, { node }: IOpening): number {
+function findLineOfOpening(code: ICode, parent: ISyntaxNode, opening: IOpening): number {
+  const { node } = opening;
   const { bodies, lambdas, statementParts } = code.rules;
   if (/^\w/.test(node.type) && parent.type !== ERROR_TYPE) {
     // The header in front of a word such as "then" can have several lines.
     return findAnchorLine(
       code, (statementParts.has(parent.type) && parent.parent || parent).start);
+  }
+  const header = findHeader(code.rules, opening.node);
+  if (header !== null) {
+    return findAnchorLine(code, header.start);
   }
   const isBody = parent.parent !== null && bodies.has(parent.type) &&
     !lambdas.has(parent.parent.type);
@@ -182,11 +235,16 @@ function placeInClause(
     createPlacement(findAnchorLine(code, parent.start), 1) : createPlacement(siblingLine, 0);
 }
 
+/** The parser can put the label after an empty clause in that clause. */
+function isNextClause(code: ICode, position: IPosition, line: number): boolean {
+  return code.rules.clauses.has(position.parent.type) && startsClause(code, position, null, line);
+}
+
 function placeInStatementList(
   code: ICode, position: IPosition, line: number): IPlacement | null {
   const { parent, index } = position;
   if (!code.rules.statementLists.has(parent.type) && parent.type !== ERROR_TYPE ||
-    isOutdented(code, position, line)) {
+    isOutdented(code, position, null, line)) {
     return null;
   }
   const siblingLine = findSiblingLine(code, parent, 0, index);
@@ -234,7 +292,7 @@ function placeContinuation(code: ICode, position: IPosition, line: number): IPla
   const { parent } = position;
   const statement = findStatement(code, parent);
   if (statement.start.row >= line || parent.parent === null || !hasNextChild(code, position) ||
-    code.rules.statementLists.has(parent.type)) {
+    code.rules.statementLists.has(parent.type) || isNextClause(code, position, line)) {
     return null;
   }
   if (code.lines[line].startsWith(';')) {
@@ -247,7 +305,8 @@ function placeContinuation(code: ICode, position: IPosition, line: number): IPla
   }
   const opening = findExpressionBracket(code, statement);
   if (opening !== null && !isFirstInLine(statement)) {
-    return createPlacement(findAnchorLine(code, opening.node.start), 1, statement.id);
+    return createPlacement(
+      findAnchorLine(code, opening.node.start), countContinuationLevels(code, line), statement.id);
   }
   const isAligned = opening !== null && code.rules.operatorExpressions.has(parent.type) &&
     !code.rules.leadingOperator.test(code.lines[line]);
@@ -255,7 +314,8 @@ function placeContinuation(code: ICode, position: IPosition, line: number): IPla
   const isAlike = [statement.start.row, line]
     .every((operatorLine) => code.rules.leadingOperator.test(code.lines[operatorLine]));
   return createPlacement(
-    findAnchorLine(code, statement.start), isAligned || isAlike ? 0 : 1, statement.id);
+    findAnchorLine(code, statement.start),
+    isAligned || isAlike ? 0 : countContinuationLevels(code, line), statement.id);
 }
 
 /** Find the bracket around an expression, unless it is the brace of a block or an object. */

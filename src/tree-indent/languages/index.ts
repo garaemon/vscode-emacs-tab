@@ -1,17 +1,21 @@
 import { IIndentRules } from '../indentRules';
 import { CPP_RULES } from './cpp';
 import { CSHARP_RULES } from './csharp';
+import { DART_RULES } from './dart';
 import { GO_RULES } from './go';
+import { GROOVY_RULES } from './groovy';
 import { JAVA_RULES } from './java';
 import { JAVASCRIPT_RULES } from './javascript';
+import { OBJECTIVE_C_RULES } from './objectiveC';
 import { PHP_RULES } from './php';
 import { RUST_RULES } from './rust';
 import { SHELL_RULES } from './shell';
+import { SWIFT_RULES } from './swift';
 
 /** The grammars that scripts/copyGrammars.js copies to dist/. */
 export type BundledGrammar = 
-  | 'bash' | 'c-sharp' | 'cpp' | 'go' | 'java' | 'javascript' | 'php' | 'rust' | 'tsx'
-  | 'typescript';
+  | 'bash' | 'c-sharp' | 'cpp' | 'dart' | 'go' | 'groovy' | 'java' | 'javascript' | 'objc' | 'php'
+  | 'rust' | 'swift' | 'tsx' | 'typescript';
 
 export interface ILanguageRules {
   readonly grammar: BundledGrammar;
@@ -24,14 +28,19 @@ export const RULES_FOR_LANGUAGE: ReadonlyMap<string, ILanguageRules> = new Map<s
   ['cpp', { grammar: 'cpp', rules: CPP_RULES }],
   ['csharp', { grammar: 'c-sharp', rules: CSHARP_RULES }],
   ['cuda-cpp', { grammar: 'cpp', rules: CPP_RULES }],
+  ['dart', { grammar: 'dart', rules: DART_RULES }],
   ['go', { grammar: 'go', rules: GO_RULES }],
+  ['groovy', { grammar: 'groovy', rules: GROOVY_RULES }],
   ['hlsl', { grammar: 'cpp', rules: CPP_RULES }],
   ['java', { grammar: 'java', rules: JAVA_RULES }],
   ['javascript', { grammar: 'javascript', rules: JAVASCRIPT_RULES }],
   ['javascriptreact', { grammar: 'javascript', rules: JAVASCRIPT_RULES }],
+  ['objective-c', { grammar: 'objc', rules: OBJECTIVE_C_RULES }],
+  ['objective-cpp', { grammar: 'objc', rules: OBJECTIVE_C_RULES }],
   ['php', { grammar: 'php', rules: PHP_RULES }],
   ['rust', { grammar: 'rust', rules: RUST_RULES }],
   ['shellscript', { grammar: 'bash', rules: SHELL_RULES }],
+  ['swift', { grammar: 'swift', rules: SWIFT_RULES }],
   ['typescript', { grammar: 'typescript', rules: JAVASCRIPT_RULES }],
   ['typescriptreact', { grammar: 'tsx', rules: JAVASCRIPT_RULES }],
 ]);

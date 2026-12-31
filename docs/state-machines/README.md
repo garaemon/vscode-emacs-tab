@@ -1,13 +1,7 @@
 # State machines
 
-A state machine decides the indent for these languages:
-
-- Objective-C and Objective-C++
-- Dart, Swift, and Groovy
-
-Some other languages use [syntax trees](../syntax-trees/README.md) instead. The languages
-above will move there too, and the state machines will go away. All the
-remaining languages use the regular expressions of VS Code.
+No language uses a state machine any more, because [syntax trees](../syntax-trees/README.md)
+replaced them. The next change deletes `src/indent/` and this directory.
 
 ## Diagrams
 
