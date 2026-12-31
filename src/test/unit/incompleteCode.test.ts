@@ -20,6 +20,8 @@ interface ICorpus {
    * weighs more in a small corpus.
    */
   readonly tolerance: number;
+  /** The names of scenarios with a known limitation, and the accuracy that they reach. */
+  readonly limitations?: ReadonlyMap<string, number>;
 }
 
 // The packages in node_modules/ are real code, and package-lock.json fixes them.
@@ -63,6 +65,14 @@ const CORPORA: readonly ICorpus[] = [
     languageId: 'go',
     patterns: ['test-fixtures/*.go', 'node_modules/flatted/**/*.go'],
     tolerance: 0,
+  },
+  {
+    languageId: 'hlsl',
+    patterns: ['test-fixtures/*.hlsl'],
+    tolerance: 0,
+    // The C++ grammar reads ": SV_TARGET {" as a bit field and an initializer in an open "struct".
+    // See https://github.com/garaemon/vscode-emacs-tab/issues/95.
+    limitations: new Map([['a block above has no closing bracket', 0.6]]),
   },
   {
     languageId: 'java',
@@ -137,7 +147,7 @@ function describeCode({ lines, line }: IIncompleteCode, filename: string): strin
 /** Check that a line gets the indent that it has in the complete file. */
 function checkScenario(
   decide: DecideIndents, samples: readonly ISample[],
-  { minAccuracy, breakCode }: IScenario, tolerance: number): void {
+  { minAccuracy, breakCode }: IScenario): void {
   const problems: string[] = [];
   let checkedCount = 0;
   for (const { filename, lines, line, levelWidth } of samples) {
@@ -152,12 +162,12 @@ function checkScenario(
   }
   const accuracy = 1 - problems.length / checkedCount;
   const isAccurate =
-    accuracy >= minAccuracy - tolerance || problems.length <= ACCEPTED_PROBLEM_COUNT;
+    accuracy >= minAccuracy || problems.length <= ACCEPTED_PROBLEM_COUNT;
   assert.ok(checkedCount > 0, 'No line fits the scenario.');
   assert.ok(isAccurate, `${accuracy} of ${checkedCount}\n${problems.join('\n\n')}`);
 }
 
-for (const { languageId, patterns, tolerance } of CORPORA) {
+for (const { languageId, patterns, tolerance, limitations } of CORPORA) {
   suite(`Incomplete code: ${languageId}`, function() {
     this.timeout(60000);
     const decide = createDecider(languageId);
@@ -172,7 +182,9 @@ for (const { languageId, patterns, tolerance } of CORPORA) {
     });
 
     for (const scenario of SCENARIOS) {
-      test(scenario.name, () => checkScenario(decide, samples, scenario, tolerance));
+      const minAccuracy = limitations?.get(scenario.name) ?? scenario.minAccuracy - tolerance;
+      test(scenario.name, () =>
+        checkScenario(decide, samples, { ...scenario, minAccuracy }));
     }
   });
 }
