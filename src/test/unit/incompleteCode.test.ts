@@ -80,6 +80,26 @@ const CORPORA: readonly ICorpus[] = [
     tolerance: 0,
   },
   {
+    languageId: 'dart',
+    patterns: ['test-fixtures/*.dart'],
+    tolerance: 0.03,
+  },
+  {
+    languageId: 'groovy',
+    patterns: ['test-fixtures/*.groovy'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'objective-c',
+    patterns: ['test-fixtures/*.m'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'swift',
+    patterns: ['test-fixtures/*.swift'],
+    tolerance: 0,
+  },
+  {
     languageId: 'php',
     patterns: ['test-fixtures/*.php', 'node_modules/flatted/**/*.php'],
     tolerance: 0.01,

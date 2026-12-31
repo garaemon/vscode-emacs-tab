@@ -1,7 +1,5 @@
 import * as fc from 'fast-check';
 import * as assert from 'assert';
-import { MACHINES } from '../../indent/languages';
-import { decideIndents } from '../../indent/scopeIndenter';
 import { DecideIndents } from '../../indentDecision';
 import { RULES_FOR_LANGUAGE } from '../../tree-indent/languages';
 import { createValidCode, findSyntax, validJsx } from './codeGenerator';
@@ -39,7 +37,7 @@ suite('Properties: JSX', function() {
   });
 });
 
-function defineProperties(name: string, decide: DecideIndents, isIncremental: boolean): void {
+function defineProperties(name: string, decide: DecideIndents): void {
   suite(`Properties: ${name}`, function() {
     // 1000 runs take more than the default of 2 seconds on a busy computer.
     this.timeout(30000);
@@ -67,18 +65,6 @@ function defineProperties(name: string, decide: DecideIndents, isIncremental: bo
       }), { numRuns: RUN_COUNT });
     });
 
-    // An error below can change how tree-sitter reads the code above.
-    if (isIncremental) {
-      test('ignores the lines below', () => {
-        fc.assert(fc.property(brokenCode, brokenCode, (lines, linesBelow) => {
-          const last = lines.length - 1;
-          assert.deepStrictEqual(
-            decide([...lines, ...linesBelow], 0, last),
-            decide(lines, 0, last));
-        }), { numRuns: RUN_COUNT });
-      });
-    }
-
     test('changes nothing the second time', () => {
       fc.assert(fc.property(brokenCode, (lines) => {
         const nextLines = reindentLines(decide, lines);
@@ -101,10 +87,6 @@ function defineProperties(name: string, decide: DecideIndents, isIncremental: bo
   });
 }
 
-for (const [name, machine] of MACHINES) {
-  defineProperties(name, (lines, firstLine, lastLine) =>
-    decideIndents(machine, lines, firstLine, lastLine), true);
-}
 for (const languageId of RULES_FOR_LANGUAGE.keys()) {
-  defineProperties(languageId, createDecider(languageId), false);
+  defineProperties(languageId, createDecider(languageId));
 }

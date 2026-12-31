@@ -1,4 +1,4 @@
-import { IIndentRules } from '../indentRules';
+import { IIndentRules, ONE_LEVEL_CONTINUATION } from '../indentRules';
 
 /** The rules for JavaScript and TypeScript, with and without JSX. */
 export const JAVASCRIPT_RULES: IIndentRules = {
@@ -17,6 +17,7 @@ export const JAVASCRIPT_RULES: IIndentRules = {
   ]),
   controlHeaderEnds: new Set([')', 'parenthesized_expression', 'else', 'do']),
   controlKeywords: new Set(['if', 'else', 'for', 'while', 'do', 'with']),
+  headers: new Map(),
   statementParts: new Set(['else_clause', 'catch_clause', 'finally_clause', 'while']),
   bodies: new Set([
     'statement_block', 'class_body', 'switch_body', 'interface_body', 'enum_body',
@@ -30,6 +31,7 @@ export const JAVASCRIPT_RULES: IIndentRules = {
   texts: new Set(['string', 'string_fragment', 'template_string', 'regex']),
   tokenLists: new Set(),
   markups: new Set(),
+  hiddenTokens: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '`', closer: '`' }],
   elements: {
@@ -46,4 +48,5 @@ export const JAVASCRIPT_RULES: IIndentRules = {
   leadingOperator: new RegExp(
     String.raw`^(?:[?:=%&|^]|\.(?!\.)|\*(?!\w*\s*\()|\+(?!\+)|-(?!-)|\/(?![/*>])|` +
     String.raw`(?:instanceof|in|extends|implements)\b)`),
+  continuation: ONE_LEVEL_CONTINUATION,
 };

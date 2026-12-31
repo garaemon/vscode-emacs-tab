@@ -7,6 +7,13 @@
 
 @implementation Person
 
++ (instancetype)personWithName:(NSString *)name
+{
+    Person *person = [[self alloc] init];
+    person.name = name;
+    return person;
+}
+
 - (void)greet {
     if (self.name.length > 0) {
         NSLog(@"Hello, %@", self.name);

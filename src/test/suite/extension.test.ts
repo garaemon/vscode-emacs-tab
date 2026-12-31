@@ -159,7 +159,7 @@ suite('Reindent current line', () => {
     assert.strictEqual(await reindent('cpp', 'if (a) b();\n|c();'), 'if (a) b();\n|c();');
   });
 
-  // No syntax tree or state machine covers this language, so it uses the regular expressions.
+  // No syntax tree covers this language, so it uses the regular expressions.
   test('indents the statement after if without a syntax tree', async () => {
     const language = 'cpp_embedded_latex';
     assert.strictEqual(await reindent(language, 'if (a(1))\n|b();'), 'if (a(1))\n    |b();');

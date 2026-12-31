@@ -3,7 +3,6 @@ import { execFileSync } from 'child_process';
 import * as path from 'path';
 import { IWorkCount, parseWorkCounts } from '../../tools/measurements';
 import { listMeasuredLanguages, nameSpeedCase, Operation, OPERATIONS } from '../../tools/speedCases';
-import { RULES_FOR_LANGUAGE } from '../../tree-indent/languages';
 
 const COUNT_WORK = path.resolve(__dirname, '../../tools/countWork.js');
 
@@ -11,12 +10,9 @@ const MAX_PARSE_COUNT = 1;
 // Twice as many lines should take twice as much work, and searching a node takes a bit more.
 const MAX_GROWTH_PER_LINE = 1.1;
 
-type CallLimits = Readonly<Record<Operation, number>>;
-
 /** The function calls for each line of the file. A tree finds one line without the other ones. */
-const TREE_CALL_LIMITS: CallLimits = { oneLine: 10, unfinishedCode: 10, wholeFile: 400 };
-const MACHINE_CALL_LIMITS: CallLimits =
-  { oneLine: 400, unfinishedCode: 400, wholeFile: 400 };
+const CALL_LIMITS: Readonly<Record<Operation, number>> =
+  { oneLine: 10, unfinishedCode: 10, wholeFile: 400 };
 
 suite('Work of one press of Tab', () => {
   let counts: readonly IWorkCount[] = [];
@@ -30,7 +26,6 @@ suite('Work of one press of Tab', () => {
   });
 
   for (const languageId of listMeasuredLanguages()) {
-    const callLimits = RULES_FOR_LANGUAGE.has(languageId) ? TREE_CALL_LIMITS : MACHINE_CALL_LIMITS;
     for (const operation of OPERATIONS) {
       test(`stays below the limits in ${nameSpeedCase(languageId, operation)}`, () => {
         const [short, long] =
@@ -41,8 +36,8 @@ suite('Work of one press of Tab', () => {
 
         assert.ok(long.parseCount <= MAX_PARSE_COUNT, `The code is parsed ${long.parseCount} times.`);
         assert.ok(callsPerLine > 0, 'The calls are not counted.');
-        assert.ok(callsPerLine <= callLimits[operation],
-          `${callsPerLine.toFixed(1)} calls per line exceed ${callLimits[operation]}.`);
+        assert.ok(callsPerLine <= CALL_LIMITS[operation],
+          `${callsPerLine.toFixed(1)} calls per line exceed ${CALL_LIMITS[operation]}.`);
         assert.ok(growthPerLine <= MAX_GROWTH_PER_LINE,
           `Twice as many lines take ${growthPerLine.toFixed(2)} times as many calls per line.`);
       });

@@ -48,7 +48,6 @@
         "pretest": "npm run compile-tests && npm run compile && npm run lint",
         "check-types": "tsc -p . --noEmit",
         "lint": "eslint src --ext ts --max-warnings 0",
-        "docs:state-machines": "npm run compile-tests && node out/tools/writeStateMachineDocuments.js",
         "docs:indent-rules": "npm run compile-tests && npm run copy-grammars && node out/tools/writeIndentRuleDocuments.js",
         "test:unit": "npm run copy-grammars && mocha --ui tdd \"out/test/unit/*.test.js\"",
         "test:all": "npm run test:unit && node ./out/test/runTest.js",
@@ -57,6 +56,10 @@
         "test:coverage": "mcr npm run test:all"
     },
     "devDependencies": {
+        "@lumis-sh/wasm-dart": "0.26.9",
+        "@lumis-sh/wasm-groovy": "0.26.8",
+        "@lumis-sh/wasm-objc": "0.26.5",
+        "@lumis-sh/wasm-swift": "0.26.9",
         "@types/glob": "^7.2.0",
         "@types/mocha": "^9.1.1",
         "@types/node": "14.x",

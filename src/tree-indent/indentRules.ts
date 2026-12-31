@@ -43,6 +43,11 @@ export interface IIndentRules {
   readonly controlHeaderEnds: ReadonlySet<string>;
   /** The first tokens of the controls, for code with an error. */
   readonly controlKeywords: ReadonlySet<string>;
+  /**
+   * The first words of the headers that can have several lines without brackets, for code with an
+   * error. The value tells what the braces after the header hold.
+   */
+  readonly headers: ReadonlyMap<string, 'clauses' | 'code'>;
   /** The parts of a statement that are as deep as the statement, such as "else". */
   readonly statementParts: ReadonlySet<string>;
   /** The nodes with braces that are the body of the statement around them. */
@@ -64,6 +69,11 @@ export interface IIndentRules {
   readonly tokenLists: ReadonlySet<string>;
   /** The nodes with code in another language, such as HTML in PHP. These rules do not apply. */
   readonly markups: ReadonlySet<string>;
+  /**
+   * Optional tokens that the parser does not see, because the grammar misreads the code after them.
+   * They cannot be the first ones in a line. null if there are none.
+   */
+  readonly hiddenTokens: RegExp | null;
   /** null if the language has no preprocessor. */
   readonly directives: IDirectiveRules | null;
   /** The comments and strings that can have several lines, in case the code lacks an end. */
@@ -74,7 +84,17 @@ export interface IIndentRules {
   readonly trailingOperators: ReadonlySet<string>;
   /** The start of a line that continues the line above. */
   readonly leadingOperator: RegExp;
+  readonly continuation: IContinuationRules;
 }
+
+/** How much deeper the second line of a statement is. */
+export interface IContinuationRules {
+  readonly levels: 1 | 2;
+  /** The start of a line that is only one level deeper, such as ".." in Dart. */
+  readonly oneLevelStart: RegExp | null;
+}
+
+export const ONE_LEVEL_CONTINUATION: IContinuationRules = { levels: 1, oneLevelStart: null };
 
 export interface IElementRules {
   /** The node with the tags and the children. */

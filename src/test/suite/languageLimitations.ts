@@ -25,14 +25,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 4,
   },
   {
-    language: 'dart',
-    behavior: 'indents a condition in several lines by one level only',
-    issueNumber: 88,
-    previousLines: 'if (a &&',
-    line: 'b) {',
-    indent: 4,
-  },
-  {
     language: 'rust',
     behavior: 'indents a method after a closing bracket',
     issueNumber: 88,

@@ -95,15 +95,11 @@ export const COMMON_SAMPLES: readonly ISample[] = [
   { name: 'ignores a closing bracket without an opening one', code: 'a();\n)\n}\nb();' },
 ];
 
-/** The syntax of C and C++, which Objective-C shares. */
+/** The syntax of C, which Objective-C shares. */
 export const C_SAMPLES: readonly ISample[] = [
   {
     name: 'aligns access specifiers with the class (#59)',
     code: 'class A : public B {\npublic:\n    A();\nprivate slots:\n    void c();\n};',
-  },
-  {
-    name: 'does not indent the body of a namespace (#59)',
-    code: 'namespace a {\nnamespace b::c {\nstruct D {\n    int e;\n};\n}\n}\nextern "C" {\nint f();\n}',
   },
   {
     name: 'aligns a label of goto with the function',
@@ -118,6 +114,18 @@ export const C_SAMPLES: readonly ISample[] = [
     code: '{\n#ifdef A\n    if (a) {\n#elif B\n    if (b) {\n#else\n    if (c) {\n#endif\n        d();\n    }\n}\ne();',
   },
   {
+    name: 'indents a lambda',
+    code: 'auto a = [&](int b) {\n    return b;\n};\nc([] {\n    d();\n});\ne();',
+  },
+];
+
+/** The syntax that C++ adds to C. */
+export const CPP_SAMPLES: readonly ISample[] = [
+  {
+    name: 'does not indent the body of a namespace (#59)',
+    code: 'namespace a {\nnamespace b::c {\nstruct D {\n    int e;\n};\n}\n}\nextern "C" {\nint f();\n}',
+  },
+  {
     name: 'indents the initializers of a constructor',
     code: 'A::A(int b)\n    : b_(b)\n    , c_(0) {\n    d();\n}',
   },
@@ -128,10 +136,6 @@ export const C_SAMPLES: readonly ISample[] = [
   {
     name: 'keeps the depth after a template header',
     code: 'template <typename T>\nclass A {\n    template <typename U>\n    void b() {\n        *c = 1;\n        &d;\n    }\n};',
-  },
-  {
-    name: 'indents a lambda',
-    code: 'auto a = [&](int b) {\n    return b;\n};\nc([] {\n    d();\n});\ne();',
   },
 ];
 

@@ -5,6 +5,8 @@ import { INDENT_WIDTH } from './indentLines';
 interface ISyntax {
   /** The lines before the code. */
   readonly prologue: readonly string[];
+  /** The function around the code, or null if the statements can be outside a function. */
+  readonly wrapper: IBlock | null;
   readonly simpleStatements: readonly string[];
   /** The statement at the end of each body, or null if a body can be empty. */
   readonly bodyEnd: string | null;
@@ -32,6 +34,7 @@ interface IBlock {
 
 const C_SYNTAX: ISyntax = {
   prologue: [],
+  wrapper: null,
   simpleStatements:
     ['a();', 'b = "}{(";', "c = '[';", '// } {', '/* ( */ d();', 'e(1, [2]);'],
   bodyEnd: null,
@@ -99,13 +102,22 @@ const SWIFT_SYNTAX: ISyntax = {
     { start: 'func a() -> B {', end: '}' },
   ],
   ifHeader: ['if let a = b,', 'c {'],
+  bodyEnd: 'break',
   switchStart: 'switch a {',
   caseLevels: 0,
   bracelessHeader: null,
 };
 
+const DART_SYNTAX: ISyntax = {
+  ...C_SYNTAX,
+  // The grammar reads a statement outside a function as a declaration.
+  wrapper: { start: 'void main() {', end: '}' },
+  conditionLevels: 2,
+};
+
 const SHELL_SYNTAX: ISyntax = {
   prologue: [],
+  wrapper: null,
   simpleStatements:
     ['a', 'b="}{("', "c='[' if", '# } {', 'echo if case ${#d}', 'e $((1 << 2))', 'f=$(g "$(h)")'],
   bodyEnd: ':',
@@ -131,6 +143,7 @@ const SHELL_SYNTAX: ISyntax = {
 
 /** The languages that are not here have the syntax of C. */
 const SYNTAX_FOR_NAME: ReadonlyMap<string, ISyntax> = new Map([
+  ['dart', DART_SYNTAX],
   ['go', GO_SYNTAX],
   ['php', PHP_SYNTAX],
   ['rust', RUST_SYNTAX],
@@ -215,7 +228,11 @@ export function createValidCode(syntax: ISyntax): fc.Arbitrary<string[]> {
     };
   });
   return fc.array(statement, { minLength: 1, maxLength: 4 })
-    .map((statements) => [...syntax.prologue, ...printAll(statements, 0)]);
+    .map((statements) => {
+      const { prologue, wrapper } = syntax;
+      return wrapper === null ? [...prologue, ...printAll(statements, 0)] :
+        [...prologue, wrapper.start, ...printAll(statements, 1), wrapper.end];
+    });
 }
 
 const { element } = fc.letrec<{ element: Print }>((tie) => {

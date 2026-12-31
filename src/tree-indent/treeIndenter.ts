@@ -20,7 +20,9 @@ export function decideIndentsWithTree(
     Array.from({ length: lastLine - firstLine + 1 }, (_, index) => firstLine + index);
   // The indent of a line must not affect its decision, so the parser does not see it. The error
   // recovery of tree-sitter counts the spaces that it skips.
-  const flatLines = lines.map((line) => line.trimStart());
+  const trimmedLines = lines.map((line) => line.trimStart());
+  const flatLines = rules.hiddenTokens === null ? trimmedLines :
+    trimmedLines.join('\n').replace(rules.hiddenTokens, '').split('\n');
   return rules.directives === null ? decideCodeIndents(parser, rules, flatLines, lines, lineNumbers) :
     decideWithDirectives(parser, rules, rules.directives, flatLines, lines, lineNumbers);
 }

@@ -63,6 +63,10 @@ String describe(Level level, {
     default:
       break;
   }
+  if (count > 1 &&
+      name.isEmpty) {
+    return 'many';
+  }
   final buffer = StringBuffer()
     ..write('${count > 1 ? '}' : name}')
     ..write(r'\');

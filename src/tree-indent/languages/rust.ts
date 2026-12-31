@@ -1,4 +1,4 @@
-import { IIndentRules } from '../indentRules';
+import { IIndentRules, ONE_LEVEL_CONTINUATION } from '../indentRules';
 import { TRAILING_OPERATORS } from './operators';
 
 export const RUST_RULES: IIndentRules = {
@@ -14,6 +14,7 @@ export const RUST_RULES: IIndentRules = {
   controls: new Set(),
   controlHeaderEnds: new Set(),
   controlKeywords: new Set(),
+  headers: new Map(),
   statementParts: new Set(['else_clause', 'where_clause']),
   bodies: new Set([
     'block', 'declaration_list', 'field_declaration_list', 'enum_variant_list', 'match_block',
@@ -27,9 +28,11 @@ export const RUST_RULES: IIndentRules = {
   texts: new Set(['string_literal', 'raw_string_literal', 'string_content']),
   tokenLists: new Set(['token_tree']),
   markups: new Set(),
+  hiddenTokens: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,
   trailingOperators: new Set([...TRAILING_OPERATORS, '=>', '->', 'return', 'in']),
   leadingOperator: /^(?:[?=%^*+/-](?![/*])|&&|\|\|?(?!\|)|\.(?!\.)|as\b)/,
+  continuation: ONE_LEVEL_CONTINUATION,
 };

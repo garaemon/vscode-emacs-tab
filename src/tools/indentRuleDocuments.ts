@@ -2,9 +2,13 @@ import * as path from 'path';
 import { DecideIndents } from '../indentDecision';
 import { RULES_FOR_LANGUAGE } from '../tree-indent/languages';
 import { createIndentRuleDocument } from './indentRuleDocument';
-import { IDocument } from './stateMachineDocuments';
 
 const DIRECTORY = path.resolve(__dirname, '../../docs/syntax-trees');
+
+export interface IDocument {
+  readonly filename: string;
+  readonly content: string;
+}
 
 interface ITable {
   /** The document is named after this language. The other languages of the table use it too. */
@@ -48,6 +52,20 @@ const TABLES: readonly ITable[] = [
     ],
   },
   {
+    languageId: 'objective-c',
+    title: 'Objective-C',
+    example: [
+      '@implementation A',
+      '- (void)b',
+      '{',
+      '    [c d:^{',
+      '        e();',
+      '    }];',
+      '}',
+      '@end',
+    ],
+  },
+  {
     languageId: 'csharp',
     title: 'C#',
     example: [
@@ -59,6 +77,50 @@ const TABLES: readonly ITable[] = [
       '        {',
       '            1 => 2,',
       '        };',
+      '}',
+    ],
+  },
+  {
+    languageId: 'dart',
+    title: 'Dart',
+    example: [
+      'class A {',
+      '    final a = b',
+      '            .c();',
+      '    void d() {',
+      '        e',
+      '            ..f()',
+      '            ..g();',
+      '    }',
+      '}',
+    ],
+  },
+  {
+    languageId: 'swift',
+    title: 'Swift',
+    example: [
+      'func a() {',
+      '    switch b {',
+      '    case .c:',
+      '        d { e in',
+      '            f(e)',
+      '        }',
+      '    }',
+      '}',
+    ],
+  },
+  {
+    languageId: 'groovy',
+    title: 'Groovy',
+    example: [
+      'class A {',
+      '    def b() {',
+      '        c d: 1,',
+      '            e: 2',
+      '        f.each { g ->',
+      '            h()',
+      '        }',
+      '    }',
       '}',
     ],
   },

@@ -4,12 +4,12 @@ The extension parses these languages with
 [tree-sitter](https://tree-sitter.github.io/):
 
 - JavaScript and TypeScript, including JSX and TSX
-- C, C++, CUDA, and HLSL
+- C, C++, Objective-C, CUDA, and HLSL
 - Java, C#, Go, Rust, and PHP
+- Dart, Swift, and Groovy
 - Shell scripts
 
-A table of rules then maps the nodes of the syntax tree to an indent. The languages
-with a [state machine](../state-machines/README.md) will follow.
+A table of rules then maps the nodes of the syntax tree to an indent.
 
 ## Priority: easy maintenance
 
@@ -20,7 +20,7 @@ That is why the extension uses tree-sitter:
 
 - The extension does not have to know the syntax of a language. The community of
   tree-sitter maintains the grammars, including strings, comments, and new syntax.
-- A language needs only a short list of node names. The state machine needed
+- A language needs only a short list of node names. A state machine would need
   regular expressions for every token that opens or closes something.
 - All languages share the code that finds the indent, so a fix there helps all of
   them.
@@ -63,11 +63,15 @@ These documents show the rules as a diagram, with an example:
 
 - [javascript.md](javascript.md)
 - [cpp.md](cpp.md)
+- [objective-c.md](objective-c.md)
 - [java.md](java.md)
 - [csharp.md](csharp.md)
 - [go.md](go.md)
 - [rust.md](rust.md)
 - [php.md](php.md)
+- [dart.md](dart.md)
+- [swift.md](swift.md)
+- [groovy.md](groovy.md)
 - [shellscript.md](shellscript.md)
 
 `npm run docs:indent-rules` draws the diagrams from the table that the extension
@@ -89,6 +93,10 @@ flowchart LR
   are known. `openings.ts` lists them.
 - The brackets of a pair can be in different `ERROR` nodes. `errorNodes.ts` puts
   the nodes together first.
+- The parser can add a missing `}` directly after its `{`. The lines after it still belong
+  to the block.
+- A header without parentheses can have several lines, such as `guard let a = b,` in Swift.
+  The `headers` field lists the words that start one.
 - A blank line has no token. If the code has an error, the extension parses it again
   with a word in that line.
 - The parser reads a comment or a template string without its end as code. If the
@@ -138,7 +146,9 @@ The code is in `src/tree-indent/`, and does not know VS Code:
 | `lineContext.ts`, `syntaxNode.ts` | The types and the positions that the other files share |
 
 `src/syntax/parsers.ts` loads the grammars. `scripts/copyGrammars.js` copies them
-from `node_modules/` to `dist/`. They are WebAssembly files, so every operating
+from `node_modules/` to `dist/`. Most of them come from `@vscode/tree-sitter-wasm`. The ones
+for Dart, Swift, Groovy, and Objective-C come from the `@lumis-sh/wasm-*` packages, whose versions
+are fixed in `package.json`. They are WebAssembly files, so every operating
 system uses the same ones. If a grammar does not load, Tab uses the regular
 expressions of VS Code.
 

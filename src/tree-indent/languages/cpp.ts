@@ -1,4 +1,4 @@
-import { IIndentRules } from '../indentRules';
+import { IIndentRules, ONE_LEVEL_CONTINUATION } from '../indentRules';
 import { TRAILING_OPERATORS } from './operators';
 
 /** The rules for C, C++, and the languages that extend them. */
@@ -20,6 +20,7 @@ export const CPP_RULES: IIndentRules = {
   ]),
   controlHeaderEnds: new Set([')', 'condition_clause', 'parenthesized_expression', 'else', 'do']),
   controlKeywords: new Set(['if', 'else', 'for', 'while', 'do']),
+  headers: new Map(),
   // The name of a function can be in the line after its type.
   statementParts: new Set(['else_clause', 'catch_clause', 'while', 'function_declarator']),
   bodies: new Set([
@@ -35,6 +36,7 @@ export const CPP_RULES: IIndentRules = {
   texts: new Set(['raw_string_literal', 'raw_string_content', 'string_literal', 'char_literal']),
   tokenLists: new Set(),
   markups: new Set(),
+  hiddenTokens: null,
   directives: {
     start: /^#/,
     texts: new RegExp([
@@ -52,4 +54,5 @@ export const CPP_RULES: IIndentRules = {
   leadingOperator: new RegExp(
     String.raw`^(?:[?=%|^,"]|:(?!:)|\.(?!\.)|->|&&|<<|>>|\/(?![/*])|\+(?!\+)|-(?!-)|` +
     String.raw`(?:final|override|noexcept)\b)`),
+  continuation: ONE_LEVEL_CONTINUATION,
 };
