@@ -9,7 +9,7 @@ function fold(languageId: string, text: string): readonly string[] {
 
 suite('Fold multi-line literals', () => {
   test('moves the code after a string to its first line', () => {
-    assert.deepStrictEqual(fold('lua', 'foo([[\na\n]], b)\nc'), ['foo("", b)', '', '', 'c']);
+    assert.deepStrictEqual(fold('julia', 'foo("""\na\n""", b)\nc'), ['foo("", b)', '', '', 'c']);
   });
 
   test('folds a comment', () => {
@@ -22,14 +22,14 @@ suite('Fold multi-line literals', () => {
   });
 
   test('ignores delimiters in other literals', () => {
-    for (const line of ['"[["', "'[['", '// [[', '/* [[ */', '"/*"']) {
-      const lines = [line, 'a', '[[b]]', '/* c */'];
-      assert.deepStrictEqual(fold('lua', lines.join('\n')), lines, line);
+    for (const line of ['\'"""\'', '// """', '/* """ */', '"/*"']) {
+      const lines = [line, 'a', '"""b"""', '/* c */'];
+      assert.deepStrictEqual(fold('julia', lines.join('\n')), lines, line);
     }
   });
 
   test('ignores a string without the end', () => {
-    assert.deepStrictEqual(fold('lua', 'a = [[\nb'), ['a = [[', 'b']);
+    assert.deepStrictEqual(fold('julia', 'a = """\nb'), ['a = """', 'b']);
   });
 
   test('folds here documents', () => {
