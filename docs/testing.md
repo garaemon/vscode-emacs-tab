@@ -265,6 +265,8 @@ the missing code decides their indent. `minAccuracy` sets the share of the lines
 that must be right, such as 0.99. `tolerance` lowers it for a language with little code. `limitations`
 lowers it for one scenario with an open issue. Up to two wrong lines never fail a scenario,
 because the indent of a few lines depends on the missing code.
+`unfitScenarios` names the scenarios that no line of a language fits, such as a new statement in
+JSON.
 
 ## Known limitations
 

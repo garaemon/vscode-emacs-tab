@@ -22,6 +22,8 @@ interface ICorpus {
   readonly tolerance: number;
   /** The names of scenarios with a known limitation, and the accuracy that they reach. */
   readonly limitations?: ReadonlyMap<string, number>;
+  /** The names of scenarios that fit no line of the corpus. */
+  readonly unfitScenarios?: ReadonlySet<string>;
 }
 
 // The packages in node_modules/ are real code, and package-lock.json fixes them.
@@ -97,6 +99,41 @@ const CORPORA: readonly ICorpus[] = [
   {
     languageId: 'swift',
     patterns: ['test-fixtures/*.swift'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'css',
+    patterns: ['test-fixtures/*.css', 'node_modules/**/*.css'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'scss',
+    patterns: ['test-fixtures/*.scss'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'less',
+    patterns: ['test-fixtures/*.less'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'json',
+    patterns: ['test-fixtures/*.json', 'package.json'],
+    tolerance: 0,
+    // JSON has no statements, and each line has quotes.
+    unfitScenarios: new Set([
+      'the line is blank', 'the line is blank, and the file ends there', 'a line above has an error',
+      'a line below has an error',
+    ]),
+  },
+  {
+    languageId: 'lua',
+    patterns: ['test-fixtures/*.lua'],
+    tolerance: 0,
+  },
+  {
+    languageId: 'r',
+    patterns: ['test-fixtures/*.r'],
     tolerance: 0,
   },
   {
@@ -187,7 +224,7 @@ function checkScenario(
   assert.ok(isAccurate, `${accuracy} of ${checkedCount}\n${problems.join('\n\n')}`);
 }
 
-for (const { languageId, patterns, tolerance, limitations } of CORPORA) {
+for (const { languageId, patterns, tolerance, limitations, unfitScenarios } of CORPORA) {
   suite(`Incomplete code: ${languageId}`, function() {
     this.timeout(60000);
     const decide = createDecider(languageId);
@@ -201,7 +238,7 @@ for (const { languageId, patterns, tolerance, limitations } of CORPORA) {
       samples = allSamples.filter((_, index) => Math.floor(index % step) === 0);
     });
 
-    for (const scenario of SCENARIOS) {
+    for (const scenario of SCENARIOS.filter(({ name }) => !unfitScenarios?.has(name))) {
       const minAccuracy = limitations?.get(scenario.name) ?? scenario.minAccuracy - tolerance;
       test(scenario.name, () =>
         checkScenario(decide, samples, { ...scenario, minAccuracy }));

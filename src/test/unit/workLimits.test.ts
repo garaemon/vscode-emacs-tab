@@ -7,12 +7,23 @@ import { listMeasuredLanguages, nameSpeedCase, Operation, OPERATIONS } from '../
 const COUNT_WORK = path.resolve(__dirname, '../../tools/countWork.js');
 
 const MAX_PARSE_COUNT = 1;
-// Twice as many lines should take twice as much work, and searching a node takes a bit more.
-const MAX_GROWTH_PER_LINE = 1.1;
+interface IWorkLimits {
+  /** Twice as many lines should take twice as much work, and searching a node takes a bit more. */
+  readonly maxGrowthPerLine: number;
+  /** The function calls for each line of the file. A tree finds one line without the other ones. */
+  readonly maxCallsPerLine: Readonly<Record<Operation, number>>;
+}
 
-/** The function calls for each line of the file. A tree finds one line without the other ones. */
-const CALL_LIMITS: Readonly<Record<Operation, number>> =
-  { oneLine: 10, unfinishedCode: 10, wholeFile: 400 };
+const LIMITS: IWorkLimits = {
+  maxGrowthPerLine: 1.1,
+  maxCallsPerLine: { oneLine: 10, unfinishedCode: 10, wholeFile: 400 },
+};
+
+/** The grammar of SCSS finds errors in complete Less code, and their number varies with the length. */
+const LESS_LIMITS: IWorkLimits = {
+  maxGrowthPerLine: 1.2,
+  maxCallsPerLine: { ...LIMITS.maxCallsPerLine, oneLine: 16 },
+};
 
 suite('Work of one press of Tab', () => {
   let counts: readonly IWorkCount[] = [];
@@ -26,6 +37,7 @@ suite('Work of one press of Tab', () => {
   });
 
   for (const languageId of listMeasuredLanguages()) {
+    const { maxGrowthPerLine, maxCallsPerLine } = languageId === 'less' ? LESS_LIMITS : LIMITS;
     for (const operation of OPERATIONS) {
       test(`stays below the limits in ${nameSpeedCase(languageId, operation)}`, () => {
         const [short, long] =
@@ -36,9 +48,9 @@ suite('Work of one press of Tab', () => {
 
         assert.ok(long.parseCount <= MAX_PARSE_COUNT, `The code is parsed ${long.parseCount} times.`);
         assert.ok(callsPerLine > 0, 'The calls are not counted.');
-        assert.ok(callsPerLine <= CALL_LIMITS[operation],
-          `${callsPerLine.toFixed(1)} calls per line exceed ${CALL_LIMITS[operation]}.`);
-        assert.ok(growthPerLine <= MAX_GROWTH_PER_LINE,
+        assert.ok(callsPerLine <= maxCallsPerLine[operation],
+          `${callsPerLine.toFixed(1)} calls per line exceed ${maxCallsPerLine[operation]}.`);
+        assert.ok(growthPerLine <= maxGrowthPerLine,
           `Twice as many lines take ${growthPerLine.toFixed(2)} times as many calls per line.`);
       });
     }

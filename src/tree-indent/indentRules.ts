@@ -96,6 +96,44 @@ export interface IContinuationRules {
 
 export const ONE_LEVEL_CONTINUATION: IContinuationRules = { levels: 1, oneLevelStart: null };
 
+/** Matches no line. */
+export const NO_LINE = /^(?!)/;
+
+/** A table for a language that has only brackets. Other tables add their nodes to it. */
+export const BRACKET_RULES: IIndentRules = {
+  brackets: new Map([['{', '}'], ['(', ')'], ['[', ']']]),
+  bracketSeparators: new Map(),
+  angleBrackets: new Set(),
+  statementLists: new Set(),
+  clauses: new Map(),
+  clauseStart: NO_LINE,
+  clauseLevels: 0,
+  clauseEnds: new Set(),
+  outdentedStart: null,
+  controls: new Set(),
+  controlHeaderEnds: new Set(),
+  controlKeywords: new Set(),
+  headers: new Map(),
+  statementParts: new Set(),
+  bodies: new Set(),
+  flatBodies: new Set(),
+  lambdas: new Set(),
+  annotations: new Set(),
+  expressionBraces: new Set(),
+  operatorExpressions: new Set(),
+  comments: new Set(['comment']),
+  texts: new Set(),
+  tokenLists: new Set(),
+  markups: new Set(),
+  hiddenTokens: null,
+  directives: null,
+  textDelimiters: [],
+  elements: null,
+  trailingOperators: new Set(),
+  leadingOperator: NO_LINE,
+  continuation: ONE_LEVEL_CONTINUATION,
+};
+
 export interface IElementRules {
   /** The node with the tags and the children. */
   readonly element: string;
