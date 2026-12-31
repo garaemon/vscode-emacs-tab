@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { MACHINES } from '../../indent/languages';
-import { CSHARP_MACHINE } from '../../indent/languages/csharp';
+import { DART_MACHINE } from '../../indent/languages/dart';
 import { findTableProblems } from './tableProblems';
 
 suite('Transition tables', () => {
@@ -11,9 +11,9 @@ suite('Transition tables', () => {
   }
 
   test('reports a context that no rule leaves', () => {
-    const { contexts } = CSHARP_MACHINE;
+    const { contexts } = DART_MACHINE;
     const machine = {
-      ...CSHARP_MACHINE,
+      ...DART_MACHINE,
       contexts: { ...contexts, blockComment: { ...contexts.blockComment, rules: [] } },
     };
     assert.deepStrictEqual(findTableProblems(machine), ['blockComment: no rule leaves it']);
@@ -21,8 +21,8 @@ suite('Transition tables', () => {
 
   test('reports a context that no rule opens', () => {
     const machine = {
-      ...CSHARP_MACHINE,
-      sharedRules: CSHARP_MACHINE.sharedRules.filter(({ name }) => name !== '/*'),
+      ...DART_MACHINE,
+      sharedRules: DART_MACHINE.sharedRules.filter(({ name }) => name !== '/*'),
     };
     assert.deepStrictEqual(findTableProblems(machine), ['blockComment: no rule opens it']);
   });

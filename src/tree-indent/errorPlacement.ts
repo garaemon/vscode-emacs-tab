@@ -15,7 +15,7 @@ export function placeInError(
   return placeClosingLine(code, openings, line) ??
     placeElse(code, position, line) ??
     placeAfterOperator(code, position, openings, line) ??
-    placeAfterHeader(code, parent, index);
+    placeAfterHeader(code, position, line);
 }
 
 /** A closing token can leave brackets that are not closed. */
@@ -49,6 +49,9 @@ function placeAfterOperator(
     return null;
   }
   const previousLine = findAnchorLine(code, lastToken.start);
+  if (lastToken.type === '=>' && lines[line].startsWith('{')) {
+    return { place: { baseLine: previousLine, levels: 0 }, continuedNodeId: null };
+  }
   const siblingLine = findSiblingLine(code, parent, openingIndex + 1, index);
   const isPreviousLineAlike = previousLine > (opening?.node.start.row ?? -1) &&
     (isBeforeOperator && rules.leadingOperator.test(lines[previousLine]) ||
@@ -83,10 +86,11 @@ function holdsExpression(openings: readonly IOpening[]): boolean {
 
 /** Place the body of a control statement without braces, such as the line after "if (a)". */
 function placeAfterHeader(
-  code: ICode, parent: ISyntaxNode, index: number): IPlacement | null {
+  code: ICode, { parent, index }: IPosition, line: number): IPlacement | null {
   const keyword = findControlKeyword(code.rules, parent, index);
+  const levels = code.lines[line].startsWith('{') ? 0 : 1;
   return keyword === null ? null : {
-    place: { baseLine: findAnchorLine(code, keyword.start), levels: 1 }, continuedNodeId: null,
+    place: { baseLine: findAnchorLine(code, keyword.start), levels }, continuedNodeId: null,
   };
 }
 

@@ -2,8 +2,8 @@
 
 A state machine decides the indent for these languages:
 
-- C, C++, Objective-C, CUDA, and HLSL
-- C#, Dart, Swift, and Groovy
+- Objective-C and Objective-C++
+- Dart, Swift, and Groovy
 
 Some other languages use [syntax trees](../syntax-trees/README.md) instead. The languages
 above will move there too, and the state machines will go away. All the
@@ -19,7 +19,7 @@ that the extension runs. A test fails if a diagram differs from its table.
 - An arrow is a token that opens a state. A closing token goes back to the state
   that was open before, and has no arrow.
 
-### C, C++, Objective-C, CUDA, and HLSL
+### Objective-C
 
 [cpp.md](cpp.md) lists the tokens that leave each state.
 
@@ -54,45 +54,6 @@ stateDiagram-v2
 ```
 
 <!-- end diagram: cpp -->
-
-### C#
-
-[csharp.md](csharp.md) lists the tokens that leave each state.
-
-<!-- begin diagram: csharp -->
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "any state with code" as anyCode
-    [*] --> file
-    anyCode --> blockComment: #47;#42;
-    anyCode --> directive: #35;if<br/>#35;else<br/>#35;endif<br/>#35;
-    anyCode --> rawString: #34;#34;#34;
-    anyCode --> interpolatedVerbatimString: #36;#64;#34;
-    anyCode --> verbatimString: #64;#34;
-    anyCode --> interpolatedString: #36;#34;
-    anyCode --> singleQuoted: #39;
-    anyCode --> doubleQuoted: #34;
-    anyCode --> switchBody: switch #123;
-    anyCode --> parentheses: #40;
-    anyCode --> brackets: #91;
-    anyCode --> typeArguments: #60; at the end of a line
-    anyCode --> list: #61; #123;
-    anyCode --> block: declaration #123;<br/>#123;
-    list --> list: #123;
-    parentheses --> list: #123;
-    brackets --> list: #123;
-    typeArguments --> list: #123;
-    switchBody --> caseLabel: case
-    caseLabel --> caseBody: end of the label
-    caseBody --> caseLabel: case
-    hole --> list: #123;
-    interpolatedVerbatimString --> hole: #123;
-    interpolatedString --> hole: #123;
-```
-
-<!-- end diagram: csharp -->
 
 ### Dart
 

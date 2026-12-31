@@ -27,6 +27,7 @@ export const PHP_RULES: IIndentRules = {
   bodies: new Set([
     'compound_statement', 'declaration_list', 'enum_declaration_list', 'switch_block', 'match_block',
   ]),
+  flatBodies: new Set(),
   lambdas: new Set(['anonymous_function', 'anonymous_class', 'match_expression']),
   annotations: new Set(['attribute_list']),
   expressionBraces: new Set(),
@@ -38,6 +39,7 @@ export const PHP_RULES: IIndentRules = {
   ]),
   tokenLists: new Set(),
   markups: new Set(['text', 'text_interpolation', 'php_tag']),
+  directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,
   trailingOperators: new Set([

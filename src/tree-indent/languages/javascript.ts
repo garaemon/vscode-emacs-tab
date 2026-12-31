@@ -21,6 +21,7 @@ export const JAVASCRIPT_RULES: IIndentRules = {
   bodies: new Set([
     'statement_block', 'class_body', 'switch_body', 'interface_body', 'enum_body',
   ]),
+  flatBodies: new Set(),
   lambdas: new Set(['arrow_function', 'function_expression', 'generator_function']),
   annotations: new Set(['decorator']),
   expressionBraces: new Set(['jsx_expression', 'template_substitution']),
@@ -29,6 +30,7 @@ export const JAVASCRIPT_RULES: IIndentRules = {
   texts: new Set(['string', 'string_fragment', 'template_string', 'regex']),
   tokenLists: new Set(),
   markups: new Set(),
+  directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '`', closer: '`' }],
   elements: {
     element: 'jsx_element',

@@ -65,6 +65,10 @@ function listRuleSummaries(rules: IIndentRules): IRuleSummary[] {
     { nodes: [...rules.controls], effect: 'A body without braces is one level deeper.' },
     { nodes: [...rules.statementParts], effect: 'The line is as deep as the statement.' },
     { nodes: [...rules.bodies], effect: 'The lines are relative to the start of the statement.' },
+    {
+      nodes: [...rules.flatBodies],
+      effect: 'The lines in the braces are as deep as the statement.',
+    },
     { nodes: [...rules.lambdas], effect: 'The body is relative to the line of its brace.' },
     {
       nodes: rules.outdentedStart === null ? [] : ['a label for "goto"'],
@@ -90,6 +94,10 @@ function listRuleSummaries(rules: IIndentRules): IRuleSummary[] {
       nodes: elements === null ?
         [] : [elements.element, elements.openingTag, elements.selfClosingTag],
       effect: 'The children and the attributes are one level deeper.',
+    },
+    {
+      nodes: rules.directives === null ? [] : ['a directive, such as "#if"'],
+      effect: 'The line is at the first column.',
     },
     { nodes: ['any other node'], effect: 'The line continues the statement, one level deeper.' },
   ];

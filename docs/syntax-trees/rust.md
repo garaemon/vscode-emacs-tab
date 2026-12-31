@@ -57,10 +57,10 @@ flowchart RL
     line1 -->|+0| line0
     line2 -->|+1| line1
     line3 -->|+0| line0
-    line4 -->|+1| line0
+    line4 -->|+1| line3
     line5 -->|+1| line4
     line6 -->|+0| line5
     line7 -->|+1| line5
     line8 -->|+0| line4
-    line9 -->|+0| line0
+    line9 -->|+0| line3
 ```

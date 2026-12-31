@@ -1,4 +1,6 @@
 import { IIndentRules } from '../indentRules';
+import { CPP_RULES } from './cpp';
+import { CSHARP_RULES } from './csharp';
 import { GO_RULES } from './go';
 import { JAVA_RULES } from './java';
 import { JAVASCRIPT_RULES } from './javascript';
@@ -8,7 +10,8 @@ import { SHELL_RULES } from './shell';
 
 /** The grammars that scripts/copyGrammars.js copies to dist/. */
 export type BundledGrammar = 
-  'bash' | 'go' | 'java' | 'javascript' | 'php' | 'rust' | 'tsx' | 'typescript';
+  | 'bash' | 'c-sharp' | 'cpp' | 'go' | 'java' | 'javascript' | 'php' | 'rust' | 'tsx'
+  | 'typescript';
 
 export interface ILanguageRules {
   readonly grammar: BundledGrammar;
@@ -17,7 +20,12 @@ export interface ILanguageRules {
 
 /** The rules by the identifier that VS Code gives the language. */
 export const RULES_FOR_LANGUAGE: ReadonlyMap<string, ILanguageRules> = new Map<string, ILanguageRules>([
+  ['c', { grammar: 'cpp', rules: CPP_RULES }],
+  ['cpp', { grammar: 'cpp', rules: CPP_RULES }],
+  ['csharp', { grammar: 'c-sharp', rules: CSHARP_RULES }],
+  ['cuda-cpp', { grammar: 'cpp', rules: CPP_RULES }],
   ['go', { grammar: 'go', rules: GO_RULES }],
+  ['hlsl', { grammar: 'cpp', rules: CPP_RULES }],
   ['java', { grammar: 'java', rules: JAVA_RULES }],
   ['javascript', { grammar: 'javascript', rules: JAVASCRIPT_RULES }],
   ['javascriptreact', { grammar: 'javascript', rules: JAVASCRIPT_RULES }],

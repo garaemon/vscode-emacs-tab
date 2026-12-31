@@ -21,6 +21,7 @@ export const JAVA_RULES: IIndentRules = {
     'block', 'class_body', 'interface_body', 'enum_body', 'annotation_type_body', 'switch_block',
     'constructor_body',
   ]),
+  flatBodies: new Set(),
   lambdas: new Set(['lambda_expression', 'object_creation_expression', 'switch_expression']),
   annotations: new Set(['modifiers', 'annotation', 'marker_annotation']),
   expressionBraces: new Set(),
@@ -29,6 +30,7 @@ export const JAVA_RULES: IIndentRules = {
   texts: new Set(['string_literal', 'multiline_string_fragment']),
   tokenLists: new Set(),
   markups: new Set(),
+  directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '"""', closer: '"""' }],
   elements: null,
   trailingOperators: new Set([

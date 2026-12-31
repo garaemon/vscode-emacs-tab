@@ -3,7 +3,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { sync as globSync } from 'glob';
 import { CPP_MACHINE } from '../../indent/languages/c';
-import { CSHARP_MACHINE } from '../../indent/languages/csharp';
 import { advanceLine, createScanState, IScanState } from '../../indent/lineScanner';
 import { hasStatements, IMachine } from '../../indent/machine';
 import { createParser, Grammar, ILineContext, listLineContexts } from './syntaxTree';
@@ -27,9 +26,6 @@ const CORPORA: readonly ICorpus[] = [
     machine: CPP_MACHINE,
     patterns: ['test-fixtures/*.{c,cpp}'],
     minFileCount: 2,
-  },
-  {
-    grammar: 'c-sharp', machine: CSHARP_MACHINE, patterns: ['test-fixtures/*.cs'], minFileCount: 1,
   },
 ];
 

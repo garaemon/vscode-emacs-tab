@@ -265,7 +265,9 @@ around each line. `incompleteCode.ts` lists the ways:
 
 The line must get the same indent as in the complete file. A few lines cannot, because
 the missing code decides their indent. `minAccuracy` sets the share of the lines
-that must be right, such as 0.99. `tolerance` lowers it for a language with little code.
+that must be right, such as 0.99. `tolerance` lowers it for a language with little code. `limitations`
+lowers it for one scenario with an open issue. Up to two wrong lines never fail a scenario,
+because the indent of a few lines depends on the missing code.
 
 ## State machines
 

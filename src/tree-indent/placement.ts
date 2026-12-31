@@ -3,12 +3,12 @@ import { placeInError } from './errorPlacement';
 import {
   findAnchorLine, findContinuationLine, ICode, IPlacement, isFirstInLine,
 } from './lineContext';
-import { findOpening, IOpening, isFinishedClause, startsWithCloser } from './openings';
+import { findOpening, IOpening, isFlatBody, isFinishedClause, startsWithCloser } from './openings';
 import {
-  findPreviousChild, findSiblingLine, findStatement, isControlBody, isTagOrElement,
+  findBodyOwner, findPreviousChild, findSiblingLine, findStatement, isControlBody, isStatement, isTagOrElement,
 } from './statements';
 import {
-  ERROR_TYPE, findChildFrom, findOutermostPosition, IPosition, ISyntaxNode, moveOutward,
+  ERROR_TYPE, findChildBefore, findChildFrom, findOutermostPosition, IPosition, ISyntaxNode, moveOutward,
 } from './syntaxNode';
 
 type PlaceAtPosition = (code: ICode, position: IPosition, line: number) => IPlacement | null;
@@ -108,9 +108,22 @@ function placeInOpening(code: ICode, position: IPosition, line: number): IPlacem
   const siblingLine =
     // The name of the tag is not an attribute.
     findSiblingLine(code, parent, opening.node.index + (opening.kind === 'tag' ? 2 : 1), index);
-  return isEdge || siblingLine === null ?
-    createPlacement(findLineOfOpening(code, parent, opening), isEdge ? 0 : 1) :
-    createPlacement(siblingLine, 0);
+  if (!isEdge && siblingLine !== null) {
+    return createPlacement(siblingLine, 0);
+  }
+  const labelLine = isClosed || !isEdge ? null :
+    findOutdentedSiblingLine(code, parent, opening.node.index + 1, index);
+  return labelLine === null ? createPlacement(
+    findLineOfOpening(code, parent, opening),
+    isEdge || isFlatBody(code.rules, opening) ? 0 : 1) : createPlacement(labelLine, 0);
+}
+
+/** Find the last label in front of the index, because some styles indent "public:". */
+function findOutdentedSiblingLine(
+  { rules, lines }: ICode, parent: ISyntaxNode, firstIndex: number, index: number): number | null {
+  const sibling = findChildBefore(parent, index, (child) => isFirstInLine(child) &&
+    (rules.outdentedStart?.test(lines[child.start.row]) ?? false));
+  return sibling === null || sibling.index < firstIndex ? null : sibling.start.row;
 }
 
 /** @return true if the line is as deep as the block around it, such as a label for "goto". */
@@ -138,7 +151,7 @@ function findLineOfOpening(code: ICode, parent: ISyntaxNode, { node }: IOpening)
   }
   const isBody = parent.parent !== null && bodies.has(parent.type) &&
     !lambdas.has(parent.parent.type);
-  return findAnchorLine(code, isBody ? findStatement(code, parent).start : node.start);
+  return findAnchorLine(code, isBody ? findBodyOwner(code, parent).start : node.start);
 }
 
 /** The parser ends a clause before a comment or a blank line, but the next label ends it. */
@@ -203,9 +216,12 @@ function placeStatementPart(
   if (nextChild && !isInBody && rules.statementParts.has(nextChild.type)) {
     return createPlacement(findAnchorLine(code, parent.start), 0);
   }
-  return child && parent.start.row < line && rules.bodies.has(child.type) &&
-    code.lines[line].startsWith('{') ?
-    createPlacement(findAnchorLine(code, findStatement(code, parent).start), 0) : null;
+  const isBody = child !== null &&
+    // A switch expression in C# holds its braces itself.
+    (rules.bodies.has(child.type) || child.type === '{' && rules.bodies.has(parent.type));
+  return isBody && parent.start.row < line &&
+    !isStatement(code, child, parent) && code.lines[line].startsWith('{') ?
+    createPlacement(findAnchorLine(code, findBodyOwner(code, parent).start), 0) : null;
 }
 
 function placeAfterAnnotation(code: ICode, { parent, index }: IPosition): IPlacement | null {
