@@ -13,7 +13,7 @@ const BUNDLE_URL = createUrl('dist', 'extension.js');
 // The unit tests run these modules in out/. The other modules count only when
 // VS Code runs them in the bundle. Merging both copies of a module distorts the
 // numbers, so each module counts from one place.
-const UNIT_TESTED_MODULE = /^(?:syntax\/|tree-indent\/|indentDecider\.|indentDecision\.)/;
+const UNIT_TESTED_MODULE = /^(?:significant-indent\/|syntax\/|tree-indent\/|indentDecider\.|indentDecision\.)/;
 const OUTPUT_URL = createUrl('out') + '/';
 const IGNORED_PREFIX = 'ignored/';
 

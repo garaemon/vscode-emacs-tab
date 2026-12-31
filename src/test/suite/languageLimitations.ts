@@ -41,22 +41,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 8,
   },
   {
-    language: 'python',
-    behavior: 'keeps else as deep as the previous statement',
-    issueNumber: 60,
-    previousLines: 'if a:\n    b()',
-    line: 'else:',
-    indent: 4,
-  },
-  {
-    language: 'python',
-    behavior: 'does not indent the body after a multi-line signature',
-    issueNumber: 60,
-    previousLines: 'def foo(\n    a,\n):',
-    line: 'return a',
-    indent: 0,
-  },
-  {
     language: 'clojure',
     behavior: 'does not indent the body of forms',
     issueNumber: 61,

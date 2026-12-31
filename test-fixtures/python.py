@@ -11,6 +11,28 @@ LIMITS = {
 }
 
 
+def summarize(
+    scores,
+    title="Scores",
+):
+    try:
+        if title:
+            text = "\n".join(
+                [
+                    title,
+                    *(score.name for score in scores),
+                ]
+            )
+        else:
+            return None
+    except TypeError:
+        text = title + \
+            "failed"
+    finally:
+        pass
+    return text
+
+
 @dataclass
 class Score:
     name: str

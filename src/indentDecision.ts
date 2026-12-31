@@ -17,6 +17,9 @@ export type IndentDecision =
   | { readonly kind: 'unknown' }
   | { readonly kind: 'follow'; readonly line: number };
 
+/** A decision that gives the line an indent. */
+export type PlacedIndent = Extract<IndentDecision, { kind: 'indent' }>;
+
 /** Decide the indent of every line from `firstLine` to `lastLine`. */
 export type DecideIndents = (
   lines: readonly string[], firstLine: number, lastLine: number) => IndentDecision[];

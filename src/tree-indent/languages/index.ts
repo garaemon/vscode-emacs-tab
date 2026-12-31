@@ -24,8 +24,8 @@ import { XML_RULES } from './xml';
 /** The grammars that scripts/copyGrammars.js copies to dist/. */
 export type BundledGrammar =
   | 'bash' | 'c-sharp' | 'cpp' | 'dart' | 'go' | 'groovy' | 'html' | 'java' | 'javascript' | 'json'
-  | 'lua' | 'objc' | 'perl' | 'php' | 'powershell' | 'r' | 'ruby' | 'rust' | 'scss' | 'swift'
-  | 'tsx' | 'typescript' | 'xml';
+  | 'lua' | 'objc' | 'perl' | 'php' | 'powershell' | 'python' | 'r' | 'ruby' | 'rust' | 'scss'
+  | 'swift' | 'tsx' | 'typescript' | 'xml' | 'yaml';
 
 export interface ILanguageRules {
   readonly grammar: BundledGrammar;
