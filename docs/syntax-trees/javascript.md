@@ -29,7 +29,7 @@ flowchart LR
 
 ## Example
 
-```js
+```javascript
 switch (a) {
     case 1:
         if (b &&

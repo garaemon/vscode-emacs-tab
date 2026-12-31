@@ -101,6 +101,9 @@ function decideWithRoot(
   code: ICode, lines: readonly string[], lineNumbers: readonly number[]): IndentDecision[] {
   return lineNumbers.map((line) => {
     const text = findTextAround(code, line);
+    if (text !== null && code.rules.markups.has(text.type)) {
+      return { kind: 'unknown' };
+    }
     if (text === null) {
       return { kind: 'indent', columns: 0, ...code.placeLine(line).place };
     }
@@ -114,9 +117,15 @@ function findTextAround(code: ICode, line: number): ISyntaxNode | null {
   const { rules, root } = code;
   const lineStart = { row: line, column: 0 };
   let position = findPosition(root, lineStart);
-  const isText = ({ type }: ISyntaxNode) => rules.comments.has(type) || rules.texts.has(type);
+  const isText = ({ type }: ISyntaxNode) => 
+    rules.comments.has(type) || rules.texts.has(type) || rules.markups.has(type);
   if (position.child && !position.isAtChildStart && position.child.start.row < line &&
     isText(position.child)) {
+    return position.child;
+  }
+  if (position.isAtChildStart && position.index > 0 && position.child &&
+    rules.markups.has(position.child.type) && position.child.listChildren().length === 0) {
+    // HTML is in front of the line, such as "<ul>" in front of "<?php".
     return position.child;
   }
   // The start of the line can be a child, such as "${" in a template.

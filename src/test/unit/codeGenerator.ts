@@ -6,6 +6,8 @@ interface ISyntax {
   /** The lines before the code. */
   readonly prologue: readonly string[];
   readonly simpleStatements: readonly string[];
+  /** The statement at the end of each body, or null if a body can be empty. */
+  readonly bodyEnd: string | null;
   /** Statements with a body, except for "if" and "switch". */
   readonly blocks: readonly IBlock[];
   readonly ifHeader: readonly [string, string];
@@ -32,6 +34,7 @@ const C_SYNTAX: ISyntax = {
   prologue: [],
   simpleStatements:
     ['a();', 'b = "}{(";', "c = '[';", '// } {', '/* ( */ d();', 'e(1, [2]);'],
+  bodyEnd: null,
   blocks: [
     { start: 'if (a) {', end: '}' },
     { start: 'while (b) {', end: '}' },
@@ -48,6 +51,13 @@ const C_SYNTAX: ISyntax = {
   caseEnd: null,
   switchEnd: '}',
   bracelessHeader: 'while (a)',
+};
+
+const PHP_SYNTAX: ISyntax = {
+  ...C_SYNTAX,
+  prologue: ['<?php'],
+  simpleStatements:
+    ['a();', '$b = "}{(";', "$c = '[';", '// } {', '# (', '/* ( */ d();', 'e(1, [2]);'],
 };
 
 const GO_SYNTAX: ISyntax = {
@@ -98,11 +108,14 @@ const SHELL_SYNTAX: ISyntax = {
   prologue: [],
   simpleStatements:
     ['a', 'b="}{("', "c='[' if", '# } {', 'echo if case ${#d}', 'e $((1 << 2))', 'f=$(g "$(h)")'],
+  bodyEnd: ':',
   blocks: [
     { start: 'while a; do', end: 'done' },
     { start: 'for a in b c; do', end: 'done < d' },
     { start: 'a() {', end: '}' },
-    { start: 'a | {', end: '} | b' },
+    // The grammar misreads "a | { ... } | b". treeLanguages.test.ts records it.
+    { start: 'a | {', end: '}' },
+    { start: '{', end: '} | b' },
   ],
   ifHeader: ['if a &&', 'b; then'],
   conditionLevels: 1,
@@ -117,16 +130,16 @@ const SHELL_SYNTAX: ISyntax = {
 };
 
 /** The languages that are not here have the syntax of C. */
-const SYNTAX_FOR_MACHINE: ReadonlyMap<string, ISyntax> = new Map([
+const SYNTAX_FOR_NAME: ReadonlyMap<string, ISyntax> = new Map([
   ['go', GO_SYNTAX],
-  ['php', { ...C_SYNTAX, prologue: ['<?php'] }],
+  ['php', PHP_SYNTAX],
   ['rust', RUST_SYNTAX],
-  ['shell', SHELL_SYNTAX],
+  ['shellscript', SHELL_SYNTAX],
   ['swift', SWIFT_SYNTAX],
 ]);
 
-export function findSyntax(machineName: string): ISyntax {
-  return SYNTAX_FOR_MACHINE.get(machineName) ?? C_SYNTAX;
+export function findSyntax(name: string): ISyntax {
+  return SYNTAX_FOR_NAME.get(name) ?? C_SYNTAX;
 }
 
 /** A tree of statements, printed with the right indent. */
@@ -173,7 +186,7 @@ function createBraceless(header: string, statement: fc.Arbitrary<Print>): fc.Arb
   return statement.map((print): Print => (depth) => {
     const statementLines = print(depth + 1);
     // The body of a control statement without braces is one statement, not a comment.
-    return statementLines[0].trimStart().startsWith('//') ?
+    return statementLines[0].trimStart().match(/^(?:\/\/|#)/) ?
       statementLines.map((text) => text.substring(INDENT_WIDTH)) :
       [indentText(depth, header), ...statementLines];
   });
@@ -182,7 +195,9 @@ function createBraceless(header: string, statement: fc.Arbitrary<Print>): fc.Arb
 /** Create code that has the right indent. */
 export function createValidCode(syntax: ISyntax): fc.Arbitrary<string[]> {
   const { statement } = fc.letrec<{ statement: Print }>((tie) => {
-    const body = fc.array(tie('statement'), { maxLength: 3 });
+    const { bodyEnd } = syntax;
+    const body = fc.array(tie('statement'), { maxLength: 3 }).map((statements): Print[] =>
+      bodyEnd === null ? statements : [...statements, (depth) => [indentText(depth, bodyEnd)]]);
     return {
       statement: fc.oneof(
         { maxDepth: 4, withCrossShrink: true },

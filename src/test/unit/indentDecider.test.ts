@@ -3,7 +3,7 @@ import { findIndentDecider } from '../../indentDecider';
 import { GRAMMAR_DIRECTORY } from './treeDecider';
 
 suite('Indent decider', () => {
-  for (const languageId of ['javascript', 'java']) {
+  for (const languageId of ['javascript', 'dart']) {
     test(`indents ${languageId}`, async () => {
       const decideIndents = await findIndentDecider(GRAMMAR_DIRECTORY, languageId);
       assert.deepStrictEqual(

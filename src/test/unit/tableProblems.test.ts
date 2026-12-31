@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { MACHINES } from '../../indent/languages';
-import { JAVA_MACHINE } from '../../indent/languages/java';
+import { CSHARP_MACHINE } from '../../indent/languages/csharp';
 import { findTableProblems } from './tableProblems';
 
 suite('Transition tables', () => {
@@ -11,9 +11,9 @@ suite('Transition tables', () => {
   }
 
   test('reports a context that no rule leaves', () => {
-    const { contexts } = JAVA_MACHINE;
+    const { contexts } = CSHARP_MACHINE;
     const machine = {
-      ...JAVA_MACHINE,
+      ...CSHARP_MACHINE,
       contexts: { ...contexts, blockComment: { ...contexts.blockComment, rules: [] } },
     };
     assert.deepStrictEqual(findTableProblems(machine), ['blockComment: no rule leaves it']);
@@ -21,8 +21,8 @@ suite('Transition tables', () => {
 
   test('reports a context that no rule opens', () => {
     const machine = {
-      ...JAVA_MACHINE,
-      sharedRules: JAVA_MACHINE.sharedRules.filter(({ name }) => name !== '/*'),
+      ...CSHARP_MACHINE,
+      sharedRules: CSHARP_MACHINE.sharedRules.filter(({ name }) => name !== '/*'),
     };
     assert.deepStrictEqual(findTableProblems(machine), ['blockComment: no rule opens it']);
   });

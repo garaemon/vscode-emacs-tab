@@ -42,11 +42,11 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
   },
   {
     language: 'shellscript',
-    behavior: 'takes a pattern of case in several lines for a command',
+    behavior: 'indents the second line of a pattern of case',
     issueNumber: 88,
-    previousLines: 'case $a in\n    -b | \\\n    -c)',
-    line: 'd',
-    indent: 4,
+    previousLines: 'case $a in\n    -b | \\',
+    line: '-c)',
+    indent: 8,
   },
   {
     language: 'python',

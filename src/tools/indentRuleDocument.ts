@@ -9,6 +9,8 @@ interface IRuleSummary {
 
 /** Code for the document, and the decision for each of its lines. */
 export interface IDocumentExample {
+  /** The name of the language in a code block of Markdown. */
+  readonly language: string;
   readonly lines: readonly string[];
   readonly decisions: readonly IndentDecision[];
 }
@@ -32,7 +34,7 @@ export function createIndentRuleDocument(
     '',
     '## Example',
     '',
-    ...createCodeBlock('js', example.lines),
+    ...createCodeBlock(example.language, example.lines),
     '',
     'Each arrow leads from a line to the line that its indent is relative to. The label is the',
     'number of levels between them.',
@@ -56,10 +58,18 @@ function listRuleSummaries(rules: IIndentRules): IRuleSummary[] {
     { nodes: [...rules.angleBrackets], effect: '"<" and ">" in the node are brackets.' },
     { nodes: [...rules.statementLists], effect: 'A line is as deep as the statement before it.' },
     { nodes: [...rules.clauses.keys()], effect: 'The lines after the label are one level deeper.' },
+    {
+      nodes: rules.clauseLevels === 1 ? [] : [...rules.clauses.keys()],
+      effect: 'The label is as deep as the statement around it.',
+    },
     { nodes: [...rules.controls], effect: 'A body without braces is one level deeper.' },
     { nodes: [...rules.statementParts], effect: 'The line is as deep as the statement.' },
     { nodes: [...rules.bodies], effect: 'The lines are relative to the start of the statement.' },
     { nodes: [...rules.lambdas], effect: 'The body is relative to the line of its brace.' },
+    {
+      nodes: rules.outdentedStart === null ? [] : ['a label for "goto"'],
+      effect: 'The line is as deep as the block around it.',
+    },
     { nodes: [...rules.annotations], effect: 'The next line is as deep as the node.' },
     { nodes: [...rules.expressionBraces], effect: 'The braces work like parentheses.' },
     {
@@ -68,6 +78,14 @@ function listRuleSummaries(rules: IIndentRules): IRuleSummary[] {
     },
     { nodes: [...rules.comments], effect: 'The lines keep their shape, or align their stars.' },
     { nodes: [...rules.texts], effect: 'Tab does not touch the lines.' },
+    {
+      nodes: [...rules.markups],
+      effect: 'The language configuration of VS Code decides the indent.',
+    },
+    {
+      nodes: [...rules.tokenLists],
+      effect: 'The parser finds no statements, so only the tokens decide.',
+    },
     {
       nodes: elements === null ?
         [] : [elements.element, elements.openingTag, elements.selfClosingTag],

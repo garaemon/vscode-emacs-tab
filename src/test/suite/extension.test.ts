@@ -274,9 +274,10 @@ suite('Reindent selection (#3, #19)', () => {
       ['shellscript', '"\n  x\n      y\n"'],
     ];
     for (const [language, text] of strings) {
+      const name = language === 'php' ? '$a' : 'a';
       assert.strictEqual(
-        await reindent(language, `${getPrologue(language)}|{\na = ${text}\nb;\n}|`),
-        `${getPrologue(language)}{\n    a = ${text}\n    b;\n}`, language);
+        await reindent(language, `${getPrologue(language)}|{\n${name} = ${text}\nb;\n}|`),
+        `${getPrologue(language)}{\n    ${name} = ${text}\n    b;\n}`, language);
     }
   });
 

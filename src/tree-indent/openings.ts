@@ -49,18 +49,32 @@ function closeOpening(openings: readonly IOpening[], closer: string): readonly I
   return index < 0 ? openings : openings.slice(0, index);
 }
 
+/** @return true if the line starts with the token that closes the opening, or with a separator. */
+export function startsWithCloser(
+  { bracketSeparators }: IIndentRules, { closer }: IOpening, text: string): boolean {
+  const word = /^\w+/.exec(text)?.[0];
+  // "find" does not start with the closer "fi".
+  return word === undefined ? closer !== null && text.startsWith(closer) :
+    word === closer || closer !== null && bracketSeparators.get(word) === closer;
+}
+
 function readBracket(
   rules: IIndentRules, openings: readonly IOpening[], child: ISyntaxNode): readonly IOpening[] {
   if (child.isNamed) {
     return openings;
   }
   const closer = rules.brackets.get(child.type);
-  if (closer !== undefined) {
-    return [...openings, { kind: 'bracket', node: child, closer }];
+  const isSameAsCloser =
+    closer === child.type && openings.some((opening) => opening.closer === closer);
+  const separatedCloser = rules.bracketSeparators.get(child.type);
+  const outerOpenings =
+    separatedCloser === undefined ? openings : closeOpening(openings, separatedCloser);
+  if (closer !== undefined && !isSameAsCloser) {
+    return [...outerOpenings, { kind: 'bracket', node: child, closer }];
   }
   return child.type === '<' && child.parent && rules.angleBrackets.has(child.parent.type) ?
     [...openings, { kind: 'bracket', node: child, closer: '>' }] :
-    closeOpening(openings, child.type);
+    closeOpening(outerOpenings, child.type);
 }
 
 /**
@@ -69,8 +83,17 @@ function readBracket(
  */
 function readErrorChild(
   rules: IIndentRules, openings: readonly IOpening[], child: ISyntaxNode): readonly IOpening[] {
-  const isLabelToken = !child.isNamed && isFirstInRow(child) && /^(?:case|default)$/.test(child.type);
-  if (rules.clauses.has(child.type) || isLabelToken && openings.length > 0) {
+  if (rules.clauseEnds.has(child.type) && openings[openings.length - 1]?.kind === 'clause') {
+    return readTag(rules, openings.slice(0, -1), child);
+  }
+  if (isFinishedClause(rules, child)) {
+    return openings;
+  }
+  // The parser reads "else:" in PHP as two tokens, unless "endif" follows.
+  const isAfterElse = child.type === ':' && findSibling(child, -1)?.type === 'else';
+  const isLabelToken = isAfterElse || !child.isNamed && isFirstInRow(child) &&
+    !rules.brackets.has(child.type) && rules.clauseStart.test(child.type);
+  if (rules.clauses.has(child.type) || isLabelToken) {
     const isInClause = openings[openings.length - 1]?.kind === 'clause';
     return [
       ...isInClause ? openings.slice(0, -1) : openings,
@@ -78,6 +101,13 @@ function readErrorChild(
     ];
   }
   return readTag(rules, openings, child);
+}
+
+/** @return true if the node is a clause that has a token such as ";;" at its end. */
+export function isFinishedClause(rules: IIndentRules, { type, listChildren }: ISyntaxNode): boolean {
+  const children = listChildren();
+  return rules.clauses.has(type) &&
+    rules.clauseEnds.has(children[children.length - 1]?.type ?? '');
 }
 
 function readTag(

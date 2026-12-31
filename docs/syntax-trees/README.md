@@ -1,9 +1,14 @@
 # Syntax trees
 
-The extension parses JavaScript and TypeScript, including JSX and TSX, with
-[tree-sitter](https://tree-sitter.github.io/). A table of rules then maps the
-nodes of the syntax tree to an indent. The other languages will follow. Until
-then, they use a [state machine](../state-machines/README.md).
+The extension parses these languages with
+[tree-sitter](https://tree-sitter.github.io/):
+
+- JavaScript and TypeScript, including JSX and TSX
+- Java, Go, Rust, and PHP
+- Shell scripts
+
+A table of rules then maps the nodes of the syntax tree to an indent. The languages
+with a [state machine](../state-machines/README.md) will follow.
 
 ## Priority: easy maintenance
 
@@ -53,7 +58,15 @@ flowchart LR
 - The rules use the whole file, because code below the line can complete a
   statement.
 
-[javascript.md](javascript.md) shows the rules as a diagram, with an example.
+These documents show the rules as a diagram, with an example:
+
+- [javascript.md](javascript.md)
+- [java.md](java.md)
+- [go.md](go.md)
+- [rust.md](rust.md)
+- [php.md](php.md)
+- [shellscript.md](shellscript.md)
+
 `npm run docs:indent-rules` draws the diagrams from the table that the extension
 runs. A test fails if a diagram differs from its table.
 
@@ -103,7 +116,8 @@ expressions of VS Code.
 
 ## Change a rule
 
-1. Add a sample to `src/test/unit/treeIndenter.test.ts`.
+1. Add a sample to `src/test/unit/treeIndenter.test.ts` for JavaScript, or to
+   `treeLanguages.test.ts` for another language.
 2. Look at the tree of the sample in the
    [playground](https://tree-sitter.github.io/tree-sitter/7-playground.html).
 3. Change the table in `src/tree-indent/languages/`.
@@ -115,7 +129,8 @@ expressions of VS Code.
 1. Add the grammar to `scripts/copyGrammars.js`.
 2. Create a table in `src/tree-indent/languages/`, or reuse one. Register it in
    `index.ts`.
-3. Add the table to `src/tools/indentRuleDocuments.ts`, and run
+3. Add samples to `src/test/unit/treeLanguages.test.ts`.
+4. Add the table to `src/tools/indentRuleDocuments.ts`, and run
    `npm run docs:indent-rules`.
-4. Add real code to `src/test/unit/incompleteCode.test.ts`.
-5. Extend the file of the language in `test-fixtures/`.
+5. Add real code to `src/test/unit/incompleteCode.test.ts`.
+6. Extend the file of the language in `test-fixtures/`.

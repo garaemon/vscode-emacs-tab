@@ -3,10 +3,14 @@ import { IIndentRules } from '../indentRules';
 /** The rules for JavaScript and TypeScript, with and without JSX. */
 export const JAVASCRIPT_RULES: IIndentRules = {
   brackets: new Map([['{', '}'], ['(', ')'], ['[', ']'], ['${', '}']]),
+  bracketSeparators: new Map(),
   angleBrackets: new Set(['type_arguments', 'type_parameters']),
   statementLists: new Set(['program']),
   clauses: new Map([['switch_case', ':'], ['switch_default', ':']]),
   clauseStart: /^(?:case\b|default\s*(?::|$))/,
+  clauseLevels: 1,
+  clauseEnds: new Set(),
+  outdentedStart: null,
   controls: new Set([
     'if_statement', 'else_clause', 'for_statement', 'for_in_statement', 'while_statement',
     'do_statement', 'with_statement',
@@ -23,6 +27,8 @@ export const JAVASCRIPT_RULES: IIndentRules = {
   operatorExpressions: new Set(['binary_expression', 'ternary_expression']),
   comments: new Set(['comment', 'html_comment']),
   texts: new Set(['string', 'string_fragment', 'template_string', 'regex']),
+  tokenLists: new Set(),
+  markups: new Set(),
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '`', closer: '`' }],
   elements: {
     element: 'jsx_element',

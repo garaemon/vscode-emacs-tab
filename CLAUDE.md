@@ -9,7 +9,7 @@ current line the way Emacs does.
 
 - `src/extension.ts` holds the command, and the estimation of the indent for the
   languages without a syntax tree or a state machine.
-- `src/tree-indent/` indents JavaScript and TypeScript with the syntax tree of
+- `src/tree-indent/` indents most languages with the syntax tree of
   tree-sitter. `languages/` has one table of rules per syntax. Easy maintenance is
   its most important goal. Read
   [docs/syntax-trees/README.md](docs/syntax-trees/README.md) before you change it.

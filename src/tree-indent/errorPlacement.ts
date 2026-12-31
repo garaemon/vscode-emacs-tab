@@ -1,6 +1,6 @@
 import { IIndentRules } from './indentRules';
 import { findAnchorLine, findContinuationLine, ICode, IPlacement } from './lineContext';
-import { IOpening, listOpenings } from './openings';
+import { IOpening, listOpenings, startsWithCloser } from './openings';
 import { findControlKeyword, findPreviousChild, findSiblingLine } from './statements';
 import { findChildBefore, IPosition, ISyntaxNode } from './syntaxNode';
 
@@ -23,7 +23,7 @@ function placeClosingLine(
   code: ICode, openings: readonly IOpening[], line: number): IPlacement | null {
   const text = code.lines[line];
   const closedOpenings = openings
-    .filter(({ closer }) => closer !== null && text.startsWith(closer));
+    .filter((opening) => startsWithCloser(code.rules, opening, text));
   const opening = closedOpenings[closedOpenings.length - 1];
   return opening === undefined ? null : {
     place: { baseLine: findAnchorLine(code, opening.node.start), levels: 0 }, continuedNodeId: null,
@@ -93,7 +93,7 @@ function placeAfterHeader(
 /** Place "else" at the last "if" that has no "else" yet. */
 function placeElse(
   code: ICode, { parent, index }: IPosition, line: number): IPlacement | null {
-  if (!/^else\b/.test(code.lines[line])) {
+  if (!/^else(?:if)?\b/.test(code.lines[line])) {
     return null;
   }
   let elseCount = 0;

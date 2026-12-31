@@ -35,12 +35,13 @@ export function isControlBody(code: ICode, node: ISyntaxNode): boolean {
     rules.statementParts.has(node.type) || lines[start.row][start.column] === '{') {
     return false;
   }
-  if (parent.type === 'else_clause') {
+  const fieldName = node.findFieldName();
+  if (fieldName === 'alternative' || parent.type === 'else_clause') {
     // "else if" in one line is one header.
     return !rules.comments.has(node.type) &&
       (!rules.controls.has(node.type) || isFirstInLine(node));
   }
-  return ['body', 'consequence'].includes(node.findFieldName() ?? '');
+  return fieldName === 'body' || fieldName === 'consequence';
 }
 
 /** Find the last child in front of the index that is not a comment. */
@@ -81,14 +82,28 @@ export function findSiblingLine(
     if (sibling.type === ERROR_TYPE) {
       return null;
     }
-    const isCandidate = (sibling.isNamed || parent.type === ERROR_TYPE) && !sibling.isMissing &&
-      !code.rules.comments.has(sibling.type);
+    const isCandidate = !sibling.isMissing && !code.rules.comments.has(sibling.type) &&
+      (parent.type === ERROR_TYPE ||
+        sibling.isNamed && !code.rules.statementParts.has(sibling.type));
     // The body of "if (a)" is deeper than the next statement.
     const isBody = parent.type === ERROR_TYPE &&
       findControlKeyword(code.rules, parent, sibling.index) !== null;
-    if (isCandidate && !isBody && isFirstInLine(sibling)) {
+    if (code.rules.markups.has(sibling.type)) {
+      // Code after HTML is as deep as the tag in front of the code.
+      return sibling.end.row;
+    }
+    if (isCandidate && !isBody && isFirstInLine(sibling) &&
+      !code.rules.outdentedStart?.test(code.lines[sibling.start.row]) &&
+      !isContinuationInTokens(code.rules, siblings, siblingIndex, code.lines[sibling.start.row])) {
       return sibling.start.row;
     }
   }
   return null;
+}
+
+/** @return true if the token continues the statement in front of it, which has no node. */
+function isContinuationInTokens(
+  rules: IIndentRules, siblings: readonly ISyntaxNode[], index: number, text: string): boolean {
+  return rules.tokenLists.has(siblings[index].parent?.type ?? '') &&
+    (rules.leadingOperator.test(text) || rules.trailingOperators.has(siblings[index - 1]?.type));
 }

@@ -189,7 +189,7 @@ const ADDITIONAL_CONFIGURATION_FOR_LANGUAGE: {
         '^\\s*(?:def|class|for|if|elif|else|while|try|with|finally|except|async).*?:\\s*$',
     },
   },
-  // These rules are for the lines of HTML. The state machine indents the code. HTML can also be
+  // These rules are for the lines of HTML. The syntax tree indents the code. HTML can also be
   // the body of a PHP block, such as "<?php if ($a): ?>".
   // The lookbehind avoids treating generics in PHPDoc, such as array<string>, as a tag.
   php: {
