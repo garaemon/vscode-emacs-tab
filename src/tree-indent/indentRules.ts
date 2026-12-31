@@ -79,17 +79,32 @@ export interface IIndentRules {
    * They are a whole line, or they are not the first ones in it. null if there are none.
    */
   readonly hiddenTokens: RegExp | null;
+  /** The code of other languages with rules, such as JavaScript in HTML. null if there is none. */
+  readonly embeddedCode: IEmbeddedCodeRules | null;
   /** null if the language has no preprocessor. */
   readonly directives: IDirectiveRules | null;
   /** The comments and strings that can have several lines, in case the code lacks an end. */
   readonly textDelimiters: readonly ITextDelimiters[];
-  /** The elements of JSX. null if the language has none. */
+  /** The elements of JSX, HTML or XML. null if the language has none. */
   readonly elements: IElementRules | null;
   /** The tokens that the next line continues, for code with an error. */
   readonly trailingOperators: ReadonlySet<string>;
   /** The start of a line that continues the line above. */
   readonly leadingOperator: RegExp;
   readonly continuation: IContinuationRules;
+}
+
+export interface IEmbeddedCodeRules {
+  /** The node with the code. It follows the opening tag. */
+  readonly node: string;
+  /** The first entry that fits the opening tag wins. */
+  readonly languages: readonly IEmbeddedLanguage[];
+}
+
+export interface IEmbeddedLanguage {
+  readonly openingTag: RegExp;
+  /** null if the lines keep their indent. */
+  readonly languageId: string | null;
 }
 
 /** How much deeper the second line of a statement is. */
@@ -132,6 +147,7 @@ export const BRACKET_RULES: IIndentRules = {
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,
+  embeddedCode: null,
   directives: null,
   textDelimiters: [],
   elements: null,
@@ -141,9 +157,15 @@ export const BRACKET_RULES: IIndentRules = {
 };
 
 export interface IElementRules {
-  /** The node with the tags and the children. */
-  readonly element: string;
+  /** The nodes with the tags and the children. */
+  readonly elements: ReadonlySet<string>;
   readonly openingTag: string;
   readonly closingTag: string;
   readonly selfClosingTag: string;
+  /** The start of an element whose children are as deep as the element. null if there is none. */
+  readonly flatStart: RegExp | null;
+  /** The start of an element without children and without a closing tag, such as "<br>". */
+  readonly voidStart: RegExp | null;
+  /** The start of an element whose lines keep their indent, such as "<pre>". */
+  readonly textStart: RegExp | null;
 }

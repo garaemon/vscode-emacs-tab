@@ -5,6 +5,7 @@ import { CSS_RULES } from './css';
 import { DART_RULES } from './dart';
 import { GO_RULES } from './go';
 import { GROOVY_RULES } from './groovy';
+import { HTML_RULES } from './html';
 import { JAVA_RULES } from './java';
 import { JAVASCRIPT_RULES } from './javascript';
 import { JSON_RULES } from './json';
@@ -18,12 +19,13 @@ import { RUBY_RULES } from './ruby';
 import { RUST_RULES } from './rust';
 import { SHELL_RULES } from './shell';
 import { SWIFT_RULES } from './swift';
+import { XML_RULES } from './xml';
 
 /** The grammars that scripts/copyGrammars.js copies to dist/. */
 export type BundledGrammar =
-  | 'bash' | 'c-sharp' | 'cpp' | 'dart' | 'go' | 'groovy' | 'java' | 'javascript' | 'json' | 'lua'
-  | 'objc' | 'perl' | 'php' | 'powershell' | 'r' | 'ruby' | 'rust' | 'scss' | 'swift' | 'tsx'
-  | 'typescript';
+  | 'bash' | 'c-sharp' | 'cpp' | 'dart' | 'go' | 'groovy' | 'html' | 'java' | 'javascript' | 'json'
+  | 'lua' | 'objc' | 'perl' | 'php' | 'powershell' | 'r' | 'ruby' | 'rust' | 'scss' | 'swift'
+  | 'tsx' | 'typescript' | 'xml';
 
 export interface ILanguageRules {
   readonly grammar: BundledGrammar;
@@ -41,6 +43,7 @@ export const RULES_FOR_LANGUAGE: ReadonlyMap<string, ILanguageRules> = new Map<s
   ['go', { grammar: 'go', rules: GO_RULES }],
   ['groovy', { grammar: 'groovy', rules: GROOVY_RULES }],
   ['hlsl', { grammar: 'cpp', rules: CPP_RULES }],
+  ['html', { grammar: 'html', rules: HTML_RULES }],
   ['java', { grammar: 'java', rules: JAVA_RULES }],
   ['javascript', { grammar: 'javascript', rules: JAVASCRIPT_RULES }],
   ['javascriptreact', { grammar: 'javascript', rules: JAVASCRIPT_RULES }],
@@ -63,4 +66,6 @@ export const RULES_FOR_LANGUAGE: ReadonlyMap<string, ILanguageRules> = new Map<s
   ['swift', { grammar: 'swift', rules: SWIFT_RULES }],
   ['typescript', { grammar: 'typescript', rules: JAVASCRIPT_RULES }],
   ['typescriptreact', { grammar: 'tsx', rules: JAVASCRIPT_RULES }],
+  ['xml', { grammar: 'xml', rules: XML_RULES }],
+  ['xsl', { grammar: 'xml', rules: XML_RULES }],
 ]);

@@ -6,8 +6,9 @@ import { listMeasuredLanguages, nameSpeedCase, Operation, OPERATIONS } from '../
 
 const COUNT_WORK = path.resolve(__dirname, '../../tools/countWork.js');
 
-const MAX_PARSE_COUNT = 1;
 interface IWorkLimits {
+  /** The parser reads the whole file once, and each script in HTML once more. */
+  readonly maxParseCount: number;
   /** Twice as many lines should take twice as much work, and searching a node takes a bit more. */
   readonly maxGrowthPerLine: number;
   /** The function calls for each line of the file. A tree finds one line without the other ones. */
@@ -15,15 +16,23 @@ interface IWorkLimits {
 }
 
 const LIMITS: IWorkLimits = {
+  maxParseCount: 1,
   maxGrowthPerLine: 1.1,
   maxCallsPerLine: { oneLine: 10, unfinishedCode: 10, wholeFile: 400 },
 };
 
 /** The grammar of SCSS finds errors in complete Less code, and their number varies with the length. */
 const LESS_LIMITS: IWorkLimits = {
+  ...LIMITS,
   maxGrowthPerLine: 1.2,
   maxCallsPerLine: { ...LIMITS.maxCallsPerLine, oneLine: 16 },
 };
+
+/** The files repeat a fixture with a script and a style sheet. */
+const HTML_LIMITS: IWorkLimits = { ...LIMITS, maxParseCount: 100 };
+
+const LIMITS_FOR_LANGUAGE: ReadonlyMap<string, IWorkLimits> =
+  new Map([['html', HTML_LIMITS], ['less', LESS_LIMITS]]);
 
 suite('Work of one press of Tab', () => {
   let counts: readonly IWorkCount[] = [];
@@ -37,7 +46,8 @@ suite('Work of one press of Tab', () => {
   });
 
   for (const languageId of listMeasuredLanguages()) {
-    const { maxGrowthPerLine, maxCallsPerLine } = languageId === 'less' ? LESS_LIMITS : LIMITS;
+    const { maxParseCount, maxGrowthPerLine, maxCallsPerLine } =
+      LIMITS_FOR_LANGUAGE.get(languageId) ?? LIMITS;
     for (const operation of OPERATIONS) {
       test(`stays below the limits in ${nameSpeedCase(languageId, operation)}`, () => {
         const [short, long] =
@@ -46,7 +56,7 @@ suite('Work of one press of Tab', () => {
         const callsPerLine = long.callCount / long.lineCount;
         const growthPerLine = callsPerLine / (short.callCount / short.lineCount);
 
-        assert.ok(long.parseCount <= MAX_PARSE_COUNT, `The code is parsed ${long.parseCount} times.`);
+        assert.ok(long.parseCount <= maxParseCount, `The code is parsed ${long.parseCount} times.`);
         assert.ok(callsPerLine > 0, 'The calls are not counted.');
         assert.ok(callsPerLine <= maxCallsPerLine[operation],
           `${callsPerLine.toFixed(1)} calls per line exceed ${maxCallsPerLine[operation]}.`);

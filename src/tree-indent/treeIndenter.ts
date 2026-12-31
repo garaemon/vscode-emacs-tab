@@ -1,9 +1,11 @@
 import { Parser } from 'web-tree-sitter';
 import { decideCommentIndent, IndentDecision } from '../indentDecision';
 import { findDirectives, keepOneBranch } from './directives';
+import { decideEmbeddedLines, EmbeddedDeciders, LineDecision, readEmbeddedLine } from './embeddedCode';
 import { IDirectiveRules, IIndentRules, ITextDelimiters } from './indentRules';
 import { ICode, IPlacement } from './lineContext';
 import { placeLine } from './placement';
+import { isElementWithStart } from './statements';
 import { createSyntaxNode, findPosition, isBefore, ISyntaxNode, moveOutward } from './syntaxNode';
 
 /** A word that the parser reads in place of a blank line. */
@@ -14,8 +16,8 @@ const PLACEHOLDER = 'x';
  * code. A decision refers only to the lines above, and does not depend on the indent of any line.
  */
 export function decideIndentsWithTree(
-  parser: Parser, rules: IIndentRules, lines: readonly string[], firstLine: number,
-  lastLine: number): IndentDecision[] {
+  parser: Parser, rules: IIndentRules, embeddedDeciders: EmbeddedDeciders,
+  lines: readonly string[], firstLine: number, lastLine: number): IndentDecision[] {
   const lineNumbers =
     Array.from({ length: lastLine - firstLine + 1 }, (_, index) => firstLine + index);
   // The indent of a line must not affect its decision, so the parser does not see it. The error
@@ -23,17 +25,19 @@ export function decideIndentsWithTree(
   const trimmedLines = lines.map((line) => line.trimStart());
   const flatLines = rules.hiddenTokens === null ? trimmedLines :
     trimmedLines.join('\n').replace(rules.hiddenTokens, '').split('\n');
-  return rules.directives === null ? decideCodeIndents(parser, rules, flatLines, lines, lineNumbers) :
+  const decisions = rules.directives === null ?
+    decideCodeIndents(parser, rules, flatLines, lines, lineNumbers) :
     decideWithDirectives(parser, rules, rules.directives, flatLines, lines, lineNumbers);
+  return decideEmbeddedLines(embeddedDeciders, lines, firstLine, decisions);
 }
 
 /** Decide the indents of the directives, and parse the code once for each branch of "#if". */
 function decideWithDirectives(
   parser: Parser, rules: IIndentRules, directiveRules: IDirectiveRules,
   flatLines: readonly string[], lines: readonly string[],
-  lineNumbers: readonly number[]): IndentDecision[] {
+  lineNumbers: readonly number[]): LineDecision[] {
   const directives = findDirectives(directiveRules, flatLines);
-  const decisions = new Map<number, IndentDecision>();
+  const decisions = new Map<number, LineDecision>();
   for (const line of lineNumbers) {
     const startLine = directives.startForLine.get(line);
     if (startLine !== undefined) {
@@ -56,7 +60,7 @@ function decideWithDirectives(
 
 function decideCodeIndents(
   parser: Parser, rules: IIndentRules, flatLines: readonly string[], lines: readonly string[],
-  lineNumbers: readonly number[]): IndentDecision[] {
+  lineNumbers: readonly number[]): LineDecision[] {
   const [firstLine] = lineNumbers;
   const isBlank = lineNumbers.length === 1 && flatLines[firstLine] === '';
   return withTree(parser, flatLines, (root, hasError) => {
@@ -65,8 +69,9 @@ function decideCodeIndents(
     if (decisions !== null) {
       return decisions;
     }
-    if (hasError && isBlank) {
-      // An ERROR node often ends before a blank line, so the parser needs a token there.
+    // An ERROR node often ends before a blank line, so the parser needs a token there. HTML has
+    // no error at the end of the file, because the end tags of some elements are optional.
+    if (isBlank && (hasError || rules.elements?.voidStart)) {
       const filledLines = flatLines.map((text, line) => line === firstLine ? PLACEHOLDER : text);
       return withTree(parser, filledLines, (filledRoot) =>
         decideWithRoot(createCode(rules, filledRoot, filledLines), lines, lineNumbers));
@@ -81,7 +86,7 @@ function decideCodeIndents(
  */
 function decideWithUnclosedText(
   parser: Parser, rules: IIndentRules, flatLines: readonly string[], lines: readonly string[],
-  lineNumbers: readonly number[]): IndentDecision[] | null {
+  lineNumbers: readonly number[]): LineDecision[] | null {
   for (const delimiters of rules.textDelimiters) {
     const closedLines = [...flatLines, delimiters.closer];
     const decisions = canBeUnclosed(delimiters, flatLines) ?
@@ -136,11 +141,14 @@ function createCode(
 }
 
 function decideWithRoot(
-  code: ICode, lines: readonly string[], lineNumbers: readonly number[]): IndentDecision[] {
+  code: ICode, lines: readonly string[], lineNumbers: readonly number[]): LineDecision[] {
   return lineNumbers.map((line) => {
     const text = findTextAround(code, line);
     if (text !== null && code.rules.markups.has(text.type)) {
       return { kind: 'unknown' };
+    }
+    if (text !== null && code.rules.embeddedCode?.node === text.type) {
+      return readEmbeddedLine(code.rules.embeddedCode, text);
     }
     if (text === null) {
       return { kind: 'indent', columns: 0, ...code.placeLine(line).place };
@@ -150,7 +158,7 @@ function decideWithRoot(
   });
 }
 
-/** Find the string or the comment that holds the line, and starts in a line above. */
+/** Find the string, the comment or the embedded code that holds the line, and starts in a line above. */
 function findTextAround(code: ICode, line: number): ISyntaxNode | null {
   const { rules, root } = code;
   const lineStart = { row: line, column: 0 };
@@ -158,8 +166,7 @@ function findTextAround(code: ICode, line: number): ISyntaxNode | null {
   if (position.child && position.isAtChildStart && rules.hereDocuments.has(position.child.type)) {
     return position.child;
   }
-  const isText = ({ type }: ISyntaxNode) =>
-    rules.comments.has(type) || rules.texts.has(type) || rules.markups.has(type);
+  const isText = (node: ISyntaxNode) => isTextNode(code, node);
   if (position.child && !position.isAtChildStart && position.child.start.row < line &&
     isText(position.child)) {
     return position.child;
@@ -182,4 +189,12 @@ function findTextAround(code: ICode, line: number): ISyntaxNode | null {
     position = outerPosition;
   }
   return null;
+}
+
+/** @return true if the rules for code do not apply to the lines in the node. */
+function isTextNode(code: ICode, node: ISyntaxNode): boolean {
+  const { rules } = code;
+  const { type } = node;
+  return rules.comments.has(type) || rules.texts.has(type) || rules.markups.has(type) ||
+    rules.embeddedCode?.node === type || isElementWithStart(code.rules, node, 'textStart');
 }

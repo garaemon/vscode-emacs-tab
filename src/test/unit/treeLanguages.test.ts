@@ -571,3 +571,74 @@ suite('Tree indent: PowerShell', () => {
     },
   ]);
 });
+
+suite('Tree indent: HTML', () => {
+  defineSampleTests(createDecider('html'), [
+    {
+      name: 'indents elements, but not the children of "<html>"',
+      code: '<!DOCTYPE html>\n<html lang="a">\n<head>\n    <title>b</title>\n</head>\n<body>\n    <p>\n        c\n        <b>d</b>\n    </p>\n</body>\n</html>',
+    },
+    {
+      name: 'indents attributes in several lines',
+      code: '<div>\n    <a\n        b="c"\n        d>\n        e\n    </a>\n    <input\n        f="g"\n    >\n</div>',
+    },
+    {
+      name: 'reads elements without a closing tag',
+      code: '<div>\n    a<br>\n    b\n    <hr class="c">\n    <!-- d -->\n    <ul>\n        <li>e\n        <li>f\n    </ul>\n</div>',
+    },
+    {
+      name: 'indents JavaScript, CSS and JSON in an element',
+      code: '<body>\n    <script type="module">\n        a({\n            b: 1,\n        });\n\n        c();\n    </script>\n    <style media="d">\n        e {\n            f: g;\n        }\n    </style>\n    <script type="application/ld+json">\n        {\n            "h": 1\n        }\n    </script>\n</body>',
+    },
+    {
+      name: 'indents JavaScript after the tag in the same line',
+      code: '<script>a(function() {\n    b();\n});\n</script>\n<p>c</p>',
+    },
+    {
+      name: 'indents an unfinished script',
+      code: '<body>\n    <script>\n        a(function() {\n            b(',
+    },
+    {
+      name: 'indents an unfinished closing tag',
+      code: '<div>\n    <p>\n        a\n    </',
+    },
+  ]);
+
+  test('keeps the lines of preformatted text, templates and comments', () => {
+    const lines = [
+      '<div>', '    <pre>', ' a', '   b', '</pre>', '    <script type="text/template">', '  <c>',
+      '    </script>', '    <!-- d', '  e -->', '    <b>f</b>', '</div>',
+    ];
+    assert.deepStrictEqual(reindentLines(createDecider('html'), lines), lines);
+  });
+
+  test('keeps the shape of comments and strings in a script', () => {
+    const lines =
+      ['<script>', '    /* a', '  b */', '    /*', '     * c', '     */', '    d(`', ' e`);', '</script>'];
+    assert.deepStrictEqual(reindentLines(createDecider('html'), lines), lines);
+  });
+
+  test('indents a blank line at the end of the file', () => {
+    const lines = ['<html>', '<body>', '    <div>', '        <br>', ''];
+    assert.deepStrictEqual(createDecider('html')(lines, 4, 4),
+      [{ kind: 'indent', baseLine: 3, levels: 0, columns: 0 }]);
+  });
+});
+
+suite('Tree indent: XML', () => {
+  defineSampleTests(createDecider('xml'), [
+    {
+      name: 'indents elements and attributes',
+      code: '<?xml version="1.0"?>\n<!-- a -->\n<b>\n    <c d="e"/>\n    <f\n        g="h">\n        i\n        j\n    </f>\n</b>',
+    },
+    {
+      name: 'indents a document without its closing tags',
+      code: '<a>\n    <b>\n        <c>d</c>\n        <e',
+    },
+  ]);
+
+  test('keeps the lines of character data', () => {
+    const lines = ['<a>', '    <b><![CDATA[', '  <c>', 'd', ']]></b>', '    <e/>', '</a>'];
+    assert.deepStrictEqual(reindentLines(createDecider('xml'), lines), lines);
+  });
+});

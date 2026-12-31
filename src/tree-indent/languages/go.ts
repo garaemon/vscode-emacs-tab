@@ -31,6 +31,7 @@ export const GO_RULES: IIndentRules = {
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,
+  embeddedCode: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '`', closer: '`' }],
   elements: null,

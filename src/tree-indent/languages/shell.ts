@@ -34,6 +34,7 @@ export const SHELL_RULES: IIndentRules = {
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,
+  embeddedCode: null,
   directives: null,
   textDelimiters: [],
   elements: null,

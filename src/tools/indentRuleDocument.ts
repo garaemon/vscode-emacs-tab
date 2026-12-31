@@ -92,12 +92,28 @@ function listRuleSummaries(rules: IIndentRules): IRuleSummary[] {
     },
     {
       nodes: elements === null ?
-        [] : [elements.element, elements.openingTag, elements.selfClosingTag],
+        [] : [...elements.elements, elements.openingTag, elements.selfClosingTag],
       effect: 'The children and the attributes are one level deeper.',
     },
     {
       nodes: rules.directives === null ? [] : ['a directive, such as "#if"'],
       effect: 'The line is at the first column.',
+    },
+    {
+      nodes: elements?.flatStart ? ['an element such as "<html>"'] : [],
+      effect: 'The children are as deep as the element.',
+    },
+    {
+      nodes: elements?.voidStart ? ['an element such as "<br>"'] : [],
+      effect: 'The next line is as deep as the element.',
+    },
+    {
+      nodes: elements?.textStart ? ['an element such as "<pre>"'] : [],
+      effect: 'Tab does not touch the lines.',
+    },
+    {
+      nodes: rules.embeddedCode === null ? [] : [rules.embeddedCode.node],
+      effect: 'The rules of the other language decide, one level deeper than the tag.',
     },
     { nodes: ['any other node'], effect: describeContinuation(rules.continuation) },
   ];

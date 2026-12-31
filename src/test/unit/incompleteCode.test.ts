@@ -78,6 +78,21 @@ const CORPORA: readonly ICorpus[] = [
     limitations: new Map([['a block above has no closing bracket', 0.6]]),
   },
   {
+    languageId: 'html',
+    patterns: ['test-fixtures/*.html'],
+    tolerance: 0,
+    // The parser closes all elements in front of an unfinished tag.
+    // See https://github.com/garaemon/vscode-emacs-tab/issues/104.
+    limitations: new Map([['the file ends in the middle of the line', 0.9]]),
+  },
+  {
+    languageId: 'xml',
+    patterns: ['test-fixtures/*.xml'],
+    tolerance: 0,
+    // Each line has a tag, and a line with brackets is another scenario.
+    unfitScenarios: new Set(['a line above has an error', 'a line below has an error']),
+  },
+  {
     languageId: 'java',
     patterns: ['test-fixtures/*.java'],
     tolerance: 0,

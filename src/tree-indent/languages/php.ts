@@ -42,6 +42,7 @@ export const PHP_RULES: IIndentRules = {
   tokenLists: new Set(),
   markups: new Set(['text', 'text_interpolation', 'php_tag']),
   hiddenTokens: null,
+  embeddedCode: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,

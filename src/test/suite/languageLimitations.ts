@@ -113,14 +113,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 0,
   },
   {
-    language: 'xml',
-    behavior: 'does not indent the children of elements',
-    issueNumber: 57,
-    previousLines: '<a>',
-    line: '<b>c</b>',
-    indent: 0,
-  },
-  {
     language: 'yaml',
     behavior: 'keeps keys as deep as the previous line',
     issueNumber: 60,

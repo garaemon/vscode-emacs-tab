@@ -38,6 +38,7 @@ export const CSHARP_RULES: IIndentRules = {
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,
+  embeddedCode: null,
   directives: {
     // The sections of a file are as deep as the code in them, unlike the other directives.
     start: /^#(?!\s*(?:end)?region\b)/,

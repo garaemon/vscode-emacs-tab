@@ -5,15 +5,16 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 ### Changed
-- Decide the indent with a syntax tree in JavaScript, TypeScript, C, C++, Objective-C, HLSL, C#, Java, Go, Rust, PHP, Dart, Swift, Groovy, shell scripts, CSS, SCSS, Less, JSON, Lua, R, Ruby, Perl and PowerShell. [tree-sitter](https://tree-sitter.github.io/) creates the tree, and is now a part of the extension
+- Decide the indent with a syntax tree in JavaScript, TypeScript, C, C++, Objective-C, HLSL, C#, Java, Go, Rust, PHP, Dart, Swift, Groovy, shell scripts, CSS, SCSS, Less, JSON, Lua, R, Ruby, Perl, PowerShell, HTML and XML. [tree-sitter](https://tree-sitter.github.io/) creates the tree, and is now a part of the extension
 - Tab does not change a line in a multi-line string in these languages
+- Indent the code in `<script>` and `<style>` in HTML with the rules of JavaScript, JSON and CSS
 - Align `public:` with `class`, and do not indent the body of `namespace` in C++ (#59). The lines after an indented one keep its style
 
 ### Removed
 - The support for batch files, CoffeeScript, F#, Pug, Razor, ShaderLab, SQL and Visual Basic. Tab does what it does without the extension there, because the grammars of these languages are missing or too large
 
 ### Fixed
-- The children and the attributes of elements in JSX and TSX (#57)
+- The children and the attributes of elements in JSX, TSX and XML (#57)
 - The body of `case` in these languages (#55)
 - Statements in several lines in these languages, such as method chains, unions and conditions (#53)
 

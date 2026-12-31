@@ -39,12 +39,13 @@ function findClosingLine(lines: readonly string[], line: number): number | null 
   const indent = countIndent(lines[line]);
   const closingLine = lines.findIndex((text, index) =>
     index > line && text.trim() !== '' && countIndent(text) < indent);
-  return closingLine >= 0 && /^\s*(?:[)\]}]|end\b)/.test(lines[closingLine]) ? closingLine : null;
+  return closingLine >= 0 && /^\s*(?:[)\]}]|end\b|<\/)/.test(lines[closingLine]) ? closingLine : null;
 }
 
 /** @return true if the user can open a new line above the line to add a statement. */
 function startsStatement(lines: readonly string[], line: number): boolean {
-  return line > 0 && /(?:[{;}]|\b(?:then|do|end|else|begin|ensure))\s*$/.test(lines[line - 1]) &&
+  const isElement = line > 0 && /<[^<>]*>$/.test(lines[line - 1]) && /^\s*<\w/.test(lines[line]);
+  return isElement || line > 0 && /(?:[{;}]|\b(?:then|do|end|else|begin|ensure))\s*$/.test(lines[line - 1]) &&
     /^\s*(?!(?:else(?:if)?|elseif|end\w*|until|catch|finally|while|case|default|esac|fi|done|elif|elsif|when|rescue|ensure)\b|\w+ ?\w*:)[\w$]/.test(lines[line]);
 }
 
@@ -114,8 +115,10 @@ export const SCENARIOS: readonly IScenario[] = [
     name: 'a block above has no closing bracket',
     minAccuracy: 0.9,
     breakCode: (lines, line) => {
+      const isMarkup = lines[0].startsWith('<') && !lines[0].startsWith('<?php');
+      const closer = isMarkup ? /^\s*<\/[\w:.-]+>$/ : /^\s*(?:\}|end\b)[;,)]*$/;
       const closingLines = [...lines.keys()].slice(0, Math.max(line - ERROR_DISTANCE, 0))
-        .filter((index) => /^\s*(?:\}|end\b)[;,)]*$/.test(lines[index]));
+        .filter((index) => closer.test(lines[index]));
       const closingLine = closingLines[Math.floor(closingLines.length / 2)];
       return closingLine === undefined ?
         null : { lines: deleteLine(lines, closingLine), line: line - 1 };

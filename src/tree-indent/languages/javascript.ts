@@ -33,13 +33,17 @@ export const JAVASCRIPT_RULES: IIndentRules = {
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,
+  embeddedCode: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '`', closer: '`' }],
   elements: {
-    element: 'jsx_element',
+    elements: new Set(['jsx_element']),
     openingTag: 'jsx_opening_element',
     closingTag: 'jsx_closing_element',
     selfClosingTag: 'jsx_self_closing_element',
+    flatStart: null,
+    voidStart: null,
+    textStart: null,
   },
   trailingOperators: new Set([
     '=', '+=', '-=', '*=', '/=', '%=', '&&', '||', '??', '+', '-', '*', '/', '%', '|', '&', '^',

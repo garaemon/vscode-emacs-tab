@@ -6,7 +6,8 @@ import {
 } from './lineContext';
 import { findHeader, findOpening, IOpening, isFlatBody, isFinishedClause, startsWithCloser } from './openings';
 import {
-  findBodyOwner, findPreviousChild, findSiblingLine, findStatement, isControlBody, isStatement, isTagOrElement,
+  findBodyOwner, findPreviousChild, findSiblingLine, findStatement, isControlBody, isElementWithStart,
+  isStatement, isTagOrElement,
 } from './statements';
 import {
   ERROR_TYPE, findChildBefore, findChildFrom, findOutermostPosition, IPosition, ISyntaxNode, moveOutward,
@@ -35,7 +36,8 @@ const PLACE_FUNCTIONS: readonly PlaceAtPosition[] = [
  * node decides.
  */
 export function placeLine(code: ICode, line: number): IPlacement {
-  let position: IPosition | null = findOutermostPosition(code.root, { row: line, column: 0 });
+  let position: IPosition | null = leaveVoidElement(
+    code.rules, findOutermostPosition(code.root, { row: line, column: 0 }));
   while (position !== null) {
     const { parent } = position;
     if (parent.start.row < line || parent.parent === null) {
@@ -51,6 +53,14 @@ export function placeLine(code: ICode, line: number): IPlacement {
     position = moveOutward(position);
   }
   return createPlacement(null, 0);
+}
+
+/** The parser puts the text after "<br>" in the element, but the text is behind the element. */
+function leaveVoidElement(rules: IIndentRules, position: IPosition): IPosition {
+  const { parent } = position;
+  return parent.parent !== null && isElementWithStart(rules, parent, 'voidStart') ?
+    { parent: parent.parent, index: parent.index + 1, child: null, isAtChildStart: false } :
+    position;
 }
 
 function isInError(
@@ -73,16 +83,17 @@ function placeInTagOrElement(
   }
   const anchorLine = findAnchorLine(code, parent.start);
   const text = code.lines[line];
-  if (parent.type !== elements.element) {
+  if (!elements.elements.has(parent.type)) {
     const siblingLine = findSiblingLine(code, parent, 2, index);
     return /^\/?>/.test(text) || siblingLine === null ?
       createPlacement(anchorLine, /^\/?>/.test(text) ? 0 : 1) : createPlacement(siblingLine, 0);
   }
-  if (child?.type === elements.closingTag) {
+  if (child?.type === elements.closingTag || text.startsWith('</')) {
     return createPlacement(anchorLine, 0);
   }
   const siblingLine = findLineOfPreviousElement(code, parent, line);
-  return siblingLine === null ? createPlacement(anchorLine, 1) : createPlacement(siblingLine, 0);
+  const levels = isElementWithStart(code.rules, parent, 'flatStart') ? 0 : 1;
+  return createPlacement(siblingLine ?? anchorLine, siblingLine === null ? levels : 0);
 }
 
 /** Find the last line above that starts in the element, not in one of its children. */
@@ -90,9 +101,10 @@ function findLineOfPreviousElement(
   code: ICode, element: ISyntaxNode, line: number): number | null {
   const firstLine = element.listChildren()[0].end.row + 1;
   for (let previousLine = line - 1; previousLine >= firstLine; --previousLine) {
-    const { parent } =
-      findOutermostPosition(code.root, { row: previousLine, column: 0 });
-    if (code.lines[previousLine].trim() !== '' && parent.id === element.id) {
+    const { parent, child, isAtChildStart } = leaveVoidElement(
+      code.rules, findOutermostPosition(code.root, { row: previousLine, column: 0 }));
+    const isInComment = child !== null && !isAtChildStart && code.rules.comments.has(child.type);
+    if (code.lines[previousLine].trim() !== '' && !isInComment && parent.id === element.id) {
       return previousLine;
     }
   }

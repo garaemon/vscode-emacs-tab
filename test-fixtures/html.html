@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <title>Shopping list</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .menu {
+      color: green;
+    }
+  </style>
 </head>
 <body>
   <!-- Navigation -->
@@ -29,6 +34,22 @@
         <td>3</td>
       </tr>
     </table>
+    <p>
+      Prices can change.<br>
+      Ask the staff.
+    </p>
+    <pre>
+literal  3
+  literal 4
+ literal</pre>
   </main>
+  <script>
+    const items = ['apple', 'pear'];
+    items.forEach((item) => {
+      if (item !== 'pear') {
+        console.log(item);
+      }
+    });
+  </script>
 </body>
 </html>

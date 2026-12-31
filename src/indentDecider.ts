@@ -15,6 +15,13 @@ export async function findIndentDecider(
   }
   const { grammar, rules } = languageRules;
   const parser = await findParser(grammarDirectory, grammar);
+  const embeddedDeciders = new Map<string, DecideIndents>();
+  for (const { languageId: embeddedId } of rules.embeddedCode?.languages ?? []) {
+    const decideIndents = embeddedId && await findIndentDecider(grammarDirectory, embeddedId);
+    if (embeddedId && decideIndents) {
+      embeddedDeciders.set(embeddedId, decideIndents);
+    }
+  }
   return parser && ((lines, firstLine, lastLine) =>
-    decideIndentsWithTree(parser, rules, lines, firstLine, lastLine));
+    decideIndentsWithTree(parser, rules, embeddedDeciders, lines, firstLine, lastLine));
 }
