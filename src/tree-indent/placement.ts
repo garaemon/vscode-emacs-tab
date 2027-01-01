@@ -207,8 +207,9 @@ function findLineOfOpening(code: ICode, parent: ISyntaxNode, opening: IOpening):
   const { bodies, lambdas, statementParts } = code.rules;
   if (/^\w/.test(node.type) && parent.type !== ERROR_TYPE) {
     // The header in front of a word such as "then" can have several lines.
-    const owner = statementParts.has(parent.type) && parent.parent ?
-      findPartOwner(code.rules, parent.parent) : parent;
+    // An ERROR node starts at any statement above, so "else" in it has no known owner.
+    const owner = statementParts.has(parent.type) && parent.parent &&
+      parent.parent.type !== ERROR_TYPE ? findPartOwner(code.rules, parent.parent) : parent;
     return findAnchorLine(code, owner.start);
   }
   const header = findHeader(code.rules, opening.node);

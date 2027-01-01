@@ -57,7 +57,7 @@ function flattenNode(rules: IIndentRules, parent: ISyntaxNode): IFlatNode {
   const outerNode =
     parent.type === ERROR_TYPE && outerPosition && hasUnclosedError(rules, outerPosition) ?
       flattenNode(rules, outerPosition.parent) : null;
-  const childLists = parent.listChildren().map(listErrorChildren);
+  const childLists = parent.listChildren().map(createFlatLister(rules));
   const firstIndex = outerNode?.flatIndexes[parent.index] ?? 0;
   const flatIndexes = [firstIndex];
   childLists.forEach(({ length }, index) => flatIndexes.push(flatIndexes[index] + length));
@@ -79,6 +79,16 @@ function createFlatNode(parent: ISyntaxNode, children: readonly ISyntaxNode[]): 
   return flatParent;
 }
 
-function listErrorChildren(node: ISyntaxNode): readonly ISyntaxNode[] {
-  return node.type === ERROR_TYPE ? node.listChildren().flatMap(listErrorChildren) : [node];
+/**
+ * Create a function that lists the children of an ERROR node, or the node itself if it is none. A
+ * part such as "else" can be a node of its own there, but it ends the bracket in front of it.
+ */
+function createFlatLister(
+  { statementParts, bracketSeparators }: IIndentRules): (node: ISyntaxNode) => readonly ISyntaxNode[] {
+  const listFlatNodes = (node: ISyntaxNode): readonly ISyntaxNode[] => {
+    const isPart = node.parent?.type === ERROR_TYPE && statementParts.has(node.type) &&
+      bracketSeparators.has(node.listChildren()[0]?.type ?? '');
+    return node.type === ERROR_TYPE || isPart ? node.listChildren().flatMap(listFlatNodes) : [node];
+  };
+  return listFlatNodes;
 }
