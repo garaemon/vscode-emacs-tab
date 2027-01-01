@@ -28,7 +28,7 @@ export const GROOVY_RULES: IIndentRules = {
   tokenLists: new Set(),
   markups: new Set(),
   // After ";", the grammar reads "else" as a name.
-  hiddenTokens: /;(?=\nelse\b)/g,
+  rewriteCode: (code) => code.replace(/;(?=\nelse\b)/g, ''),
   embeddedCode: null,
   directives: null,
   textDelimiters: [
@@ -36,6 +36,7 @@ export const GROOVY_RULES: IIndentRules = {
   ],
   elements: null,
   forms: null,
+  templateBlocks: null,
   trailingOperators: new Set([
     ...TRAILING_OPERATORS, 'return', 'new', 'throw', 'instanceof', 'extends', 'implements', 'throws',
     'as', 'in',

@@ -79,18 +79,22 @@ function createPlacement(
 
 function placeInTagOrElement(
   code: ICode, { parent, index, child }: IPosition, line: number): IPlacement | null {
-  const { elements } = code.rules;
-  if (elements === null || !isTagOrElement(code.rules, parent)) {
+  const { elements, templateBlocks } = code.rules;
+  if (!isTagOrElement(code.rules, parent)) {
     return null;
   }
   const anchorLine = findAnchorLine(code, parent.start);
   const text = code.lines[line];
-  if (!elements.elements.has(parent.type)) {
+  const isBlock = parent.type === templateBlocks?.block;
+  if (!isBlock && !elements?.elements.has(parent.type)) {
+    const isTag = parent.type === elements?.openingTag || parent.type === elements?.selfClosingTag;
+    const isEnd = (isTag ? /^\/?>/ : /^~?\}\}/).test(text);
     const siblingLine = findSiblingLine(code, parent, 2, index);
-    return /^\/?>/.test(text) || siblingLine === null ?
-      createPlacement(anchorLine, /^\/?>/.test(text) ? 0 : 1) : createPlacement(siblingLine, 0);
+    return isEnd || siblingLine === null ?
+      createPlacement(anchorLine, isEnd ? 0 : 1) : createPlacement(siblingLine, 0);
   }
-  if (child?.type === elements.closingTag || text.startsWith('</')) {
+  if (isBlock ? templateBlocks.partStart.test(text) :
+    child?.type === elements?.closingTag || text.startsWith('</')) {
     return createPlacement(anchorLine, 0);
   }
   const siblingLine = findLineOfPreviousElement(code, parent, line);
@@ -106,7 +110,9 @@ function findLineOfPreviousElement(
     const { parent, child, isAtChildStart } = leaveVoidElement(
       code.rules, findOutermostPosition(code.root, { row: previousLine, column: 0 }));
     const isInComment = child !== null && !isAtChildStart && code.rules.comments.has(child.type);
-    if (code.lines[previousLine].trim() !== '' && !isInComment && parent.id === element.id) {
+    const text = code.lines[previousLine];
+    if (text.trim() !== '' && !isInComment && parent.id === element.id &&
+      !code.rules.outdentedStart?.test(text)) {
       return previousLine;
     }
   }

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{title}}</title>
+  <style>
+    .list > li {
+      color: green;
+    }
+  </style>
+</head>
+<body class="{{pageClass}}">
+  {{> header}}
+  {{!-- The list of items --}}
+  <ul class="list">
+    {{#each items as |item|}}
+      <li>
+        {{#if item.url}}
+          <a href="{{item.url}}">{{item.name}}</a>
+        {{else if item.name}}
+          {{item.name}}
+        {{else}}
+          <em>No name</em>
+        {{/if}}
+      </li>
+    {{/each}}
+  </ul>
+  {{form-field
+    label="Name"
+    value=name
+  }}
+  {{#panel
+    title="Notes"
+  }}
+    <br>
+    {{{notes}}}
+  {{/panel}}
+  <script>
+    document.querySelectorAll('li').forEach((element) => {
+      if (element.id) {
+        console.log(element.id);
+      }
+    });
+  </script>
+</body>
+</html>

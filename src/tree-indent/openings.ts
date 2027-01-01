@@ -1,4 +1,4 @@
-import { IIndentRules } from './indentRules';
+import { IIndentRules, ITemplateBlockRules } from './indentRules';
 import { ERROR_TYPE, findChildBefore, ISyntaxNode } from './syntaxNode';
 
 /** A bracket, a tag, or a label whose end is not before a position. */
@@ -14,6 +14,9 @@ export interface IOpening {
   /** The start of the text that ends the opening. null if no text of its own does. */
   readonly closer: string | null;
 }
+
+/** The name of the closing tag of a template block. Its text varies. */
+const BLOCK_CLOSER = 'template block';
 
 /** Find the innermost opening in front of the child with the index. */
 export function findOpening(
@@ -51,8 +54,11 @@ function closeOpening(openings: readonly IOpening[], closer: string): readonly I
 
 /** @return true if the line starts with the token that closes the opening, or with a separator. */
 export function startsWithCloser(
-  { bracketSeparators }: IIndentRules, { closer }: IOpening, text: string): boolean {
+  { bracketSeparators, templateBlocks }: IIndentRules, { closer }: IOpening, text: string): boolean {
   const word = /^\w+/.exec(text)?.[0];
+  if (closer === BLOCK_CLOSER) {
+    return templateBlocks?.partStart.test(text) ?? false;
+  }
   // "find" does not start with the closer "fi".
   return word === undefined ? closer !== null && text.startsWith(closer) :
     word === closer || closer !== null && bracketSeparators.get(word) === closer;
@@ -152,6 +158,10 @@ function readTag(
   const innermost = openings[openings.length - 1];
   if (isTagWithStart(rules, child, 'voidStart')) {
     return openings;
+  } else if (child.type === rules.templateBlocks?.openingTag) {
+    return [...openings, { kind: 'children', node: child, closer: BLOCK_CLOSER }];
+  } else if (rules.templateBlocks !== null && isTemplateClosingTag(rules.templateBlocks, child)) {
+    return closeOpening(openings, BLOCK_CLOSER);
   } else if (child.type === rules.elements?.openingTag) {
     return isMisreadClosingTag(child) ? closeOpening(openings, '</') :
       [...openings, { kind: 'children', node: child, closer: '</' }];
@@ -161,6 +171,12 @@ function readTag(
     return [...openings.slice(0, -1), { ...innermost, kind: 'children', closer: '</' }];
   }
   return readAngleBracket(rules, openings, child);
+}
+
+function isTemplateClosingTag(
+  { closingTag, singleTag, closingTagStart }: ITemplateBlockRules, node: ISyntaxNode): boolean {
+  return node.type === closingTag ||
+    node.type === singleTag && closingTagStart.test(node.readText());
 }
 
 /** After an unclosed bracket, the parser reads "</a>" as the opening tag "<a>" with an error. */

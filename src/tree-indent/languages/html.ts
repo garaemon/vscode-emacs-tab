@@ -1,4 +1,17 @@
-import { BRACKET_RULES, IIndentRules } from '../indentRules';
+import { BRACKET_RULES, IEmbeddedLanguage, IIndentRules } from '../indentRules';
+
+/** The start of an element without children, such as "<br>". */
+export const VOID_START =
+  /^<(?:area|base|br|col|embed|frame|hr|img|input|link|meta|param|source|track|wbr)\b/i;
+
+/** The languages in "<style>" and "<script>". */
+export const ELEMENT_LANGUAGES: readonly IEmbeddedLanguage[] = [
+  { openingTag: /^<style\b/i, languageId: 'css' },
+  { openingTag: /\btype\s*=\s*["']?(?:application\/(?:ld\+)?json|importmap)\b/i, languageId: 'json' },
+  // Another type is a template, or a language without rules here.
+  { openingTag: /\btype\s*=\s*["']?(?!["'\s>]|module\b|(?:text|application)\/(?:x-)?(?:java|ecma)script\b)/i, languageId: null },
+  { openingTag: /^<script\b/i, languageId: 'javascript' },
+];
 
 export const HTML_RULES: IIndentRules = {
   ...BRACKET_RULES,
@@ -6,13 +19,7 @@ export const HTML_RULES: IIndentRules = {
   statementLists: new Set(['document']),
   embeddedCode: {
     node: 'raw_text',
-    languages: [
-      { openingTag: /^<style\b/i, languageId: 'css' },
-      { openingTag: /\btype\s*=\s*["']?(?:application\/(?:ld\+)?json|importmap)\b/i, languageId: 'json' },
-      // Another type is a template, or a language without rules here.
-      { openingTag: /\btype\s*=\s*["']?(?!["'\s>]|module\b|(?:text|application)\/(?:x-)?(?:java|ecma)script\b)/i, languageId: null },
-      { openingTag: /^/, languageId: 'javascript' },
-    ],
+    languages: ELEMENT_LANGUAGES,
   },
   textDelimiters: [
     { opener: '<!--', closer: '-->' },
@@ -26,9 +33,7 @@ export const HTML_RULES: IIndentRules = {
     selfClosingTag: 'self_closing_tag',
     // VS Code does not indent "<head>" and "<body>" either.
     flatStart: /^<html\b/i,
-    voidStart: new RegExp(
-      String.raw`^<(?:area|base|br|col|embed|frame|hr|img|input|link|meta|param|source|track|wbr)\b`,
-      'i'),
+    voidStart: VOID_START,
     textStart: /^<(?:pre|textarea)\b/i,
   },
 };

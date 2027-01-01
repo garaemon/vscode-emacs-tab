@@ -338,6 +338,21 @@ const TABLES: readonly ITable[] = [
     ],
   },
   {
+    languageId: 'handlebars',
+    title: 'Handlebars',
+    example: [
+      '{{#if a}}',
+      '    <p>',
+      '        {{b}}',
+      '    </p>',
+      '{{else}}',
+      '    {{c',
+      '        d=1',
+      '    }}',
+      '{{/if}}',
+    ],
+  },
+  {
     languageId: 'html',
     title: 'HTML',
     example: [

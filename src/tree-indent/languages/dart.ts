@@ -36,7 +36,7 @@ export const DART_RULES: IIndentRules = {
   hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
-  hiddenTokens: null,
+  rewriteCode: null,
   embeddedCode: null,
   directives: null,
   textDelimiters: [
@@ -44,6 +44,7 @@ export const DART_RULES: IIndentRules = {
   ],
   elements: null,
   forms: null,
+  templateBlocks: null,
   trailingOperators: new Set([
     ...TRAILING_OPERATORS, '=>', '??', '?.', '..', 'return', 'new', 'throw', 'is', 'as', 'await',
     'extends', 'implements', 'with', 'in',

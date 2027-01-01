@@ -96,7 +96,7 @@ function findStartOfClosedNode(rules: IIndentRules, token: ISyntaxNode): IPoint 
   if (parent === null) {
     return null;
   }
-  if (type === rules.elements?.closingTag ||
+  if (type === rules.elements?.closingTag || type === rules.templateBlocks?.closingTag ||
     type === '/>' && parent.type === rules.elements?.selfClosingTag) {
     return parent.start;
   }

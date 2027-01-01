@@ -32,7 +32,7 @@ export const JAVASCRIPT_RULES: IIndentRules = {
   hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
-  hiddenTokens: null,
+  rewriteCode: null,
   embeddedCode: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '`', closer: '`' }],
@@ -46,6 +46,7 @@ export const JAVASCRIPT_RULES: IIndentRules = {
     textStart: null,
   },
   forms: null,
+  templateBlocks: null,
   trailingOperators: new Set([
     '=', '+=', '-=', '*=', '/=', '%=', '&&', '||', '??', '+', '-', '*', '/', '%', '|', '&', '^',
     '==', '!=', '===', '!==', '?', ':', '.', '?.', '=>', 'extends', 'implements',

@@ -35,8 +35,11 @@ export function isStatement(code: ICode, node: ISyntaxNode, parent: ISyntaxNode)
     isControlBody(code, node);
 }
 
-export function isTagOrElement({ elements }: IIndentRules, { type }: ISyntaxNode): boolean {
-  return elements !== null && (elements.elements.has(type) ||
+export function isTagOrElement(
+  { elements, templateBlocks }: IIndentRules, { type }: ISyntaxNode): boolean {
+  return templateBlocks !== null && (type === templateBlocks.block ||
+    type === templateBlocks.openingTag || type === templateBlocks.singleTag) ||
+    elements !== null && (elements.elements.has(type) ||
     type === elements.openingTag || type === elements.selfClosingTag);
 }
 
