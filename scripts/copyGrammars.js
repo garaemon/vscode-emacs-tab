@@ -13,7 +13,7 @@ const LANGUAGES = [
 /** Microsoft's package lacks these grammars. Each of them has its own package. */
 const OTHER_GRAMMARS = 'node_modules/@lumis-sh/wasm-';
 const OTHER_LANGUAGES = [
-  'dart', 'groovy', 'html', 'json', 'lua', 'objc', 'perl', 'r', 'scss', 'swift', 'xml', 'yaml',
+  'dart', 'dockerfile', 'groovy', 'html', 'json', 'julia', 'lua', 'objc', 'perl', 'r', 'scss', 'swift', 'xml', 'yaml',
 ];
 
 const TARGET_FOR_SOURCE = {

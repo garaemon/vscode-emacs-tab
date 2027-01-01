@@ -466,6 +466,52 @@ suite('Tree indent: Lua', () => {
   ]);
 });
 
+suite('Tree indent: Julia', () => {
+  defineSampleTests(createDecider('julia'), [
+    {
+      name: 'does not indent the body of a module',
+      code: 'module A\nusing B\nmutable struct C\n    d::E\nend\nend',
+    },
+    {
+      name: 'indents each kind of block',
+      code: 'if a\n    b()\nelseif c\n    d()\nelse\n    e()\nend\ntry\n    f()\ncatch g\n    h()\nfinally\n    i()\nend\nj',
+    },
+    {
+      name: 'indents functions in calls',
+      code: 'a(b) do c\n    d(\n        c,\n    )\nend\ne = map([\n    1,\n]) do f\n    f\nend',
+    },
+    {
+      name: 'indents a statement in several lines',
+      code: 'a = b +\n    c\nd(e) =\n    f(e)\ng = h ?\n    i :\n    j\nk',
+    },
+    {
+      name: 'reads "end" in brackets as an index',
+      code: 'for a in b[2:end]\n    c\nend\nd',
+    },
+    {
+      name: 'indents unfinished blocks',
+      code: 'function a(b)\n    for c in b\n        if c\n            d()\n        else\n            e([',
+    },
+    {
+      name: 'indents the first line after an unfinished else',
+      code: 'function a(b)\n    if b\n        c()\n    else\n        d()',
+    },
+  ]);
+});
+
+suite('Tree indent: Dockerfile', () => {
+  defineSampleTests(createDecider('dockerfile'), [
+    {
+      name: 'indents the lines after a backslash',
+      code: 'FROM a AS b\nRUN c && \\\n    # d\n    e \\\n    && f\nENV G=h \\\n    I=j\nCMD ["k", \\\n    "l"]\n# m\nEXPOSE 1',
+    },
+    {
+      name: 'indents the line after an unfinished instruction',
+      code: 'FROM a\nRUN b && \\\n    c \\\n    d',
+    },
+  ]);
+});
+
 suite('Tree indent: R', () => {
   defineSampleTests(createDecider('r'), [
     {
