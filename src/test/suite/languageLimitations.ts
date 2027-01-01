@@ -57,14 +57,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 0,
   },
   {
-    language: 'makefile',
-    behavior: 'does not indent recipes',
-    issueNumber: 61,
-    previousLines: 'all: foo',
-    line: 'echo a',
-    indent: 0,
-  },
-  {
     language: 'markdown',
     behavior: 'keeps list items at the same level',
     issueNumber: 60,

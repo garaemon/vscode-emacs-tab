@@ -26,9 +26,10 @@ import { XML_RULES } from './xml';
 
 /** The grammars that scripts/copyGrammars.js copies to dist/. */
 export type BundledGrammar =
-  | 'bash' | 'c-sharp' | 'clojure' | 'cpp' | 'dart' | 'dockerfile' | 'go' | 'groovy' | 'html'
-  | 'java' | 'javascript' | 'json' | 'julia' | 'lua' | 'objc' | 'perl' | 'php' | 'powershell'
-  | 'python' | 'r' | 'ruby' | 'rust' | 'scss' | 'swift' | 'tsx' | 'typescript' | 'xml' | 'yaml';
+  | 'bash' | 'c-sharp' | 'clojure' | 'cpp' | 'dart' | 'dockerfile' | 'go' | 'groovy'
+  | 'html' | 'java' | 'javascript' | 'json' | 'julia' | 'lua' | 'make' | 'markdown'
+  | 'objc' | 'perl' | 'php' | 'powershell' | 'python' | 'r' | 'ruby' | 'rust' | 'scss'
+  | 'swift' | 'tsx' | 'typescript' | 'xml' | 'yaml';
 
 export interface ILanguageRules {
   readonly grammar: BundledGrammar;

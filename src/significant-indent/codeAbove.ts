@@ -102,7 +102,8 @@ function parseTokens(
   parser: Parser, rules: ISignificantIndentRules, lines: readonly string[]): IToken[] {
   // YAML does not allow tabs, so replace each of them with one space. The columns stay the same.
   const spacedLines =
-    lines.map((line) => line.replace(/^\s+/, (indent) => ' '.repeat(indent.length)));
+    rules.hasSignificantTabs ? lines :
+      lines.map((line) => line.replace(/^\s+/, (indent) => ' '.repeat(indent.length)));
   const lastRow = findLastIndex(lines, (line) => line.trim() !== '');
   const tokens: IToken[] = [];
   let firstRow = 0;
@@ -128,7 +129,7 @@ function listTokens(rules: ISignificantIndentRules, root: Node): IToken[] {
       continue;
     }
     const { nodeType: type, startPosition: start, endPosition: end } = cursor;
-    if (cursor.startIndex < cursor.endIndex) {
+    if (cursor.startIndex < cursor.endIndex && !rules.indentTokens.has(type)) {
       tokens.push({ type, start, end });
     }
     while (!cursor.gotoNextSibling()) {
@@ -164,10 +165,13 @@ function updateBrackets(openBrackets: IOpenBracket[], token: IToken, isLineStart
 function createLogicalLine(
   rules: ISignificantIndentRules, tokens: readonly IToken[],
   lines: readonly string[]): ILogicalLine {
-  const [{ type, start: { row, column } }] = tokens;
-  const markerCount = tokens.findIndex((token) => token.type !== rules.itemMarker);
+  const [{ type, start }] = tokens;
+  const { row } = start;
+  // Some texts contain the indent in front of them.
+  const column = Math.max(start.column, lines[row].search(/\S|$/));
+  const markerCount = tokens.findIndex((token) => !isItemMarker(rules, token, lines));
   const lastMarker = markerCount < 0 ? tokens[tokens.length - 1] : tokens[markerCount - 1];
-  const contents = markerCount < 0 ? undefined : tokens[markerCount];
+  const contents = markerCount <= 0 ? undefined : tokens[markerCount];
   return {
     row,
     column,
@@ -177,4 +181,11 @@ function createLogicalLine(
     isComment: rules.comments.has(type),
     tokens: tokens.filter((token) => !rules.comments.has(token.type)),
   };
+}
+
+function isItemMarker(
+  { itemStart }: ISignificantIndentRules, { start, end }: IToken,
+  lines: readonly string[]): boolean {
+  return itemStart !== null && start.row === end.row &&
+    itemStart.test(lines[start.row].slice(start.column, end.column).trim());
 }

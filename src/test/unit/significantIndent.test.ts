@@ -74,6 +74,30 @@ const YAML_SAMPLES: readonly ICandidateSample[] = [
   { name: 'puts a closing bracket below the key', code: '- a: [\n    b\n]', widths: [2, 0] },
 ];
 
+const MAKEFILE_SAMPLES: readonly ICandidateSample[] = [
+  { name: 'indents the recipe of a target', code: 'a: b c\necho 1', widths: [4, 0] },
+  { name: 'keeps the depth in a recipe', code: 'a:\n\tb\nc', widths: [1, 0] },
+  { name: 'puts a target at the first column', code: 'a:\n\tb\n\nc.o: d', widths: [0, 1] },
+  { name: 'puts a variable at the first column', code: 'a:\n\tb\nC := d', widths: [0, 1] },
+  { name: 'keeps the depth of variables', code: 'ifdef A\n  B = 1\nC = 2', widths: [2, 0] },
+  { name: 'puts endif below the condition', code: 'ifeq (a,b)\n  C = 1\nendif', widths: [0] },
+  { name: 'puts endef below define', code: 'define a\nb: c\nendef', widths: [0] },
+  { name: 'indents a line after a backslash', code: 'A = b \\\nc', widths: [4, 0] },
+  { name: 'aligns further lines after a backslash', code: 'A = b \\\n  c \\\nd', widths: [2, 0] },
+  { name: 'puts a closing bracket below the statement', code: '$(a b, \\\n  c \\\n)', widths: [0] },
+];
+
+const MARKDOWN_SAMPLES: readonly ICandidateSample[] = [
+  { name: 'aligns a list item with the one above', code: '- a\n- b', widths: [0, 2] },
+  { name: 'aligns a numbered item', code: '1. a\n   - b\n- c', widths: [3, 5, 0] },
+  { name: 'aligns a text with the one of the item', code: '10. a\nb', widths: [4, 0] },
+  { name: 'keeps the depth in an item', code: '- a\n\n  b\nc', widths: [2, 0] },
+  { name: 'puts a heading at the first column', code: '- a\n\n# b', widths: [0, 2] },
+  { name: 'keeps the shape of a code block', code: '```\na\n  b\nc', widths: [2, 0] },
+  { name: 'puts the end of a code block below its start', code: '- a\n  ```sh\n    b\n```', widths: [2, 0] },
+  { name: 'keeps the depth of an indented code block', code: 'a\n\n    b\n      c\nd', widths: [6, 4, 0] },
+];
+
 /** An error above must not change the depth of a line in a later statement. */
 const INCOMPLETE_PYTHON_SAMPLES: readonly ICandidateSample[] = [
   { name: 'a missing bracket', code: 'a = (b\nif c:\n    d\ne', widths: [4, 0] },
@@ -89,6 +113,12 @@ const INCOMPLETE_YAML_SAMPLES: readonly ICandidateSample[] = [
 ];
 
 /** Compute the width of each candidate from the indents of the code. */
+const INCOMPLETE_MAKEFILE_SAMPLES: readonly ICandidateSample[] = [
+  { name: 'a missing bracket', code: 'A = $(b\nc:\n\td\ne', widths: [1, 0] },
+  { name: 'a condition without an end', code: 'ifeq (a\nb:\n\tc\nd', widths: [1, 0] },
+  { name: 'a recipe without a target', code: '\ta\nb:\nc', widths: [4, 0] },
+];
+
 function measureCandidates(listCandidates: ListIndentCandidates, code: string): number[] {
   const lines = code.split('\n');
   return listCandidates(lines, lines.length - 1).map(({ baseLine, levels, columns }) => {
@@ -109,6 +139,10 @@ function defineCandidateTests(languageId: string, samples: readonly ICandidateSa
 
 suite('Significant indent: Python', () => defineCandidateTests('python', PYTHON_SAMPLES));
 suite('Significant indent: YAML', () => defineCandidateTests('yaml', YAML_SAMPLES));
+suite('Significant indent: makefile', () => defineCandidateTests('makefile', MAKEFILE_SAMPLES));
+suite('Significant indent: Markdown', () => defineCandidateTests('markdown', MARKDOWN_SAMPLES));
+suite('Significant indent: makefile after an error', () =>
+  defineCandidateTests('makefile', INCOMPLETE_MAKEFILE_SAMPLES));
 suite('Significant indent: Python after an error', () =>
   defineCandidateTests('python', INCOMPLETE_PYTHON_SAMPLES));
 suite('Significant indent: YAML after an error', () =>

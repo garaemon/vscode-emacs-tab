@@ -1,6 +1,6 @@
-# Significant indent: Python and YAML
+# Significant indent: Python, YAML, Markdown, and makefiles
 
-The indent is a part of the syntax in Python and YAML. The same line is correct at several
+The indent is a part of the syntax in these languages. The same line is correct at several
 depths, so Tab cannot know the right one:
 
 ```python
@@ -38,14 +38,16 @@ The first rule that applies decides the depth for the first Tab:
 
 | Position of the line | Depth |
 | --- | --- |
-| In a string, or in a YAML text after `\|` or `>` | As deep as the line above |
+| In a string, in a YAML text after `\|` or `>`, or in a code block of Markdown | As deep as the line above |
+| At the end of a fenced code block | As deep as its start |
 | In a bracket | As deep as the first line in the bracket, or aligned with the code behind the bracket, or one level deeper |
-| After a `\` in Python | One level deeper |
-| `else`, `elif`, `except`, `finally`, or `case` | As deep as the nearest line that can own it |
-| After a `:` at the end of a statement | One level deeper |
-| `-` in YAML | As deep as the nearest item |
+| After a `\` in Python or a makefile | One level deeper, or as deep as the line above if that one also continues |
+| `else`, `elif`, `except`, `finally`, `case`, `endif`, or `endef` | As deep as the nearest line that can own it |
+| A target, a variable, or a directive in a makefile, or a heading in Markdown | As deep as the nearest line of this kind |
+| After a `:` at the end of a statement, or after a target | One level deeper |
+| A list item, such as `-` | As deep as the nearest item |
 | After `return`, `raise`, `break`, `continue`, or `pass` | As deep as the block around it |
-| Other lines | As deep as the statement above, or as the first key of the item in YAML |
+| Other lines | As deep as the statement above, or as the contents of the item above |
 
 A comment above the line changes the depth if it is in the new block, or less deep than the
 statement.
