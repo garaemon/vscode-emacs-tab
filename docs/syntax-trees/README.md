@@ -10,6 +10,7 @@ The extension parses these languages with
 - Shell scripts
 - CSS, SCSS, and Less
 - JSON, Lua, and R
+- Julia and Dockerfile
 - Ruby, Perl, and PowerShell
 - HTML and XML
 - Python and YAML
@@ -83,6 +84,8 @@ These documents show the rules as a diagram, with an example:
 - [shellscript.md](shellscript.md)
 - [css.md](css.md)
 - [json.md](json.md)
+- [dockerfile.md](dockerfile.md)
+- [julia.md](julia.md)
 - [lua.md](lua.md)
 - [r.md](r.md)
 - [ruby.md](ruby.md)

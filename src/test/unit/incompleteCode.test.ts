@@ -143,6 +143,22 @@ const CORPORA: readonly ICorpus[] = [
     ]),
   },
   {
+    languageId: 'dockerfile',
+    patterns: ['test-fixtures/*.dockerfile'],
+    tolerance: 0,
+    // Without the "\\" above, the line starts an instruction. No bracket has several lines.
+    limitations: new Map([['a line above has an error', 0]]),
+    unfitScenarios: new Set([
+      'the block around the line has no closing bracket', 'the line is blank',
+      'the line is blank, and the file ends there', 'a block above has no closing bracket',
+    ]),
+  },
+  {
+    languageId: 'julia',
+    patterns: ['test-fixtures/*.jl'],
+    tolerance: 0,
+  },
+  {
     languageId: 'lua',
     patterns: ['test-fixtures/*.lua'],
     tolerance: 0,

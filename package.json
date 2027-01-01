@@ -57,9 +57,11 @@
     },
     "devDependencies": {
         "@lumis-sh/wasm-dart": "0.26.9",
+        "@lumis-sh/wasm-dockerfile": "0.26.7",
         "@lumis-sh/wasm-groovy": "0.26.8",
         "@lumis-sh/wasm-html": "0.26.8",
         "@lumis-sh/wasm-json": "0.26.8",
+        "@lumis-sh/wasm-julia": "0.26.7",
         "@lumis-sh/wasm-lua": "0.26.6",
         "@lumis-sh/wasm-objc": "0.26.5",
         "@lumis-sh/wasm-perl": "0.26.13",

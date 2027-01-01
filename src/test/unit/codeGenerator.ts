@@ -180,6 +180,36 @@ const LUA_SYNTAX: ISyntax = {
   bracelessHeader: null,
 };
 
+const JULIA_SYNTAX: ISyntax = {
+  prologue: [],
+  wrapper: null,
+  simpleStatements: ['a()', 'b = "}{("', "c = '['", '# } function', '#= ( =# d()', 'e(1, [2])', 'f[end]'],
+  bodyEnd: null,
+  blocks: [
+    { start: 'while a', end: 'end' },
+    { start: 'for a in b', end: 'end' },
+    { start: 'function a(b)', end: 'end' },
+    { start: 'let a = 1', end: 'end' },
+    { start: 'a(b) do c', end: 'end' },
+  ],
+  ifStatement: {
+    firstLine: 'if a &&', secondLine: 'b', conditionLevels: 1, elseLine: 'else', end: 'end',
+  },
+  switchStatement: null,
+  bracelessHeader: null,
+};
+
+const DOCKERFILE_SYNTAX: ISyntax = {
+  prologue: [],
+  wrapper: null,
+  simpleStatements: ['FROM a AS b', 'RUN c && d', 'CMD ["e", "f"]', 'ENV G="}{("', '# RUN h \\'],
+  bodyEnd: null,
+  blocks: [],
+  ifStatement: null,
+  switchStatement: null,
+  bracelessHeader: null,
+};
+
 const R_SYNTAX: ISyntax = {
   ...C_SYNTAX,
   // Outside of braces, "else" cannot start a line.
@@ -292,10 +322,12 @@ const SYNTAX_FOR_NAME: ReadonlyMap<string, ISyntax> = new Map([
   ['dart', DART_SYNTAX],
   ['go', GO_SYNTAX],
   ['html', HTML_SYNTAX],
+  ['dockerfile', DOCKERFILE_SYNTAX],
   ['json', JSON_SYNTAX],
   ['jsonc', JSON_SYNTAX],
   ['jsonl', JSON_SYNTAX],
   ['less', CSS_SYNTAX],
+  ['julia', JULIA_SYNTAX],
   ['lua', LUA_SYNTAX],
   ['perl', PERL_SYNTAX],
   ['php', PHP_SYNTAX],
@@ -343,6 +375,14 @@ function createSwitch(syntax: ISwitchSyntax, body: fc.Arbitrary<Print[]>): fc.Ar
   });
 }
 
+function createBlock(
+  blocks: readonly IBlock[], body: fc.Arbitrary<Print[]>): fc.Arbitrary<Print> {
+  return fc.tuple(fc.constantFrom(...blocks), body)
+    .map(([{ start, end }, statements]): Print => (depth) => [
+      indentText(depth, start), ...printAll(statements, depth + 1), indentText(depth, end),
+    ]);
+}
+
 function createIf(syntax: IIfSyntax, body: fc.Arbitrary<Print[]>): fc.Arbitrary<Print> {
   return fc.tuple(body, body).map(([thenBody, elseBody]): Print => (depth) => [
     indentText(depth, syntax.firstLine),
@@ -375,10 +415,7 @@ export function createValidCode(syntax: ISyntax): fc.Arbitrary<string[]> {
         { maxDepth: 4, withCrossShrink: true },
         fc.constantFrom(...syntax.simpleStatements)
           .map((text): Print => (depth) => [indentText(depth, text)]),
-        fc.tuple(fc.constantFrom(...syntax.blocks), body)
-          .map(([{ start, end }, statements]): Print => (depth) => [
-            indentText(depth, start), ...printAll(statements, depth + 1), indentText(depth, end),
-          ]),
+        ...syntax.blocks.length === 0 ? [] : [createBlock(syntax.blocks, body)],
         ...syntax.ifStatement === null ? [] : [createIf(syntax.ifStatement, body)],
         ...syntax.switchStatement === null ? [] : [createSwitch(syntax.switchStatement, body)],
         ...syntax.bracelessHeader === null ?

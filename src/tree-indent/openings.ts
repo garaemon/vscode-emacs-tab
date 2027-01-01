@@ -109,6 +109,9 @@ export function isFlatBody(rules: IIndentRules, { kind, node }: IOpening): boole
   if (kind === 'children') {
     return isTagWithStart(rules, node, 'flatStart');
   }
+  if (flatBodies.has(node.type)) {
+    return true;
+  }
   if (node.type !== '{' || node.parent === null) {
     return false;
   }

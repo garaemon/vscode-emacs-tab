@@ -221,6 +221,29 @@ const TABLES: readonly ITable[] = [
     example: ['{', '    "a": [', '        1,', '        {', '            "b": 2', '        }', '    ]', '}'],
   },
   {
+    languageId: 'dockerfile',
+    title: 'Dockerfile',
+    example: ['FROM a', 'RUN b && \\', '    c \\', '    && d', 'CMD ["e"]'],
+  },
+  {
+    languageId: 'julia',
+    title: 'Julia',
+    example: [
+      'module A',
+      'function b(c)',
+      '    if c &&',
+      '        d',
+      '        e(c) do f',
+      '            f',
+      '        end',
+      '    else',
+      '        g',
+      '    end',
+      'end',
+      'end',
+    ],
+  },
+  {
     languageId: 'lua',
     title: 'Lua',
     example: [

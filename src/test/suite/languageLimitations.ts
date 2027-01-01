@@ -49,14 +49,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 0,
   },
   {
-    language: 'dockerfile',
-    behavior: 'does not indent continued lines',
-    issueNumber: 53,
-    previousLines: 'RUN apt-get update && \\',
-    line: 'apt-get install -y git',
-    indent: 0,
-  },
-  {
     language: 'handlebars',
     behavior: 'does not indent the children of elements',
     issueNumber: 57,

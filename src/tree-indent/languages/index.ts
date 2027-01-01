@@ -3,12 +3,14 @@ import { CPP_RULES } from './cpp';
 import { CSHARP_RULES } from './csharp';
 import { CSS_RULES } from './css';
 import { DART_RULES } from './dart';
+import { DOCKERFILE_RULES } from './dockerfile';
 import { GO_RULES } from './go';
 import { GROOVY_RULES } from './groovy';
 import { HTML_RULES } from './html';
 import { JAVA_RULES } from './java';
 import { JAVASCRIPT_RULES } from './javascript';
 import { JSON_RULES } from './json';
+import { JULIA_RULES } from './julia';
 import { LUA_RULES } from './lua';
 import { OBJECTIVE_C_RULES } from './objectiveC';
 import { PERL_RULES } from './perl';
@@ -23,9 +25,9 @@ import { XML_RULES } from './xml';
 
 /** The grammars that scripts/copyGrammars.js copies to dist/. */
 export type BundledGrammar =
-  | 'bash' | 'c-sharp' | 'cpp' | 'dart' | 'go' | 'groovy' | 'html' | 'java' | 'javascript' | 'json'
-  | 'lua' | 'objc' | 'perl' | 'php' | 'powershell' | 'python' | 'r' | 'ruby' | 'rust' | 'scss'
-  | 'swift' | 'tsx' | 'typescript' | 'xml' | 'yaml';
+  | 'bash' | 'c-sharp' | 'cpp' | 'dart' | 'dockerfile' | 'go' | 'groovy' | 'html' | 'java'
+  | 'javascript' | 'json' | 'julia' | 'lua' | 'objc' | 'perl' | 'php' | 'powershell' | 'python'
+  | 'r' | 'ruby' | 'rust' | 'scss' | 'swift' | 'tsx' | 'typescript' | 'xml' | 'yaml';
 
 export interface ILanguageRules {
   readonly grammar: BundledGrammar;
@@ -40,6 +42,7 @@ export const RULES_FOR_LANGUAGE: ReadonlyMap<string, ILanguageRules> = new Map<s
   ['css', { grammar: 'scss', rules: CSS_RULES }],
   ['cuda-cpp', { grammar: 'cpp', rules: CPP_RULES }],
   ['dart', { grammar: 'dart', rules: DART_RULES }],
+  ['dockerfile', { grammar: 'dockerfile', rules: DOCKERFILE_RULES }],
   ['go', { grammar: 'go', rules: GO_RULES }],
   ['groovy', { grammar: 'groovy', rules: GROOVY_RULES }],
   ['hlsl', { grammar: 'cpp', rules: CPP_RULES }],
@@ -50,6 +53,7 @@ export const RULES_FOR_LANGUAGE: ReadonlyMap<string, ILanguageRules> = new Map<s
   ['json', { grammar: 'json', rules: JSON_RULES }],
   ['jsonc', { grammar: 'json', rules: JSON_RULES }],
   ['jsonl', { grammar: 'json', rules: JSON_RULES }],
+  ['julia', { grammar: 'julia', rules: JULIA_RULES }],
   ['less', { grammar: 'scss', rules: CSS_RULES }],
   ['lua', { grammar: 'lua', rules: LUA_RULES }],
   ['objective-c', { grammar: 'objc', rules: OBJECTIVE_C_RULES }],
