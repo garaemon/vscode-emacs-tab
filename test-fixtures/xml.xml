@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The items of a shop. -->
+<inventory>
+  <item id="1">
+    <name>Apple</name>
+    <price currency="EUR">3</price>
+    <note/>
+  </item>
+  <item
+    id="2"
+    organic="true">
+    <name>Pear</name>
+    <description>
+      Sweet, and
+      green.
+    </description>
+    <query><![CDATA[
+literal <name>
+  literal
+literal]]></query>
+  </item>
+</inventory>

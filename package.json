@@ -58,6 +58,7 @@
     "devDependencies": {
         "@lumis-sh/wasm-dart": "0.26.9",
         "@lumis-sh/wasm-groovy": "0.26.8",
+        "@lumis-sh/wasm-html": "0.26.8",
         "@lumis-sh/wasm-json": "0.26.8",
         "@lumis-sh/wasm-lua": "0.26.6",
         "@lumis-sh/wasm-objc": "0.26.5",
@@ -65,6 +66,7 @@
         "@lumis-sh/wasm-r": "0.26.6",
         "@lumis-sh/wasm-scss": "0.26.6",
         "@lumis-sh/wasm-swift": "0.26.9",
+        "@lumis-sh/wasm-xml": "0.26.7",
         "@types/glob": "^7.2.0",
         "@types/mocha": "^9.1.1",
         "@types/node": "14.x",

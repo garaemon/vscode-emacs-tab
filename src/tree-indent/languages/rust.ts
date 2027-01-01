@@ -30,6 +30,7 @@ export const RUST_RULES: IIndentRules = {
   tokenLists: new Set(['token_tree']),
   markups: new Set(),
   hiddenTokens: null,
+  embeddedCode: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,

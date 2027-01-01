@@ -103,8 +103,12 @@ function readErrorChild(
   return readTag(rules, openings, child);
 }
 
-/** @return true if the brace belongs to a body that does not indent its lines. */
-export function isFlatBody({ flatBodies }: IIndentRules, { node }: IOpening): boolean {
+/** @return true if the bracket or the tag belongs to a body that does not indent its lines. */
+export function isFlatBody(rules: IIndentRules, { kind, node }: IOpening): boolean {
+  const { flatBodies } = rules;
+  if (kind === 'children') {
+    return isTagWithStart(rules, node, 'flatStart');
+  }
   if (node.type !== '{' || node.parent === null) {
     return false;
   }
@@ -130,10 +134,22 @@ export function isFinishedClause(rules: IIndentRules, { type, listChildren }: IS
     rules.clauseEnds.has(children[children.length - 1]?.type ?? '');
 }
 
+/** The patterns for the start of a tag. */
+export type TagPattern = 'flatStart' | 'voidStart' | 'textStart';
+
+/** @return true if the node is an opening tag that fits the pattern. */
+export function isTagWithStart(
+  { elements }: IIndentRules, node: ISyntaxNode | undefined, pattern: TagPattern): boolean {
+  const start = elements?.[pattern] ?? null;
+  return start !== null && node?.type === elements?.openingTag && start.test(node?.readText() ?? '');
+}
+
 function readTag(
   rules: IIndentRules, openings: readonly IOpening[], child: ISyntaxNode): readonly IOpening[] {
   const innermost = openings[openings.length - 1];
-  if (child.type === rules.elements?.openingTag) {
+  if (isTagWithStart(rules, child, 'voidStart')) {
+    return openings;
+  } else if (child.type === rules.elements?.openingTag) {
     return isMisreadClosingTag(child) ? closeOpening(openings, '</') :
       [...openings, { kind: 'children', node: child, closer: '</' }];
   } else if (child.type === '<' && startsTag(child)) {

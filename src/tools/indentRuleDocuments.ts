@@ -300,6 +300,37 @@ const TABLES: readonly ITable[] = [
       '}',
     ],
   },
+  {
+    languageId: 'html',
+    title: 'HTML',
+    example: [
+      '<html>',
+      '<body>',
+      '    <a',
+      '        href="b">c</a>',
+      '    <hr>',
+      '    <script>',
+      '        if (d) {',
+      '            e();',
+      '        }',
+      '    </script>',
+      '</body>',
+      '</html>',
+    ],
+  },
+  {
+    languageId: 'xml',
+    title: 'XML',
+    example: [
+      '<a>',
+      '    <b',
+      '        c="d"/>',
+      '    <e>',
+      '        f',
+      '    </e>',
+      '</a>',
+    ],
+  },
 ];
 
 /** Create one document for each table of rules. */

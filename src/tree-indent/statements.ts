@@ -1,6 +1,6 @@
 import { IIndentRules } from './indentRules';
 import { ICode, isFirstInLine } from './lineContext';
-import { findOpening } from './openings';
+import { findOpening, isTagWithStart, TagPattern } from './openings';
 import { ERROR_TYPE, findChildBefore, ISyntaxNode } from './syntaxNode';
 
 /** Find the statement, or the element of a list, that contains the node. */
@@ -36,8 +36,15 @@ export function isStatement(code: ICode, node: ISyntaxNode, parent: ISyntaxNode)
 }
 
 export function isTagOrElement({ elements }: IIndentRules, { type }: ISyntaxNode): boolean {
-  return elements !== null &&
-    [elements.element, elements.openingTag, elements.selfClosingTag].includes(type);
+  return elements !== null && (elements.elements.has(type) ||
+    type === elements.openingTag || type === elements.selfClosingTag);
+}
+
+/** @return true if the node is an element whose opening tag fits the pattern. */
+export function isElementWithStart(
+  rules: IIndentRules, node: ISyntaxNode, pattern: TagPattern): boolean {
+  const isElement = rules.elements?.elements.has(node.type) ?? false;
+  return isElement && isTagWithStart(rules, node.listChildren()[0], pattern);
 }
 
 /** @return true if the node is the body of a control statement, and has no braces. */

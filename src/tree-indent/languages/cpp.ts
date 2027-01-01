@@ -38,6 +38,7 @@ export const CPP_RULES: IIndentRules = {
   tokenLists: new Set(),
   markups: new Set(),
   hiddenTokens: null,
+  embeddedCode: null,
   directives: {
     start: /^#/,
     texts: new RegExp([

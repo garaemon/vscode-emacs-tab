@@ -266,11 +266,32 @@ const JSON_SYNTAX: ISyntax = {
   blocks: [{ start: '"a": {', end: '},' }],
 };
 
+const XML_SYNTAX: ISyntax = {
+  ...CSS_SYNTAX,
+  wrapper: { start: '<a>', end: '</a>' },
+  simpleStatements: ['b', '<c/>', '<d e="}>">f</d>', '<!-- <g> -->', '<h>i</h> j'],
+  blocks: [
+    { start: '<b>', end: '</b>' },
+    { start: '<c d="e" f=\'"\'>', end: '</c>' },
+  ],
+};
+
+const HTML_SYNTAX: ISyntax = {
+  ...XML_SYNTAX,
+  wrapper: { start: '<body>', end: '</body>' },
+  simpleStatements: ['b', 'c<br>', '<hr>', '<b d="}>">e</b>', '<!-- <g> -->', '{% if h %}'],
+  blocks: [
+    { start: '<div>', end: '</div>' },
+    { start: '<section class="a" hidden>', end: '</section>' },
+  ],
+};
+
 /** The languages that are not here have the syntax of C. */
 const SYNTAX_FOR_NAME: ReadonlyMap<string, ISyntax> = new Map([
   ['css', CSS_SYNTAX],
   ['dart', DART_SYNTAX],
   ['go', GO_SYNTAX],
+  ['html', HTML_SYNTAX],
   ['json', JSON_SYNTAX],
   ['jsonc', JSON_SYNTAX],
   ['jsonl', JSON_SYNTAX],
@@ -286,6 +307,8 @@ const SYNTAX_FOR_NAME: ReadonlyMap<string, ISyntax> = new Map([
   ['shellscript', SHELL_SYNTAX],
   ['snippets', JSON_SYNTAX],
   ['swift', SWIFT_SYNTAX],
+  ['xml', XML_SYNTAX],
+  ['xsl', XML_SYNTAX],
 ]);
 
 export function findSyntax(name: string): ISyntax {

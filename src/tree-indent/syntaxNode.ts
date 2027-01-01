@@ -24,6 +24,7 @@ export interface ISyntaxNode {
   /** Find the role in the parent, such as "body". */
   readonly findFieldName: () => string | null;
   readonly listChildren: () => readonly ISyntaxNode[];
+  readonly readText: () => string;
 }
 
 /** The type of a node with the code that the parser does not understand. */
@@ -60,6 +61,7 @@ export function createSyntaxNode(
           child, node, childIndex, () => source.fieldNameForChild(childIndex)));
       return children;
     },
+    readText: () => source.text,
   };
   return node;
 }
