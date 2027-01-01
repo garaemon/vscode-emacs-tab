@@ -7,13 +7,13 @@ const ROOT = path.join(__dirname, '..');
 const RUNTIME = 'node_modules/web-tree-sitter';
 const GRAMMARS = 'node_modules/@vscode/tree-sitter-wasm';
 const LANGUAGES = [
-  'bash', 'c-sharp', 'cpp', 'go', 'java', 'javascript', 'php', 'powershell', 'ruby', 'rust',
-  'tsx', 'typescript',
+  'bash', 'c-sharp', 'cpp', 'go', 'java', 'javascript', 'php', 'powershell', 'python', 'ruby',
+  'rust', 'tsx', 'typescript',
 ];
 /** Microsoft's package lacks these grammars. Each of them has its own package. */
 const OTHER_GRAMMARS = 'node_modules/@lumis-sh/wasm-';
 const OTHER_LANGUAGES = [
-  'dart', 'groovy', 'html', 'json', 'lua', 'objc', 'perl', 'r', 'scss', 'swift', 'xml',
+  'dart', 'groovy', 'html', 'json', 'lua', 'objc', 'perl', 'r', 'scss', 'swift', 'xml', 'yaml',
 ];
 
 const TARGET_FOR_SOURCE = {

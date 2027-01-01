@@ -67,6 +67,7 @@
         "@lumis-sh/wasm-scss": "0.26.6",
         "@lumis-sh/wasm-swift": "0.26.9",
         "@lumis-sh/wasm-xml": "0.26.7",
+        "@lumis-sh/wasm-yaml": "0.26.6",
         "@types/glob": "^7.2.0",
         "@types/mocha": "^9.1.1",
         "@types/node": "14.x",

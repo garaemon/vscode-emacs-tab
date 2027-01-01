@@ -177,7 +177,7 @@ These tests select several lines and press Tab once:
 | The whole file | Every line loses its indent |
 
 The file must be the same as the original after Tab. The last test skips Python,
-SQL, YAML, and the languages without a configuration. Tab moves the selected
+YAML, and the languages without a configuration. Tab moves the selected
 lines together in these languages, because it cannot estimate their indent.
 
 ### Tab pressed repeatedly

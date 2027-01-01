@@ -205,6 +205,19 @@ suite('Reindent current line', () => {
       await reindent('yaml', 'a:\n  b: 1\n|c:', { tabSize: 2, repeat: 2 }), 'a:\n  b: 1\n|c:');
   });
 
+  test('aligns a key with the first key of an item in yaml', async () => {
+    const expected = (indent: string) => `a:\n  - b:\n      c: 1\n${indent}|d:`;
+    const text = expected('');
+    assert.strictEqual(await reindent('yaml', text, { tabSize: 2, repeat: 2 }), expected('    '));
+    assert.strictEqual(await reindent('yaml', text, { tabSize: 2, repeat: 3 }), expected('  '));
+  });
+
+  test('indents python with tabs', async () => {
+    assert.strictEqual(
+      await reindent('python', 'if a:\n\tif b:\n\t\tc\n|else:', { insertSpaces: false }),
+      'if a:\n\tif b:\n\t\tc\n\t|else:');
+  });
+
   test('returns to the indent of the statement after a string in several lines (#52)', async () => {
     assert.strictEqual(
       await reindent('javascript', '{\n    const a = `\nx {\n`;\n|b();'),
@@ -375,7 +388,11 @@ suite('Show the estimated indent', () => {
   });
 
   test('describes a line in a language without a syntax tree', async () => {
-    assert.strictEqual(await showIndent('python', 'if a:\nb'), 'Indent');
+    assert.strictEqual(await showIndent('plaintext', 'a(\nb'), 'Indent');
+  });
+
+  test('describes a line in a language with significant indent', async () => {
+    assert.strictEqual(await showIndent('python', 'if a:\nb'), '1 level from line 1');
   });
 
   test('tells that a language is not supported', async () => {

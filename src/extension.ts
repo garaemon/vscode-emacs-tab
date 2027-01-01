@@ -6,8 +6,9 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import * as json from 'comment-json';
 import { foldMultiLineLiterals, ICommentConfig, IFoldedDocument } from './multi-line-literals';
-import { findIndentDecider } from './indentDecider';
-import { DecideIndents, IndentDecision } from './indentDecision';
+import { findCandidateLister, findIndentDecider } from './indentDecider';
+import { DecideIndents, IndentDecision, PlacedIndent } from './indentDecision';
+import { ListIndentCandidates } from './significant-indent/indentCandidates';
 
 // Rule configs
 type IBracketRuleConfig = [string, string];
@@ -286,7 +287,11 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
   const langConfig = LANGUAGE_CONFIGURATION_CACHE[documentLanguageId];
   // Wait before reading the editor, because the user can type while the grammar loads.
   const decideIndents = await findIndentDecider(GRAMMAR_DIRECTORY, documentLanguageId);
-  if (decideIndents && debug) {
+  const listCandidates = await findCandidateLister(GRAMMAR_DIRECTORY, documentLanguageId);
+  if (listCandidates && debug) {
+    const [decision] = listCandidates(readLines(editor.document), editor.selection.active.line);
+    vscode.window.showInformationMessage(convertIndentDecisionToString(decision));
+  } else if (decideIndents && debug) {
     const line = editor.selection.active.line;
     const [decision] = decideIndents(readLines(editor.document), line, line);
     vscode.window.showInformationMessage(convertIndentDecisionToString(decision));
@@ -300,9 +305,9 @@ async function runReindentCurrentLineCommand(debug: boolean): Promise<void> {
     vscode.window.showInformationMessage(
       NAME_FOR_INDENT_ACTION[estimateIndentAction(previousLine, currentLine, langConfig)]);
   } else if (editor.selection.isEmpty) {
-    await reindentCurrentLine(editor, langConfig);
+    await reindentCurrentLine(editor, langConfig, listCandidates);
   } else {
-    await reindentSelection(editor, langConfig);
+    await reindentSelection(editor, langConfig, listCandidates);
   }
 }
 
@@ -748,23 +753,20 @@ function foldLiterals(
  * white spaces.
  */
 async function reindentCurrentLine(
-  editor: vscode.TextEditor, languageConfiguration: ILanguageConfiguration): Promise<void> {
+  editor: vscode.TextEditor, languageConfiguration: ILanguageConfiguration,
+  listCandidates: ListIndentCandidates | null): Promise<void> {
   const document = editor.document;
   const position = editor.selection.active;
   const currentIndent = getIndent(document.lineAt(position.line).text);
 
-  const { codeLines, literalLines } = foldLiterals(document, languageConfiguration);
-  const readLine = literalLines.has(position.line) ?
-    (line: number) => document.lineAt(line).text : (line: number) => codeLines[line];
   const isRepeated = lastReindentState !== null &&
     lastReindentState.uri === document.uri.toString() &&
     lastReindentState.version === document.version &&
     lastReindentState.position.isEqual(position);
-  const deepestIndent = estimateIndent(editor, readLine, position.line, languageConfiguration);
-  // The correct indent is ambiguous in these languages, so go through the candidates like Emacs.
-  const candidates = isRepeated && languageConfiguration.folding?.offSide ?
-    listIndentCandidates(readLine, position.line, deepestIndent, getTabSize(editor)) :
-    [deepestIndent];
+  // The correct indent is ambiguous in some languages, so go through the candidates like Emacs.
+  const candidates = estimateIndentCandidates(
+    editor, position.line, languageConfiguration, listCandidates)
+    .slice(0, isRepeated ? undefined : 1);
   const nextIndent = candidates[(candidates.indexOf(currentIndent) + 1) % candidates.length];
   const nextPosition = await applyIndentAtCursor(editor, nextIndent);
   if (nextPosition === null) {
@@ -775,6 +777,25 @@ async function reindentCurrentLine(
     version: document.version,
     position: nextPosition
   };
+}
+
+/** List the indents that the line can have. The most likely one comes first. */
+function estimateIndentCandidates(
+  editor: vscode.TextEditor, line: number, languageConfiguration: ILanguageConfiguration,
+  listCandidates: ListIndentCandidates | null): string[] {
+  const { document } = editor;
+  const getLineIndent = (baseLine: number) => getIndent(document.lineAt(baseLine).text);
+  if (listCandidates) {
+    return listCandidates(readLines(document), line).map((decision) =>
+      convertDecisionToIndent(editor, decision, getLineIndent, getLineIndent(line)));
+  }
+  const { codeLines, literalLines } = foldLiterals(document, languageConfiguration);
+  const readLine = literalLines.has(line) ?
+    (codeLine: number) => document.lineAt(codeLine).text :
+    (codeLine: number) => codeLines[codeLine];
+  const deepestIndent = estimateIndent(editor, readLine, line, languageConfiguration);
+  return languageConfiguration.folding?.offSide ?
+    listIndentCandidates(readLine, line, deepestIndent, getTabSize(editor)) : [deepestIndent];
 }
 
 /**
@@ -806,7 +827,7 @@ async function reindentLineWithDecision(
   const lines = readLines(editor.document);
   const [decision] = decideIndents(lines, line, line);
   if (decision.kind === 'unknown') {
-    await reindentCurrentLine(editor, languageConfiguration);
+    await reindentCurrentLine(editor, languageConfiguration, null);
     return;
   }
   const getLineIndent = (baseLine: number) => getIndent(lines[baseLine]);
@@ -851,7 +872,7 @@ function estimateIndentsWithDecisions(
 
 function convertDecisionToIndent(
   editor: vscode.TextEditor,
-  { baseLine, levels, columns }: Extract<IndentDecision, { kind: 'indent' }>,
+  { baseLine, levels, columns }: PlacedIndent,
   getLineIndent: (line: number) => string, currentIndent: string): string {
   const baseIndent = baseLine === null ? '' : getLineIndent(baseLine);
   const indent = baseIndent + ' '.repeat(columns);
@@ -877,11 +898,12 @@ function isIndentSignificant(
  * only the first line and move the other lines by the same amount.
  */
 async function reindentSelection(
-  editor: vscode.TextEditor, languageConfiguration: ILanguageConfiguration): Promise<void> {
+  editor: vscode.TextEditor, languageConfiguration: ILanguageConfiguration,
+  listCandidates: ListIndentCandidates | null): Promise<void> {
   const document = editor.document;
   const lines = listSelectedLines(editor);
   await replaceIndents(editor, isIndentSignificant(document.languageId, languageConfiguration) ?
-    shiftLines(editor, lines, languageConfiguration) :
+    shiftLines(editor, lines, languageConfiguration, listCandidates) :
     estimateIndentOfLines(editor, lines, languageConfiguration));
 }
 
@@ -957,16 +979,17 @@ function shiftIndent(editor: vscode.TextEditor, indent: string, levelDifference:
 
 function shiftLines(
   editor: vscode.TextEditor, lines: readonly number[],
-  languageConfiguration: ILanguageConfiguration): Map<number, string> {
+  languageConfiguration: ILanguageConfiguration,
+  listCandidates: ListIndentCandidates | null): Map<number, string> {
   if (lines.length === 0) {
     return new Map();
   }
   const readLine = (line: number) => editor.document.lineAt(line).text;
   const getLevel = (indent: string) => countIndent(indent, getTabSize(editor));
   const firstLine = lines[0];
-  const levelDifference =
-    getLevel(estimateIndent(editor, readLine, firstLine, languageConfiguration)) -
-    getLevel(getIndent(readLine(firstLine)));
+  const [nextIndent] =
+    estimateIndentCandidates(editor, firstLine, languageConfiguration, listCandidates);
+  const levelDifference = getLevel(nextIndent) - getLevel(getIndent(readLine(firstLine)));
   return new Map(lines.map((line) =>
     [line, shiftIndent(editor, getIndent(readLine(line)), levelDifference)]));
 }
