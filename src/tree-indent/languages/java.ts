@@ -37,6 +37,7 @@ export const JAVA_RULES: IIndentRules = {
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '"""', closer: '"""' }],
   elements: null,
+  forms: null,
   trailingOperators: new Set([
     ...TRAILING_OPERATORS, '->', 'extends', 'implements', 'throws', 'instanceof', 'return', 'new',
   ]),

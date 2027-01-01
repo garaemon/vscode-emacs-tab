@@ -499,6 +499,39 @@ suite('Tree indent: Julia', () => {
   ]);
 });
 
+suite('Tree indent: Clojure', () => {
+  defineSampleTests(createDecider('clojure'), [
+    {
+      name: 'indents a body by two columns',
+      code: '(defn a\n  "literal"\n  [b]\n  (when b\n    (c/with-d [e f]\n      (g))))\n(h)',
+    },
+    {
+      name: 'aligns a body that starts behind the name',
+      code: '(do (a)\n    (b))\n(do\n  (a)\n  (b))',
+    },
+    {
+      name: 'aligns the arguments of a function',
+      code: '(a b\n   c\n   (d\n    e))\n(:f g\n    h)\n((i)\n j)',
+    },
+    {
+      name: 'aligns the elements of a collection',
+      code: '(let [a {:b 1\n         :c 2}\n      d #{1\n          2}]\n  a)',
+    },
+    {
+      name: 'indents methods',
+      code: '(defrecord A [b]\n  C\n  (d [this]\n    b))\n(letfn [(e [f]\n          f)]\n  (e 1))',
+    },
+    {
+      name: 'puts a bracket of its own below the opening one',
+      code: '(a\n b\n)\n[\n c\n]',
+    },
+    {
+      name: 'indents unfinished lists',
+      code: '(defn a [b]\n  (let [c (d b\n             e)\n        f',
+    },
+  ]);
+});
+
 suite('Tree indent: Dockerfile', () => {
   defineSampleTests(createDecider('dockerfile'), [
     {

@@ -120,7 +120,8 @@ purpose, so a blank line can change.
 
 Some tests run twice, with the original style and with a converted style. The
 converted style has hard tabs and Windows line endings (CRLF). A file that
-already has hard tabs, such as `go.go`, gets spaces instead.
+already has hard tabs, such as `go.go`, gets spaces instead. A Clojure file keeps
+its spaces, because its lines align with a column.
 
 | Test | Converted style |
 | --- | --- |

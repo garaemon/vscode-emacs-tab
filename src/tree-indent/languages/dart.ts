@@ -43,6 +43,7 @@ export const DART_RULES: IIndentRules = {
     { opener: '/*', closer: '*/' }, { opener: "'''", closer: "'''" }, { opener: '"""', closer: '"""' },
   ],
   elements: null,
+  forms: null,
   trailingOperators: new Set([
     ...TRAILING_OPERATORS, '=>', '??', '?.', '..', 'return', 'new', 'throw', 'is', 'as', 'await',
     'extends', 'implements', 'with', 'in',

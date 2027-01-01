@@ -143,6 +143,17 @@ const CORPORA: readonly ICorpus[] = [
     ]),
   },
   {
+    languageId: 'clojure',
+    patterns: ['test-fixtures/*.clj'],
+    tolerance: 0,
+    // No line starts with a closing bracket, and Clojure has no statements.
+    unfitScenarios: new Set([
+      'the block around the line has no closing bracket', 'the line is blank',
+      'the line is blank, and the file ends there', 'a line above has an error',
+      'a line below has an error', 'a block above has no closing bracket',
+    ]),
+  },
+  {
     languageId: 'dockerfile',
     patterns: ['test-fixtures/*.dockerfile'],
     tolerance: 0,

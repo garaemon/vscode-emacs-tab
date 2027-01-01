@@ -38,6 +38,7 @@ export const SHELL_RULES: IIndentRules = {
   directives: null,
   textDelimiters: [],
   elements: null,
+  forms: null,
   trailingOperators: new Set(['&&', '||', '|', '|&']),
   leadingOperator: /^(?:&&|\|)/,
   continuation: ONE_LEVEL_CONTINUATION,

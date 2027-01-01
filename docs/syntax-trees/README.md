@@ -10,7 +10,7 @@ The extension parses these languages with
 - Shell scripts
 - CSS, SCSS, and Less
 - JSON, Lua, and R
-- Julia and Dockerfile
+- Julia, Clojure, and Dockerfile
 - Ruby, Perl, and PowerShell
 - HTML and XML
 - Python and YAML
@@ -84,6 +84,7 @@ These documents show the rules as a diagram, with an example:
 - [shellscript.md](shellscript.md)
 - [css.md](css.md)
 - [json.md](json.md)
+- [clojure.md](clojure.md)
 - [dockerfile.md](dockerfile.md)
 - [julia.md](julia.md)
 - [lua.md](lua.md)
@@ -164,6 +165,7 @@ The code is in `src/tree-indent/`, and does not know VS Code:
 | `placement.ts` | The rules for complete code |
 | `errorPlacement.ts`, `errorNodes.ts` | The rules for `ERROR` nodes |
 | `openings.ts`, `statements.ts` | The open brackets and the statements around a node |
+| `forms.ts` | The lists of Clojure, whose lines align with an element |
 | `lineContext.ts`, `syntaxNode.ts` | The types and the positions that the other files share |
 
 `src/significant-indent/` holds the code for

@@ -35,6 +35,7 @@ export const GROOVY_RULES: IIndentRules = {
     { opener: '/*', closer: '*/' }, { opener: "'''", closer: "'''" }, { opener: '"""', closer: '"""' },
   ],
   elements: null,
+  forms: null,
   trailingOperators: new Set([
     ...TRAILING_OPERATORS, 'return', 'new', 'throw', 'instanceof', 'extends', 'implements', 'throws',
     'as', 'in',

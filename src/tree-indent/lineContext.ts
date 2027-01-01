@@ -21,9 +21,14 @@ export interface IContinuationSearch {
   readonly lastLine: number | null;
 }
 
+/** A place that can be between two levels. */
+interface IAlignedPlace extends IPlace {
+  readonly columns?: number;
+}
+
 /** Where a line belongs, and the statement that it continues. */
 export interface IPlacement {
-  readonly place: IPlace;
+  readonly place: IAlignedPlace;
   /** The id of the node. null if the line does not continue a statement. */
   readonly continuedNodeId: number | null;
 }

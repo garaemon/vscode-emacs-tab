@@ -1,5 +1,6 @@
 import { flattenErrors } from './errorNodes';
 import { placeInError } from './errorPlacement';
+import { placeInForm } from './forms';
 import { IIndentRules } from './indentRules';
 import {
   countContinuationLevels, findAnchorLine, findContinuationLine, ICode, IPlacement, isFirstInLine,
@@ -19,6 +20,7 @@ type PlaceAtPosition = (code: ICode, position: IPosition, line: number) => IPlac
 const PLACE_FUNCTIONS: readonly PlaceAtPosition[] = [
   placeAfterMissingCloser,
   placeInTagOrElement,
+  placeInForm,
   (code, position, line) =>
     isInError(code, position, line) ? placeInError(code, position, line) : null,
   placeStatementPart,

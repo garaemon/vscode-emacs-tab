@@ -45,6 +45,7 @@ export const JAVASCRIPT_RULES: IIndentRules = {
     voidStart: null,
     textStart: null,
   },
+  forms: null,
   trailingOperators: new Set([
     '=', '+=', '-=', '*=', '/=', '%=', '&&', '||', '??', '+', '-', '*', '/', '%', '|', '&', '^',
     '==', '!=', '===', '!==', '?', ':', '.', '?.', '=>', 'extends', 'implements',

@@ -1,4 +1,4 @@
-import { IndentDecision } from '../indentDecision';
+import { IndentDecision, PlacedIndent } from '../indentDecision';
 import { IContinuationRules, IIndentRules } from '../tree-indent/indentRules';
 
 /** A row of the document: the nodes that a rule names, and what the rule does. */
@@ -37,7 +37,7 @@ export function createIndentRuleDocument(
     ...createCodeBlock(example.language, example.lines),
     '',
     'Each arrow leads from a line to the line that its indent is relative to. The label is the',
-    'number of levels between them.',
+    rules.forms === null ? 'number of levels between them.' : 'number of columns between them.',
     '',
     ...createCodeBlock('mermaid', createExampleDiagram(example)),
     '',
@@ -52,7 +52,8 @@ function listRuleSummaries(rules: IIndentRules): IRuleSummary[] {
   const { elements } = rules;
   const summaries: readonly IRuleSummary[] = [
     {
-      nodes: [...rules.brackets].map(([opener, closer]) => `${opener} ${closer}`),
+      nodes: rules.forms === null ?
+        [...rules.brackets].map(([opener, closer]) => `${opener} ${closer}`) : [],
       effect: 'The lines between the brackets are one level deeper.',
     },
     { nodes: [...rules.angleBrackets], effect: '"<" and ">" in the node are brackets.' },
@@ -94,6 +95,14 @@ function listRuleSummaries(rules: IIndentRules): IRuleSummary[] {
       nodes: elements === null ?
         [] : [...elements.elements, elements.openingTag, elements.selfClosingTag],
       effect: 'The children and the attributes are one level deeper.',
+    },
+    {
+      nodes: rules.forms === null ? [] : ['a list whose name has a body, such as "let"'],
+      effect: 'The lines are two columns deeper.',
+    },
+    {
+      nodes: rules.forms === null ? [] : ['any other list'],
+      effect: 'The lines align with the first argument, or with the first element.',
     },
     {
       nodes: rules.directives === null ? [] : ['a directive, such as "#if"'],
@@ -138,8 +147,12 @@ function createExampleDiagram({ lines, decisions }: IDocumentExample): string[] 
     ...lines.map((text, line) => `    line${line}["${line + 1}: ${escapeText(text.trimStart())}"]`),
     ...decisions.flatMap((decision, line) =>
       decision.kind === 'indent' && decision.baseLine !== null ?
-        [`    line${line} -->|+${decision.levels}| line${decision.baseLine}`] : []),
+        [`    line${line} -->|${describeDepth(decision)}| line${decision.baseLine}`] : []),
   ];
+}
+
+function describeDepth({ levels, columns }: PlacedIndent): string {
+  return columns === 0 ? `+${levels}` : `+${columns}`;
 }
 
 function escapeText(text: string): string {
