@@ -8,6 +8,8 @@ import { ISignificantIndentRules } from './rules';
 export type ListIndentCandidates = (
   lines: readonly string[], line: number) => readonly PlacedIndent[];
 
+const CLOSER_START = /^[)\]}]/;
+
 /** An indent, and where the shallower ones are. */
 interface ICandidate {
   readonly decision: PlacedIndent;
@@ -25,7 +27,9 @@ export function listIndentCandidatesWithTree(
   const linesAbove = lines.slice(0, line);
   const code = readCodeAbove(parser, rules, linesAbove);
   const { decision, limit } = findDeepestCandidate(rules, code, lines, line);
-  return [decision, ...listShallowerPlaces(code.logicalLines, limit)];
+  const firstWidth = countPlacedWidth(lines, decision);
+  return [decision, ...listShallowerPlaces(code.logicalLines, limit)
+    .filter((place) => countPlacedWidth(lines, place) !== firstWidth)];
 }
 
 function findDeepestCandidate(
@@ -46,11 +50,14 @@ function findDeepestCandidate(
     return placeInText(rules, statement, textRow, lines, line);
   }
   const openBracket = openBrackets[openBrackets.length - 1];
+  const isContinued =
+    rules.lineContinuation !== null && lines[line - 1].endsWith(rules.lineContinuation);
+  if (isContinued && !(openBracket !== undefined && CLOSER_START.test(text))) {
+    return lines[line - 2]?.endsWith(rules.lineContinuation) ?
+      placeLikeLine(lines, line - 1) : placeInside(statement);
+  }
   if (openBracket !== undefined) {
     return placeInBracket(statement, openBracket, lines, text);
-  }
-  if (rules.lineContinuation !== null && lines[line - 1].endsWith(rules.lineContinuation)) {
-    return placeInside(statement);
   }
   const enclosingLines = listEnclosingLines(logicalLines.slice(0, statementIndex + 1), Infinity);
   const isOpener = opensBlock(rules, statement);
@@ -60,6 +67,15 @@ function findDeepestCandidate(
   if (owner !== undefined) {
     return placeAt(owner, owner.column);
   }
+  if (rules.outerStart?.test(text)) {
+    const outerLine = enclosingLines.find(({ row }) => rules.outerStart?.test(lines[row].trimStart()));
+    return {
+      decision: outerLine === undefined ?
+        { kind: 'indent', baseLine: null, levels: 0, columns: 0 } :
+        placeAt(outerLine, outerLine.column).decision,
+      limit: Infinity,
+    };
+  }
   if (isOpener) {
     return lastLine.isComment && lastLine.column > statement.contentColumn ?
       placeAt(lastLine, lastLine.column) : placeInside(statement);
@@ -67,9 +83,10 @@ function findDeepestCandidate(
   if (lastLine.isComment && lastLine.column < statement.column) {
     return placeAt(lastLine, lastLine.column);
   }
-  if (rules.itemMarker !== null && isItemText(rules.itemMarker, text)) {
+  if (rules.itemStart?.test(text)) {
     const item = enclosingLines.find(({ column, contentColumn }) => contentColumn > column);
-    return placeAt(item ?? statement, (item ?? statement).column);
+    const { decision, limit } = placeAt(item ?? statement, (item ?? statement).column);
+    return { decision, limit: rules.blockOpener === null ? Infinity : limit };
   }
   if (rules.blockEnds.has(statement.firstWord)) {
     const block = enclosingLines[1] ?? statement;
@@ -82,6 +99,9 @@ function findDeepestCandidate(
 function placeInText(
   rules: ISignificantIndentRules, statement: ILogicalLine, textRow: number,
   lines: readonly string[], line: number): ICandidate {
+  if (rules.multiLineQuotes.has(lines[line].trim())) {
+    return placeLikeLine(lines, textRow);
+  }
   const previousRow = findLastIndex(lines.slice(0, line), (text) => text.trim() !== '');
   return previousRow === textRow && rules.isQuotedTextIndented ?
     placeInside(statement) : placeLikeLine(lines, previousRow);
@@ -91,7 +111,7 @@ function placeInBracket(
   statement: ILogicalLine, { token, firstRow, codeColumn }: IOpenBracket,
   lines: readonly string[], text: string): ICandidate {
   const { row } = token.start;
-  if (/^[)\]}]/.test(text)) {
+  if (CLOSER_START.test(text)) {
     return row === statement.row ?
       placeAt(statement, statement.contentColumn) : placeLikeLine(lines, row);
   }
@@ -118,12 +138,11 @@ function findIndentedText(
 }
 
 function opensBlock(rules: ISignificantIndentRules, { tokens }: ILogicalLine): boolean {
+  if (rules.hasCodeBehindOpener) {
+    return tokens.some(({ type }) => type === rules.blockOpener);
+  }
   const lastIndex = findLastIndex(tokens, ({ type }) => !rules.blockLabels.has(type));
   return tokens[lastIndex]?.type === rules.blockOpener;
-}
-
-function isItemText(itemMarker: string, text: string): boolean {
-  return text.trimEnd() === itemMarker || text.startsWith(`${itemMarker} `);
 }
 
 function placeAt({ row, column }: ILogicalLine, targetColumn: number): ICandidate {
@@ -176,6 +195,12 @@ function listEnclosingLines(
     }
   }
   return enclosingLines;
+}
+
+/** Count the columns of an indent. null if it depends on the width of a level. */
+function countPlacedWidth(
+  lines: readonly string[], { baseLine, levels, columns }: PlacedIndent): number | null {
+  return levels > 0 ? null : (baseLine === null ? 0 : countIndentWidth(lines[baseLine])) + columns;
 }
 
 function countIndentWidth(text: string): number {

@@ -10,14 +10,14 @@ const FIXTURE_DIRECTORY = path.resolve(__dirname, '../../../test-fixtures');
 // The extension cannot estimate the indent of a line in these languages, so it moves the selected
 // lines together.
 const LANGUAGES_WITH_SIGNIFICANT_INDENT: readonly string[] =
-  ['bibtex', 'plaintext', 'python', 'yaml'];
+  ['bibtex', 'makefile', 'markdown', 'plaintext', 'python', 'yaml'];
 
 // VSCode opens a file as plain text if it does not know the extension of the file. It knows BibTeX,
 // but no extension provides a configuration for it (#70).
 const LANGUAGES_WITHOUT_CONFIGURATION: readonly string[] = ['bibtex', 'plaintext'];
 
 // The lines align with a column, which a tab per level cannot express.
-const LANGUAGES_WITH_ALIGNED_LINES: readonly string[] = ['clojure'];
+const LANGUAGES_WITH_ALIGNED_LINES: readonly string[] = ['clojure', 'markdown'];
 
 // The source files have this word in every line that starts inside a multi-line string. Tab on a
 // selection must not change these lines (#52).

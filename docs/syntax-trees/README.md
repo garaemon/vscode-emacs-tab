@@ -13,7 +13,7 @@ The extension parses these languages with
 - Julia, Clojure, and Dockerfile
 - Ruby, Perl, and PowerShell
 - HTML and XML
-- Python and YAML
+- Python, YAML, Markdown, and makefiles
 
 A table of rules then maps the nodes of the syntax tree to an indent.
 
@@ -45,8 +45,9 @@ Follow these rules to keep the logic easy to maintain:
 
 - Describe a language only with its table. Do not add a condition for one language
   to the shared code.
-- Do not add a second way to indent a language, such as a fallback. Python and YAML have
-  [their own way](significant-indent.md), because their indent is a part of the syntax.
+- Do not add a second way to indent a language, such as a fallback. Python, YAML,
+  Markdown, and makefiles have [their own way](significant-indent.md), because their indent is a
+  part of the syntax.
 - Leave a rare construct as a
   [known limitation](../testing.md#known-limitations) if it needs complex code.
 
@@ -94,7 +95,7 @@ These documents show the rules as a diagram, with an example:
 - [powershell.md](powershell.md)
 - [html.md](html.md)
 - [xml.md](xml.md)
-- [significant-indent.md](significant-indent.md) for Python and YAML
+- [significant-indent.md](significant-indent.md) for Python, YAML, Markdown, and makefiles
 
 `npm run docs:indent-rules` draws the diagrams from the table that the extension
 runs. A test fails if a diagram differs from its table.
@@ -169,7 +170,7 @@ The code is in `src/tree-indent/`, and does not know VS Code:
 | `lineContext.ts`, `syntaxNode.ts` | The types and the positions that the other files share |
 
 `src/significant-indent/` holds the code for
-[Python and YAML](significant-indent.md#code).
+[languages with a significant indent](significant-indent.md#code).
 
 `src/syntax/parsers.ts` loads the grammars. `scripts/copyGrammars.js` copies them
 from `node_modules/` to `dist/`. Most of them come from `@vscode/tree-sitter-wasm`. The other
