@@ -5,7 +5,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 ### Changed
-- Decide the indent with a syntax tree in JavaScript, TypeScript, C, C++, Objective-C, HLSL, C#, Java, Go, Rust, PHP, Dart, Swift, Groovy, shell scripts, CSS, SCSS, Less, JSON, Lua, R, Ruby, Perl, PowerShell, HTML, XML, Python, YAML, Julia and Dockerfile. [tree-sitter](https://tree-sitter.github.io/) creates the tree, and is now a part of the extension
+- Decide the indent with a syntax tree in JavaScript, TypeScript, C, C++, Objective-C, HLSL, C#, Java, Go, Rust, PHP, Dart, Swift, Groovy, shell scripts, CSS, SCSS, Less, JSON, Lua, R, Ruby, Perl, PowerShell, HTML, XML, Python, YAML, Julia, Clojure and Dockerfile. [tree-sitter](https://tree-sitter.github.io/) creates the tree, and is now a part of the extension
 - Tab does not change a line in a multi-line string in these languages
 - Indent the code in `<script>` and `<style>` in HTML with the rules of JavaScript, JSON and CSS
 - Align `public:` with `class`, and do not indent the body of `namespace` in C++ (#59). The lines after an indented one keep its style

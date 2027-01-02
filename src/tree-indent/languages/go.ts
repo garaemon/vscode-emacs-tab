@@ -35,6 +35,7 @@ export const GO_RULES: IIndentRules = {
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '`', closer: '`' }],
   elements: null,
+  forms: null,
   trailingOperators: new Set([...TRAILING_OPERATORS, ':=', '<-']),
   leadingOperator: /^(?!)/,
   continuation: ONE_LEVEL_CONTINUATION,

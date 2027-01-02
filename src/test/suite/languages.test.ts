@@ -16,6 +16,9 @@ const LANGUAGES_WITH_SIGNIFICANT_INDENT: readonly string[] =
 // but no extension provides a configuration for it (#70).
 const LANGUAGES_WITHOUT_CONFIGURATION: readonly string[] = ['bibtex', 'plaintext'];
 
+// The lines align with a column, which a tab per level cannot express.
+const LANGUAGES_WITH_ALIGNED_LINES: readonly string[] = ['clojure'];
+
 // The source files have this word in every line that starts inside a multi-line string. Tab on a
 // selection must not change these lines (#52).
 const STRING_LINE_MARKER = 'literal';
@@ -66,9 +69,12 @@ function detectIndentUnit(content: string): string {
 }
 
 /**
- * Return a style which differs from the file in both the indent and the line ending.
+ * Return a style which differs from the file in the line ending, and in the indent if possible.
  */
-function getConvertedStyle(content: string): IFileStyle {
+function getConvertedStyle(language: string, content: string): IFileStyle {
+  if (LANGUAGES_WITH_ALIGNED_LINES.includes(language)) {
+    return { name: 'CRLF', indentUnit: detectIndentUnit(content), endOfLine: '\r\n' };
+  }
   return detectIndentUnit(content) === '\t' ?
     { name: 'spaces and CRLF', indentUnit: '    ', endOfLine: '\r\n' } :
     { name: 'hard tabs and CRLF', indentUnit: '\t', endOfLine: '\r\n' };
@@ -107,7 +113,7 @@ function readSourceFile(filename: string): ISourceFileVariants {
   const originalStyle: IFileStyle = {
     name: 'original style', indentUnit: detectIndentUnit(content), endOfLine: '\n',
   };
-  const convertedStyle = getConvertedStyle(content);
+  const convertedStyle = getConvertedStyle(language, content);
   return {
     original: { language, content: applyStyle(content, originalStyle), style: originalStyle },
     converted: { language, content: applyStyle(content, convertedStyle), style: convertedStyle },

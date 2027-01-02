@@ -50,6 +50,7 @@ export const CPP_RULES: IIndentRules = {
   },
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,
+  forms: null,
   trailingOperators: new Set([
     ...TRAILING_OPERATORS, '<<', '->', '::', 'return', 'new', 'delete', 'throw', 'co_return',
   ]),

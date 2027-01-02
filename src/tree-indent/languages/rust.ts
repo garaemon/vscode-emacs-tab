@@ -34,6 +34,7 @@ export const RUST_RULES: IIndentRules = {
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,
+  forms: null,
   trailingOperators: new Set([...TRAILING_OPERATORS, '=>', '->', 'return', 'in']),
   leadingOperator: /^(?:[?=%^*+/-](?![/*])|&&|\|\|?(?!\|)|\.(?!\.)|as\b)/,
   continuation: ONE_LEVEL_CONTINUATION,

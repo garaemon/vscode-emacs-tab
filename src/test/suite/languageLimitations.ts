@@ -41,14 +41,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 8,
   },
   {
-    language: 'clojure',
-    behavior: 'does not indent the body of forms',
-    issueNumber: 61,
-    previousLines: '(defn add [a b]',
-    line: '(+ a b))',
-    indent: 0,
-  },
-  {
     language: 'handlebars',
     behavior: 'does not indent the children of elements',
     issueNumber: 57,

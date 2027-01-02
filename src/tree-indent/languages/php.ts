@@ -46,6 +46,7 @@ export const PHP_RULES: IIndentRules = {
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,
+  forms: null,
   trailingOperators: new Set([
     ...TRAILING_OPERATORS, '.=', '??', '===', '!==', '->', '=>', 'extends', 'implements',
     'instanceof', 'return', 'echo',

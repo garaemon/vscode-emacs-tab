@@ -199,6 +199,18 @@ const JULIA_SYNTAX: ISyntax = {
   bracelessHeader: null,
 };
 
+const CLOJURE_SYNTAX: ISyntax = {
+  prologue: [],
+  wrapper: null,
+  simpleStatements: ['(a)', '"}{("', '\\[', '; (defn', '#_(b [c]) d', '(e 1 [2])'],
+  bodyEnd: null,
+  // The spaces align the lines at the width of a level.
+  blocks: [{ start: '[   a', end: ']' }, { start: '{   :a b', end: '}' }, { start: '(a  b', end: ')' }],
+  ifStatement: null,
+  switchStatement: null,
+  bracelessHeader: null,
+};
+
 const DOCKERFILE_SYNTAX: ISyntax = {
   prologue: [],
   wrapper: null,
@@ -322,6 +334,7 @@ const SYNTAX_FOR_NAME: ReadonlyMap<string, ISyntax> = new Map([
   ['dart', DART_SYNTAX],
   ['go', GO_SYNTAX],
   ['html', HTML_SYNTAX],
+  ['clojure', CLOJURE_SYNTAX],
   ['dockerfile', DOCKERFILE_SYNTAX],
   ['json', JSON_SYNTAX],
   ['jsonc', JSON_SYNTAX],

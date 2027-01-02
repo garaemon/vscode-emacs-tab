@@ -87,6 +87,8 @@ export interface IIndentRules {
   readonly textDelimiters: readonly ITextDelimiters[];
   /** The elements of JSX, HTML or XML. null if the language has none. */
   readonly elements: IElementRules | null;
+  /** The lists of Lisp. null if the language has none. */
+  readonly forms: IFormRules | null;
   /** The tokens that the next line continues, for code with an error. */
   readonly trailingOperators: ReadonlySet<string>;
   /** The start of a line that continues the line above. */
@@ -151,10 +153,23 @@ export const BRACKET_RULES: IIndentRules = {
   directives: null,
   textDelimiters: [],
   elements: null,
+  forms: null,
   trailingOperators: new Set(),
   leadingOperator: NO_LINE,
   continuation: ONE_LEVEL_CONTINUATION,
 };
+
+/** How to align the lines in a list such as "(a b c)". */
+export interface IFormRules {
+  /** The nodes that can be the name of a function or a macro. */
+  readonly names: ReadonlySet<string>;
+  /** The names whose lines are two columns deeper. The lines of others align with the argument. */
+  readonly bodyStart: RegExp;
+  /** The names without arguments, such as "do". The lines align with an element behind the name. */
+  readonly plainBodyStart: RegExp;
+  /** The names whose lists are methods, such as "deftype". */
+  readonly methodOwnerStart: RegExp;
+}
 
 export interface IElementRules {
   /** The nodes with the tags and the children. */

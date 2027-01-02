@@ -51,6 +51,7 @@ export const CSHARP_RULES: IIndentRules = {
   },
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,
+  forms: null,
   trailingOperators: new Set([
     ...TRAILING_OPERATORS, '=>', '??', '?.', 'return', 'new', 'throw', 'is', 'as', 'in', 'and', 'or',
   ]),

@@ -1,4 +1,5 @@
 import { IIndentRules } from '../indentRules';
+import { CLOJURE_RULES } from './clojure';
 import { CPP_RULES } from './cpp';
 import { CSHARP_RULES } from './csharp';
 import { CSS_RULES } from './css';
@@ -25,9 +26,9 @@ import { XML_RULES } from './xml';
 
 /** The grammars that scripts/copyGrammars.js copies to dist/. */
 export type BundledGrammar =
-  | 'bash' | 'c-sharp' | 'cpp' | 'dart' | 'dockerfile' | 'go' | 'groovy' | 'html' | 'java'
-  | 'javascript' | 'json' | 'julia' | 'lua' | 'objc' | 'perl' | 'php' | 'powershell' | 'python'
-  | 'r' | 'ruby' | 'rust' | 'scss' | 'swift' | 'tsx' | 'typescript' | 'xml' | 'yaml';
+  | 'bash' | 'c-sharp' | 'clojure' | 'cpp' | 'dart' | 'dockerfile' | 'go' | 'groovy' | 'html'
+  | 'java' | 'javascript' | 'json' | 'julia' | 'lua' | 'objc' | 'perl' | 'php' | 'powershell'
+  | 'python' | 'r' | 'ruby' | 'rust' | 'scss' | 'swift' | 'tsx' | 'typescript' | 'xml' | 'yaml';
 
 export interface ILanguageRules {
   readonly grammar: BundledGrammar;
@@ -37,6 +38,7 @@ export interface ILanguageRules {
 /** The rules by the identifier that VS Code gives the language. */
 export const RULES_FOR_LANGUAGE: ReadonlyMap<string, ILanguageRules> = new Map<string, ILanguageRules>([
   ['c', { grammar: 'cpp', rules: CPP_RULES }],
+  ['clojure', { grammar: 'clojure', rules: CLOJURE_RULES }],
   ['cpp', { grammar: 'cpp', rules: CPP_RULES }],
   ['csharp', { grammar: 'c-sharp', rules: CSHARP_RULES }],
   ['css', { grammar: 'scss', rules: CSS_RULES }],
