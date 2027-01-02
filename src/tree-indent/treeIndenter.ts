@@ -1,7 +1,7 @@
 import { Parser } from 'web-tree-sitter';
 import { decideCommentIndent, IndentDecision } from '../indentDecision';
 import { findDirectives, keepOneBranch } from './directives';
-import { decideEmbeddedLines, EmbeddedDeciders, LineDecision, readEmbeddedLine } from './embeddedCode';
+import { decideEmbeddedLines, EmbeddedDeciders, findEmbeddedLanguage, LineDecision, readEmbeddedLine } from './embeddedCode';
 import { IDirectiveRules, IIndentRules, ITextDelimiters } from './indentRules';
 import { ICode, IPlacement } from './lineContext';
 import { placeLine } from './placement';
@@ -23,8 +23,8 @@ export function decideIndentsWithTree(
   // The indent of a line must not affect its decision, so the parser does not see it. The error
   // recovery of tree-sitter counts the spaces that it skips.
   const trimmedLines = lines.map((line) => line.trimStart());
-  const flatLines = rules.hiddenTokens === null ? trimmedLines :
-    trimmedLines.join('\n').replace(rules.hiddenTokens, '').split('\n');
+  const flatLines = rules.rewriteCode === null ? trimmedLines :
+    rules.rewriteCode(trimmedLines.join('\n')).split('\n');
   const decisions = rules.directives === null ?
     decideCodeIndents(parser, rules, flatLines, lines, lineNumbers) :
     decideWithDirectives(parser, rules, rules.directives, flatLines, lines, lineNumbers);
@@ -147,7 +147,7 @@ function decideWithRoot(
     if (text !== null && code.rules.markups.has(text.type)) {
       return { kind: 'unknown' };
     }
-    if (text !== null && code.rules.embeddedCode?.node === text.type) {
+    if (text !== null && code.rules.embeddedCode !== null && isEmbeddedCode(code.rules, text)) {
       return readEmbeddedLine(code.rules.embeddedCode, text);
     }
     if (text === null) {
@@ -191,10 +191,14 @@ function findTextAround(code: ICode, line: number): ISyntaxNode | null {
   return null;
 }
 
+function isEmbeddedCode({ embeddedCode }: IIndentRules, node: ISyntaxNode): boolean {
+  return embeddedCode !== null && findEmbeddedLanguage(embeddedCode, node) !== null;
+}
+
 /** @return true if the rules for code do not apply to the lines in the node. */
 function isTextNode(code: ICode, node: ISyntaxNode): boolean {
   const { rules } = code;
   const { type } = node;
   return rules.comments.has(type) || rules.texts.has(type) || rules.markups.has(type) ||
-    rules.embeddedCode?.node === type || isElementWithStart(code.rules, node, 'textStart');
+    isEmbeddedCode(rules, node) || isElementWithStart(code.rules, node, 'textStart');
 }

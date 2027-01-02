@@ -20,7 +20,7 @@ export const POWERSHELL_RULES: IIndentRules = {
     'verbatim_string_characters', 'verbatim_here_string_characters',
   ]),
   // The grammar does not know these lines, and does not expect "param" after them.
-  hiddenTokens: /^using\s+(?:assembly|module|namespace)\b.*$/gim,
+  rewriteCode: (code) => code.replace(/^using\s+(?:assembly|module|namespace)\b.*$/gim, ''),
   textDelimiters: [{ opener: '<#', closer: '#>' }],
   trailingOperators: new Set(['|', '=', '+=', ',', '+', '-', '-and', '-or', '&&', '||']),
   leadingOperator: /^(?:\||\.(?=\w)|&&|-(?:and|or)\b)/,

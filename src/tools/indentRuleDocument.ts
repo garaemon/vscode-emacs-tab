@@ -72,7 +72,8 @@ function listRuleSummaries(rules: IIndentRules): IRuleSummary[] {
     },
     { nodes: [...rules.lambdas], effect: 'The body is relative to the line of its brace.' },
     {
-      nodes: rules.outdentedStart === null ? [] : ['a label for "goto"'],
+      nodes: rules.outdentedStart === null ? [] :
+        [rules.templateBlocks === null ? 'a label for "goto"' : '"{{else}}" or a closing tag'],
       effect: 'The line is as deep as the block around it.',
     },
     { nodes: [...rules.annotations], effect: 'The next line is as deep as the node.' },
@@ -95,6 +96,12 @@ function listRuleSummaries(rules: IIndentRules): IRuleSummary[] {
       nodes: elements === null ?
         [] : [...elements.elements, elements.openingTag, elements.selfClosingTag],
       effect: 'The children and the attributes are one level deeper.',
+    },
+    {
+      nodes: rules.templateBlocks === null ? [] : [
+        rules.templateBlocks.block, rules.templateBlocks.openingTag, rules.templateBlocks.singleTag,
+      ],
+      effect: 'The contents and the arguments are one level deeper.',
     },
     {
       nodes: rules.forms === null ? [] : ['a list whose name has a body, such as "let"'],

@@ -78,6 +78,14 @@ const CORPORA: readonly ICorpus[] = [
     limitations: new Map([['a block above has no closing bracket', 0.6]]),
   },
   {
+    languageId: 'handlebars',
+    patterns: ['test-fixtures/*.handlebars'],
+    tolerance: 0,
+    // An unfinished "</" does not end a script, and "}" does not end a tag.
+    // See https://github.com/garaemon/vscode-emacs-tab/issues/104.
+    limitations: new Map([['the line is not finished', 0.9]]),
+  },
+  {
     languageId: 'html',
     patterns: ['test-fixtures/*.html'],
     tolerance: 0,

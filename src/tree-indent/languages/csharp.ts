@@ -37,7 +37,7 @@ export const CSHARP_RULES: IIndentRules = {
   hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
-  hiddenTokens: null,
+  rewriteCode: null,
   embeddedCode: null,
   directives: {
     // The sections of a file are as deep as the code in them, unlike the other directives.
@@ -52,6 +52,7 @@ export const CSHARP_RULES: IIndentRules = {
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,
   forms: null,
+  templateBlocks: null,
   trailingOperators: new Set([
     ...TRAILING_OPERATORS, '=>', '??', '?.', 'return', 'new', 'throw', 'is', 'as', 'in', 'and', 'or',
   ]),

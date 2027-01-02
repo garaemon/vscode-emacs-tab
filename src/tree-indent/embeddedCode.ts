@@ -1,5 +1,5 @@
 import { DecideIndents, IndentDecision } from '../indentDecision';
-import { IEmbeddedCodeRules } from './indentRules';
+import { IEmbeddedCodeRules, IEmbeddedLanguage } from './indentRules';
 import { IPoint, ISyntaxNode } from './syntaxNode';
 
 /** A line in the code of another language, such as JavaScript in HTML. */
@@ -18,13 +18,23 @@ export type LineDecision = IndentDecision | IEmbeddedLine;
 /** The deciders of the embedded languages, by the identifier that VS Code gives the language. */
 export type EmbeddedDeciders = ReadonlyMap<string, DecideIndents>;
 
+/** Find the language of the code in the node. */
+export function findEmbeddedLanguage(
+  { node, languages }: IEmbeddedCodeRules, code: ISyntaxNode): IEmbeddedLanguage | null {
+  const tagText = code.type === node ? findPreviousSibling(code)?.readText() : undefined;
+  return tagText === undefined ? null :
+    languages.find(({ openingTag }) => openingTag.test(tagText)) ?? null;
+}
+
+function findPreviousSibling({ parent, index }: ISyntaxNode): ISyntaxNode | null {
+  return parent?.listChildren()[index - 1] ?? null;
+}
+
 /** Describe a line in embedded code, whose node is `code`. */
 export function readEmbeddedLine(
-  { languages }: IEmbeddedCodeRules, code: ISyntaxNode): LineDecision {
-  const tag = code.parent?.listChildren()[code.index - 1] ?? code;
-  const tagText = tag.readText();
-  const languageId =
-    languages.find(({ openingTag }) => openingTag.test(tagText))?.languageId ?? null;
+  rules: IEmbeddedCodeRules, code: ISyntaxNode): LineDecision {
+  const tag = findPreviousSibling(code) ?? code;
+  const languageId = findEmbeddedLanguage(rules, code)?.languageId ?? null;
   return languageId === null ? { kind: 'keep' } : {
     kind: 'embedded', languageId, tagLine: tag.start.row, start: code.start, end: code.end,
   };

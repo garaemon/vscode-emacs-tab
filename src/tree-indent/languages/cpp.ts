@@ -37,7 +37,7 @@ export const CPP_RULES: IIndentRules = {
   hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
-  hiddenTokens: null,
+  rewriteCode: null,
   embeddedCode: null,
   directives: {
     start: /^#/,
@@ -51,6 +51,7 @@ export const CPP_RULES: IIndentRules = {
   textDelimiters: [{ opener: '/*', closer: '*/' }],
   elements: null,
   forms: null,
+  templateBlocks: null,
   trailingOperators: new Set([
     ...TRAILING_OPERATORS, '<<', '->', '::', 'return', 'new', 'delete', 'throw', 'co_return',
   ]),

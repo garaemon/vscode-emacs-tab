@@ -12,7 +12,7 @@ The extension parses these languages with
 - JSON, Lua, and R
 - Julia, Clojure, and Dockerfile
 - Ruby, Perl, and PowerShell
-- HTML and XML
+- HTML, Handlebars, and XML
 - Python, YAML, Markdown, and makefiles
 
 A table of rules then maps the nodes of the syntax tree to an indent.
@@ -93,6 +93,7 @@ These documents show the rules as a diagram, with an example:
 - [ruby.md](ruby.md)
 - [perl.md](perl.md)
 - [powershell.md](powershell.md)
+- [handlebars.md](handlebars.md)
 - [html.md](html.md)
 - [xml.md](xml.md)
 - [significant-indent.md](significant-indent.md) for Python, YAML, Markdown, and makefiles

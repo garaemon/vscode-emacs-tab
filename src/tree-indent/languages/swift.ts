@@ -36,12 +36,13 @@ export const SWIFT_RULES: IIndentRules = {
   hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
-  hiddenTokens: null,
+  rewriteCode: null,
   embeddedCode: null,
   directives: null,
   textDelimiters: [{ opener: '/*', closer: '*/' }, { opener: '"""', closer: '"""' }],
   elements: null,
   forms: null,
+  templateBlocks: null,
   trailingOperators: new Set([
     // The "?" at the end of a line belongs to a type, such as "Int?".
     ...TRAILING_OPERATORS.filter((operator) => operator !== '?'), '->', '??', 'return', 'throw', 'throws', 'is', 'as', 'where', 'in',

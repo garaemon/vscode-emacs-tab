@@ -75,10 +75,13 @@ export interface IIndentRules {
   /** The nodes with code in another language, such as HTML in PHP. These rules do not apply. */
   readonly markups: ReadonlySet<string>;
   /**
-   * Optional tokens that the parser does not see, because the grammar misreads the code after them.
-   * They are a whole line, or they are not the first ones in it. null if there are none.
+   * Change code that the grammar misreads, before the parser sees it. The function keeps the number
+   * of lines. It keeps the start of each line too, unless it empties the line. null if the grammar
+   * needs no change.
    */
-  readonly hiddenTokens: RegExp | null;
+  readonly rewriteCode: ((code: string) => string) | null;
+  /** The blocks of a template language around the elements. null if the language has none. */
+  readonly templateBlocks: ITemplateBlockRules | null;
   /** The code of other languages with rules, such as JavaScript in HTML. null if there is none. */
   readonly embeddedCode: IEmbeddedCodeRules | null;
   /** null if the language has no preprocessor. */
@@ -99,7 +102,7 @@ export interface IIndentRules {
 export interface IEmbeddedCodeRules {
   /** The node with the code. It follows the opening tag. */
   readonly node: string;
-  /** The first entry that fits the opening tag wins. */
+  /** The first entry that fits the opening tag wins. The node holds no code if none fits. */
   readonly languages: readonly IEmbeddedLanguage[];
 }
 
@@ -148,7 +151,8 @@ export const BRACKET_RULES: IIndentRules = {
   hereDocuments: new Set(),
   tokenLists: new Set(),
   markups: new Set(),
-  hiddenTokens: null,
+  rewriteCode: null,
+  templateBlocks: null,
   embeddedCode: null,
   directives: null,
   textDelimiters: [],
@@ -169,6 +173,19 @@ export interface IFormRules {
   readonly plainBodyStart: RegExp;
   /** The names whose lists are methods, such as "deftype". */
   readonly methodOwnerStart: RegExp;
+}
+
+/** Blocks such as "{{#if a}}", "{{else}}", and "{{/if}}". */
+export interface ITemplateBlockRules {
+  /** The nodes with the tags and the children. */
+  readonly block: string;
+  readonly openingTag: string;
+  readonly closingTag: string;
+  /** A tag without children. In an ERROR node, the parser also reads a closing tag as one. */
+  readonly singleTag: string;
+  /** The start of a line that is as deep as the opening tag, such as "else" or a closing tag. */
+  readonly partStart: RegExp;
+  readonly closingTagStart: RegExp;
 }
 
 export interface IElementRules {

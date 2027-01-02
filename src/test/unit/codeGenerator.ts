@@ -328,11 +328,22 @@ const HTML_SYNTAX: ISyntax = {
   ],
 };
 
+const HANDLEBARS_SYNTAX: ISyntax = {
+  ...HTML_SYNTAX,
+  simpleStatements: ['b', '{{c d="e"}}', '{{{f}}}', '<hr>', '<b d="g">e</b>', '{{!-- {{#h}} --}}'],
+  blocks: [
+    { start: '<div>', end: '</div>' },
+    { start: '{{#if a}}', end: '{{/if}}' },
+    { start: '{{#each b as |c|}}', end: '{{/each}}' },
+  ],
+};
+
 /** The languages that are not here have the syntax of C. */
 const SYNTAX_FOR_NAME: ReadonlyMap<string, ISyntax> = new Map([
   ['css', CSS_SYNTAX],
   ['dart', DART_SYNTAX],
   ['go', GO_SYNTAX],
+  ['handlebars', HANDLEBARS_SYNTAX],
   ['html', HTML_SYNTAX],
   ['clojure', CLOJURE_SYNTAX],
   ['dockerfile', DOCKERFILE_SYNTAX],

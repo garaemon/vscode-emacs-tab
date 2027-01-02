@@ -651,6 +651,40 @@ suite('Tree indent: PowerShell', () => {
   ]);
 });
 
+suite('Tree indent: Handlebars', () => {
+  defineSampleTests(createDecider('handlebars'), [
+    {
+      name: 'indents blocks',
+      code: '{{#if a}}\n    <p>\n        {{b}}\n    </p>\n{{else if c}}\n    d\n{{else}}\n    {{#each e as |f|}}\n        <g />\n    {{/each}}\n{{/if}}\nh',
+    },
+    {
+      name: 'indents arguments in several lines',
+      code: '{{a\n    b=1\n}}\n{{#c\n    d=2\n}}\n    <E\n        @f={{g}}\n    />\n{{/c}}',
+    },
+    {
+      name: 'indents unfinished blocks',
+      code: '<div>\n    {{#if a}}\n        b\n    {{else}}\n        {{#each c}}\n            <p>\n                d',
+    },
+    {
+      name: 'reads closing tags after an unfinished element',
+      code: '<div>\n    <br>\n    {{#if a}}\n        {{b}}\n    {{~/if}}\n    c',
+    },
+    {
+      name: 'indents JavaScript and CSS in an element',
+      code: '<body>\n    <style>\n        a > b {\n            c: "d";\n        }\n    </style>\n    <input type="text">\n    <script>\n        if (a < b) {\n            c();\n        }\n    </script>\n    <p>e</p>\n</body>',
+    },
+    {
+      name: 'indents an unfinished script',
+      code: '<body>\n    <script>\n        a(function() {\n            b(',
+    },
+  ]);
+
+  test('keeps the lines of comments and templates', () => {
+    const lines = ['{{#if a}}', '    {{!-- b', '  c --}}', '    <script type="text/x">', ' d', '    </script>', '{{/if}}'];
+    assert.deepStrictEqual(reindentLines(createDecider('handlebars'), lines), lines);
+  });
+});
+
 suite('Tree indent: HTML', () => {
   defineSampleTests(createDecider('html'), [
     {

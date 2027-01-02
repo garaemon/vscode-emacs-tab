@@ -32,7 +32,7 @@ const LESS_LIMITS: IWorkLimits = {
 const HTML_LIMITS: IWorkLimits = { ...LIMITS, maxParseCount: 100 };
 
 const LIMITS_FOR_LANGUAGE: ReadonlyMap<string, IWorkLimits> =
-  new Map([['html', HTML_LIMITS], ['less', LESS_LIMITS]]);
+  new Map([['handlebars', HTML_LIMITS], ['html', HTML_LIMITS], ['less', LESS_LIMITS]]);
 
 suite('Work of one press of Tab', () => {
   let counts: readonly IWorkCount[] = [];

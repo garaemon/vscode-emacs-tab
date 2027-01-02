@@ -41,22 +41,6 @@ export const LANGUAGE_LIMITATIONS: readonly ILanguageLimitation[] = [
     indent: 8,
   },
   {
-    language: 'handlebars',
-    behavior: 'does not indent the children of elements',
-    issueNumber: 57,
-    previousLines: '<div>',
-    line: '<p>a</p>',
-    indent: 0,
-  },
-  {
-    language: 'handlebars',
-    behavior: 'does not indent the body of blocks',
-    issueNumber: 57,
-    previousLines: '{{#if foo}}',
-    line: '<p>a</p>',
-    indent: 0,
-  },
-  {
     language: 'markdown',
     behavior: 'keeps list items at the same level',
     issueNumber: 60,

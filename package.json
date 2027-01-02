@@ -59,6 +59,7 @@
         "@lumis-sh/wasm-clojure": "0.26.6",
         "@lumis-sh/wasm-dart": "0.26.9",
         "@lumis-sh/wasm-dockerfile": "0.26.7",
+        "@lumis-sh/wasm-glimmer": "0.26.6",
         "@lumis-sh/wasm-groovy": "0.26.8",
         "@lumis-sh/wasm-html": "0.26.8",
         "@lumis-sh/wasm-json": "0.26.8",

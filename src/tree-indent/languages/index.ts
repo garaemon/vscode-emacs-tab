@@ -7,6 +7,7 @@ import { DART_RULES } from './dart';
 import { DOCKERFILE_RULES } from './dockerfile';
 import { GO_RULES } from './go';
 import { GROOVY_RULES } from './groovy';
+import { HANDLEBARS_RULES } from './handlebars';
 import { HTML_RULES } from './html';
 import { JAVA_RULES } from './java';
 import { JAVASCRIPT_RULES } from './javascript';
@@ -26,7 +27,7 @@ import { XML_RULES } from './xml';
 
 /** The grammars that scripts/copyGrammars.js copies to dist/. */
 export type BundledGrammar =
-  | 'bash' | 'c-sharp' | 'clojure' | 'cpp' | 'dart' | 'dockerfile' | 'go' | 'groovy'
+  | 'bash' | 'c-sharp' | 'clojure' | 'cpp' | 'dart' | 'dockerfile' | 'glimmer' | 'go' | 'groovy'
   | 'html' | 'java' | 'javascript' | 'json' | 'julia' | 'lua' | 'make' | 'markdown'
   | 'objc' | 'perl' | 'php' | 'powershell' | 'python' | 'r' | 'ruby' | 'rust' | 'scss'
   | 'swift' | 'tsx' | 'typescript' | 'xml' | 'yaml';
@@ -49,6 +50,7 @@ export const RULES_FOR_LANGUAGE: ReadonlyMap<string, ILanguageRules> = new Map<s
   ['go', { grammar: 'go', rules: GO_RULES }],
   ['groovy', { grammar: 'groovy', rules: GROOVY_RULES }],
   ['hlsl', { grammar: 'cpp', rules: CPP_RULES }],
+  ['handlebars', { grammar: 'glimmer', rules: HANDLEBARS_RULES }],
   ['html', { grammar: 'html', rules: HTML_RULES }],
   ['java', { grammar: 'java', rules: JAVA_RULES }],
   ['javascript', { grammar: 'javascript', rules: JAVASCRIPT_RULES }],
